@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useFocusTrap, useOverlayLayer, useScrollLock } from '@/components/overlay';
 import { useMediaQuery } from '@/components/useMediaQuery';
 import { useUi } from '@/components/UiContext';
+import { AUTH_PAT_ONLY } from '@/lib/platform';
 import { AccountSection } from './AccountSection';
 import { AuthSection } from './AuthSection';
 import { SyncSection } from './SyncSection';
@@ -126,7 +127,7 @@ export function SettingsPanel() {
         description={
           <>
             将退出 <strong className="mono">@{login}</strong>{' '}
-            并清除本机保存的仓库列表、版本基线与分类修改、登录凭据。设备级设置（主题、同步间隔、包含测试版、Client ID）会保留。
+            并清除本机保存的仓库列表、版本基线与分类修改、登录凭据。设备级设置（主题、同步间隔、包含测试版{AUTH_PAT_ONLY ? '' : '、Client ID'}）会保留。
           </>
         }
         confirmLabel="退出并清除"

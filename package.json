@@ -1,7 +1,7 @@
 {
   "name": "starcheck",
   "productName": "starCheck",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "starCheck — 星标发布观测台：只扫描当前账号已 Star 的仓库，对账最新 Release、北京时间与版本基线。",
   "author": {
     "name": "ASlien"
@@ -26,7 +26,8 @@
     "build:electron": "npm run build && electron-builder --publish never",
     "electron:build": "npm run build:electron",
     "electron:pack": "npm run build && electron-builder --dir --publish never",
-    "build:win:portable": "npm run build && electron-builder --win portable --x64 --publish never",
+    "build:win": "tsc --noEmit -p tsconfig.json && vite build --mode win-pat-only",
+    "build:win:portable": "npm run build:win && electron-builder --win portable --x64 --publish never",
     "cap:add:android": "cap add android",
     "android:sync": "npm run build && cap sync android",
     "android:build:debug": "npm run android:sync && node scripts/android-build.mjs",
@@ -73,6 +74,7 @@
       "electron/**/*",
       "package.json",
       "!**/*.map",
+      "!**/*.bak*",
       "!node_modules/**/*"
     ],
     "extraMetadata": {

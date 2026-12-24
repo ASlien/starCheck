@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useAuth, useSettings } from '@/hooks';
 import { truncate } from '@/lib/format';
+import { AUTH_PAT_ONLY } from '@/lib/platform';
 import { IconExternal } from '@/assets/icons';
 import { Spinner } from '@/components/Spinner';
 import { useUi } from '@/components/UiContext';
 
+const GITHUB_TOKENS_URL = 'https://github.com/settings/tokens';
 const GITHUB_OAUTH_APPS_URL = 'https://github.com/settings/developers';
 const DOCS_DEVICE_FLOW_URL =
   'https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps';
@@ -65,9 +67,28 @@ export function AuthSection({ onRequestLogout }: { onRequestLogout: () => void }
   return (
     <section className="settings-section" id="settings-section-auth" aria-labelledby="settings-auth-title">
       <h3 className="settings-section-title" id="settings-auth-title">
-        授权
+        {AUTH_PAT_ONLY ? '授权（Token）' : '授权'}
       </h3>
 
+      {AUTH_PAT_ONLY ? (
+        <div className="setting-block">
+          <p className="setting-hint">
+            Windows 客户端只使用 GitHub Personal Access Token（授权码）登录，不使用 OAuth 设备码。Token 经系统加密后仅保存在本机，
+            仅申请 <code className="mono">read:user</code> 权限，用于读取你的公开资料与已 Star 仓库的 Release。
+          </p>
+          <div className="auth-help-links">
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => void ui.openExternal(GITHUB_TOKENS_URL)}
+            >
+              打开 GitHub Token 设置
+              <IconExternal size={12} />
+            </button>
+          </div>
+        </div>
+      ) : (
+      <>
       <div className="setting-block">
         <label htmlFor="settings-client-id" className="field-label">
           OAuth Client ID
@@ -162,6 +183,9 @@ export function AuthSection({ onRequestLogout }: { onRequestLogout: () => void }
           </button>
         </div>
       </div>
+
+      </>
+      )}
 
       {isAuthed ? (
         <button

@@ -8,7 +8,8 @@
  *  - 拒绝所有权限请求
  *  - 生产页面经自定义安全协议 `app://starcheck/…` 从 dist/ 提供（不得用 loadFile：
  *    Chromium 会把 file:// 下的 ESM 脚本按 origin 'null' 跨域拦截 → 白屏）；dev 加载 VITE_DEV_SERVER_URL
- *  - 所有网络请求经 `starcheck:http` 代理：仅 https + API_HOST_ALLOWLIST，Node 22 内置 fetch
+ *  - 所有网络请求经 `starcheck:http` 代理：仅 https + API_HOST_ALLOWLIST，使用 Electron net.fetch
+ *    （Chromium 网络栈，遵循系统代理与系统证书库；Node 内置 fetch 在 Windows 代理/自签证书环境下会报 fetch failed）
  *  - 敏感数据经 `starcheck:secure-*` 使用 safeStorage 加密后落盘（不可用时拒绝，不落明文）
  *
  * 运行：`npm run dev:electron`（开发） / `npm run electron:build`（打包）。无第三方运行时依赖。
@@ -245,7 +246,9 @@ function registerIpc() {
     if (typeof timer.unref === 'function') timer.unref();
 
     try {
-      const res = await fetch(u.toString(), { method, headers, body, signal: controller.signal, redirect: 'follow' });
+      // 必须用 Electron net.fetch：Node 22 内置 fetch（undici）不读 Windows 系统代理/证书库，
+      // 在需要代理或企业根证书的网络下会直接抛 TypeError: fetch failed（UNABLE_TO_GET_ISSUER_CERT_LOCALLY）。
+      const res = await net.fetch(u.toString(), { method, headers, body, signal: controller.signal, redirect: 'follow' });
       const lenHeader = res.headers.get('content-length');
       if (lenHeader !== null && Number(lenHeader) > MAX_RESPONSE_BYTES) {
         try {
@@ -265,9 +268,23 @@ function registerIpc() {
       return ok({ status: res.status, headers: outHeaders, body: text });
     } catch (e) {
       const name = e && typeof e === 'object' && 'name' in e ? String(e.name) : '';
+      const cause =
+        e && typeof e === 'object' && 'cause' in e && e.cause && typeof e.cause === 'object' && 'code' in e.cause
+          ? String(e.cause.code)
+          : '';
+      // 诊断码仅写主进程日志，不把原始英文 `fetch failed` 抛给渲染层
+      if (cause !== '') console.error('[starCheck][main] http failed:', cause);
       if (timedOut) return fail('TIMEOUT', '请求超时，请稍后重试');
       if (controller.signal.aborted || name === 'AbortError') return fail('CANCELLED', '请求已取消');
-      return fail('NETWORK_ERROR', e instanceof Error ? e.message : '网络请求失败');
+      const certFailure =
+        cause === 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY' ||
+        cause === 'CERT_HAS_EXPIRED' ||
+        cause === 'DEPTH_ZERO_SELF_SIGNED_CERT' ||
+        cause === 'ERR_CERT_AUTHORITY_INVALID';
+      return fail(
+        'NETWORK_ERROR',
+        certFailure ? 'GitHub 证书校验失败，请检查网络代理或系统时间' : '无法连接 GitHub，请检查网络或代理设置',
+      );
     } finally {
       clearTimeout(timer);
       if (inflight.get(requestId) === controller) inflight.delete(requestId);

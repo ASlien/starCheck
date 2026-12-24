@@ -5,6 +5,7 @@ import { OrbitMark } from '@/assets/brand';
 import { IconAlertCircle, IconChevronDown, IconExternal, IconGitHub, IconX } from '@/assets/icons';
 import { Spinner } from '@/components/Spinner';
 import { useUi } from '@/components/UiContext';
+import { AUTH_PAT_ONLY } from '@/lib/platform';
 import { DeviceCodePanel } from './DeviceCodePanel';
 import { PatLoginForm } from './PatLoginForm';
 
@@ -29,7 +30,7 @@ export function LoginScreen() {
   const [clientDraft, setClientDraft] = useState('');
   const [clientError, setClientError] = useState<string | null>(null);
   const [savingClient, setSavingClient] = useState(false);
-  const [patOpen, setPatOpen] = useState(false);
+  const [patOpen, setPatOpen] = useState(AUTH_PAT_ONLY);
 
   const hasClientId = settings.effectiveClientId.trim() !== '';
   const isPending = auth.status === 'device_pending';
@@ -139,6 +140,23 @@ export function LoginScreen() {
           </div>
         ) : null}
 
+        {AUTH_PAT_ONLY ? (
+          <section className="login-card" aria-label="登录" data-testid="login-card">
+            <div className="login-card-head">
+              <h2 className="login-card-title">使用 Token 登录 starCheck</h2>
+              <p className="login-card-desc">
+                输入你的 GitHub Personal Access Token（授权码），仅用于读取公开资料与已 Star 仓库的 Release。
+              </p>
+            </div>
+            <PatLoginForm
+              error={auth.authError}
+              onBeforeSubmit={() => {
+                setLastAttempt('pat');
+                auth.clearAuthError();
+              }}
+            />
+          </section>
+        ) : (
         <section className="login-card" aria-label="登录" data-testid="login-card">
           {isPending ? (
             <>
@@ -341,15 +359,26 @@ export function LoginScreen() {
             </>
           )}
         </section>
+        )}
 
         <p className="login-note">
           仅读取你的 GitHub 公开资料、已 Star 的仓库及其 Releases，不会修改你的任何数据。
         </p>
 
         <nav className="login-footer" aria-label="环境与设置">
-          <button type="button" className="link-btn" onClick={() => ui.openSettings('auth')}>
-            配置 OAuth Client ID
-          </button>
+          {AUTH_PAT_ONLY ? (
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => void ui.openExternal('https://github.com/settings/tokens')}
+            >
+              生成 Personal Access Token
+            </button>
+          ) : (
+            <button type="button" className="link-btn" onClick={() => ui.openSettings('auth')}>
+              配置 OAuth Client ID
+            </button>
+          )}
           <button type="button" className="link-btn" onClick={() => ui.openSettings('appearance')}>
             外观
           </button>

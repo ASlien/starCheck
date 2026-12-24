@@ -37,7 +37,8 @@ function devCspPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
+/** `vite build --mode win-pat-only`：仅 Windows 客户端使用，隐藏 OAuth 设备码入口，只保留 Token/授权码登录。 */
+export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [react(), devCspPlugin()],
   resolve: {
@@ -47,6 +48,7 @@ export default defineConfig({
   },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __AUTH_PAT_ONLY__: JSON.stringify(mode === 'win-pat-only'),
   },
   server: {
     port: 5173,
@@ -69,4 +71,4 @@ export default defineConfig({
     testTimeout: 20000,
     setupFiles: ['tests/setup.ts'],
   },
-});
+}));

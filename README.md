@@ -50,8 +50,8 @@ GitHub 的 Star 列表只告诉你「收藏了什么」，不告诉你「收藏�
 
 ### 功能清单
 
-- **GitHub 授权登录（OAuth Device Flow）**：获取授权码 → 在 GitHub 输入 → 应用自动轮询完成登录；不接触 Client Secret。
-- **Personal Access Token 备用登录**：适合不想创建 OAuth App，或想用细粒度令牌的用户。
+- **GitHub 授权登录（OAuth Device Flow）**：获取授权码 → 在 GitHub 输入 → 应用自动轮询完成登录；不接触 Client Secret。（**Windows 客户端自 v1.0.1 起不使用 OAuth 设备码**，仅保留下一条 Token 登录。）
+- **Personal Access Token / 授权码登录**：粘贴 GitHub Token 即登录；Windows 客户端唯一登录方式，macOS / Android 作为备用方式。
 - **整表对账同步**：分页读取当前账号的 `/user/starred`，不在列表里的仓库（已取消 Star）会从本机清除。
 - **最新 Release 抓取**：每个仓库一次请求；单仓失败只影响该行，不覆盖旧数据；支持包含/排除测试版。
 - **筛选、搜索、排序**：按分类、正式版/测试版、仓库名、描述、topic、语言即时过滤。
@@ -72,7 +72,7 @@ GitHub 的 Star 列表只告诉你「收藏了什么」，不告诉你「收藏�
 
 从 [GitHub Releases](https://github.com/ASlien/starCheck/releases) 下载对应平台文件（若尚无 Release，可按下方「本地开发」或「持续集成」自行生成）：
 
-- **Windows**：`starCheck-<version>-win-x64-setup.exe`（NSIS 安装包）或 `starCheck-<version>-win-portable-x64.exe`（免安装便携版，双击即运行、无需管理员权限）；均未签名，SmartScreen 提示时选择「更多信息 → 仍要运行」。
+- **Windows**：`starCheck-<version>-win-x64-setup.exe`（NSIS 安装包）或 `starCheck-<version>-win-portable-x64.exe`（免安装便携版，双击即运行、无需管理员权限）；均未签名，SmartScreen 提示时选择「更多信息 → 仍要运行」。v1.0.1 起仅使用 GitHub Token（授权码）登录，网络请求走 Electron `net.fetch` 以兼容系统代理与证书。
 - **macOS**：`starCheck-<version>-mac-x64.dmg` / `starCheck-<version>-mac-arm64.dmg`（未签名、未公证；首次打开请右键 →「打开」，或 `xattr -dr com.apple.quarantine /Applications/starCheck.app`）。
 - **Android**：`starCheck-<version>-android.apk`（调试签名，仅用于安装体验；首次安装需允许「安装未知来源应用」）。
 
@@ -217,6 +217,7 @@ npm run icons                      # 修改 resources/icon.svg 后重生成全�
 | `test` | 全部 Vitest 单元测试 |
 | `dev:electron` / `electron:dev` | 启动 Vite + Electron 开发窗口 |
 | `electron:build` / `electron:pack` | 生成当前系统安装包 / 未打包目录 |
+| `build:win` | 构建仅 Token 登录（`--mode win-pat-only`）的 Windows 前端产物 |
 | `build:win:portable` | 构建 Windows 免安装便携版单文件 EXE（`release/starCheck-<version>-win-portable-x64.exe`） |
 | `android:sync` / `android:build:debug` | 同步 Capacitor 工程 / Gradle 构建 Debug APK |
 | `check:electron` | 校验主进程、安全辅助模块与 preload 语法 |

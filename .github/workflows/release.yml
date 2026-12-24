@@ -39,8 +39,9 @@ jobs:
       - name: Verify Electron shell syntax
         run: node --check electron/main.cjs && node --check electron/preload.cjs
 
-      - name: Build web bundle
-        run: npm run build
+      # Windows 客户端仅保留 Token/授权码登录（不使用 OAuth 设备码），并经 Electron net.fetch 走系统代理/证书
+      - name: Build web bundle (Windows · Token only)
+        run: npm run build:win
 
       - name: Package Windows NSIS + Portable (x64)
         run: npx electron-builder --win nsis portable --x64 --publish never

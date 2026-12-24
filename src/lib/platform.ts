@@ -63,6 +63,15 @@ function readEnvClientId(): string {
 /** 构建注入的默认 OAuth Client ID（`VITE_GITHUB_CLIENT_ID`，去空白；未配置为空串）。 */
 export const ENV_CLIENT_ID: string = readEnvClientId();
 
+/** Windows 客户端专用：仅保留 Token/授权码登录（vite build --mode win-pat-only）。 */
+export const AUTH_PAT_ONLY: boolean = (() => {
+  try {
+    return __AUTH_PAT_ONLY__ === true;
+  } catch {
+    return false;
+  }
+})();
+
 export const EXTERNAL_HOST_ALLOWLIST: readonly string[] = ['github.com', 'www.github.com', 'docs.github.com'];
 export const API_HOST_ALLOWLIST: readonly string[] = ['api.github.com', 'github.com'];
 export const AVATAR_HOST_ALLOWLIST: readonly string[] = ['avatars.githubusercontent.com'];
