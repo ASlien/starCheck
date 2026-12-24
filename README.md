@@ -1,8 +1,8 @@
 <div align="center">
 
-# starCheck
+# starCheck 观星台
 
-**星标发布观测台 · 只盯着你 Star 过的仓库**
+**星标发布检测平台 · 只盯着你 Star 过的仓库**
 
 把「我 Star 过的仓库哪些发了新版本」变成一张清晰、安静的发布观测台。  
 
