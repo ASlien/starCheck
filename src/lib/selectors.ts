@@ -39,6 +39,9 @@ export interface RepoSummary {
   needsAttention: number;
 }
 
+/** 概览指标条可点击的统计口径（与 RepoSummary 字段一一对应；all = 全部已 Star）。 */
+export type MetricFilterKey = 'all' | 'stable' | 'prerelease' | 'noRelease' | 'attention';
+
 export const DEFAULT_FILTER: RepoFilter = { query: '', category: 'all', changeType: 'all' };
 export const DEFAULT_SORT: RepoSort = { key: 'updatedAt', dir: 'desc' };
 
@@ -221,4 +224,24 @@ export function summarizeRows(rows: RepoRow[]): RepoSummary {
     if (row.baselineStatus === 'behind') summary.needsAttention += 1;
   }
   return summary;
+}
+
+/** 按概览统计口径筛选仓库列表；与 summarizeRows 使用完全一致的判定条件。 */
+export function filterByMetric(rows: RepoRow[], metric: MetricFilterKey): RepoRow[] {
+  const list = Array.isArray(rows) ? rows : [];
+  if (metric === 'all') return list;
+  return list.filter((row) => {
+    switch (metric) {
+      case 'stable':
+        return row.changeType === 'stable';
+      case 'prerelease':
+        return row.changeType === 'prerelease';
+      case 'noRelease':
+        return row.changeType !== 'stable' && row.changeType !== 'prerelease';
+      case 'attention':
+        return row.baselineStatus === 'behind';
+      default:
+        return true;
+    }
+  });
 }

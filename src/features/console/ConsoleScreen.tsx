@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useAuth, useAutoSync, useRepoData, useSync } from '@/hooks';
 import type { SyncResult } from '@/lib/types';
-import { filterRows, sortRows } from '@/lib/selectors';
-import type { RepoFilter, RepoSort } from '@/lib/selectors';
+import { filterByMetric, filterRows, sortRows } from '@/lib/selectors';
+import type { MetricFilterKey, RepoFilter, RepoSort } from '@/lib/selectors';
 import { formatBeijingTime } from '@/lib/format';
 import { Banner } from '@/components/Banner';
 import type { BannerTone } from '@/components/Banner';
@@ -47,6 +47,14 @@ const SORT_MAP: Record<SortKey, RepoSort> = {
   stars: { key: 'stars', dir: 'desc' },
 };
 
+const METRIC_LABELS: Record<MetricFilterKey, string> = {
+  all: '全部',
+  stable: '正式版',
+  prerelease: '测试版',
+  noRelease: '无 Release',
+  attention: '有更新',
+};
+
 /**
  * 主控制台（signed_in / offline_signed_in）：
  * 顶栏 → 横幅 → 概览指标条 → 同步进度 → 筛选工具条 → 仓库列表（≥1024 表格 / <1024 卡片）→ 编辑浮层。
@@ -68,6 +76,7 @@ export function ConsoleScreen() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string>('all');
   const [changeType, setChangeType] = useState<ChangeTypeFilter>('all');
+  const [metricFilter, setMetricFilter] = useState<MetricFilterKey>('all');
   const [sortKey, setSortKey] = useState<SortKey>('updatedAt');
 
   useEffect(() => {
@@ -80,6 +89,21 @@ export function ConsoleScreen() {
     setQuery('');
     setCategory('all');
     setChangeType('all');
+    setMetricFilter('all');
+  }, []);
+
+  // 统计项点击：按该口径筛选下方列表；再次点击同一项或点「已 Star」恢复全部
+  const handleMetricSelect = useCallback((key: MetricFilterKey) => {
+    setMetricFilter((prev) => (prev === key ? 'all' : key));
+    setChangeType('all');
+    setEditor(null);
+  }, []);
+
+  // 变更类型分段控件与统计项筛选互斥，避免两种口径叠加造成困惑
+  const handleChangeTypeChange = useCallback((value: ChangeTypeFilter) => {
+    setChangeType(value);
+    setMetricFilter('all');
+    setEditor(null);
   }, []);
 
   const filteredRows = useMemo(() => {
@@ -88,8 +112,11 @@ export function ConsoleScreen() {
       category,
       changeType: changeType === 'all' ? 'all' : changeType,
     };
-    return sortRows(filterRows(repoData.rows, filter), SORT_MAP[sortKey]);
-  }, [repoData.rows, query, category, changeType, sortKey]);
+    return filterByMetric(
+      sortRows(filterRows(repoData.rows, filter), SORT_MAP[sortKey]),
+      metricFilter,
+    );
+  }, [repoData.rows, query, category, changeType, metricFilter, sortKey]);
 
   /* ---------------- 编辑浮层（分类 / 基线） ---------------- */
   const [editor, setEditor] = useState<EditorState | null>(null);
@@ -331,7 +358,7 @@ export function ConsoleScreen() {
             </div>
           ) : null}
 
-          <MetricsBar />
+          <MetricsBar active={metricFilter} onSelect={handleMetricSelect} />
 
           {syncing ? (
             <div
@@ -356,10 +383,25 @@ export function ConsoleScreen() {
             category={category}
             onCategoryChange={setCategory}
             changeType={changeType}
-            onChangeTypeChange={setChangeType}
+            onChangeTypeChange={handleChangeTypeChange}
             sortKey={sortKey}
             onSortKeyChange={setSortKey}
           />
+
+          {metricFilter !== 'all' ? (
+            <div className="metric-filter-hint" data-testid="metric-filter-hint" role="status">
+              <span>
+                当前筛选：<strong>{METRIC_LABELS[metricFilter]}</strong> · 显示 {filteredRows.length} 个仓库（上方数字为全量统计）
+              </span>
+              <button
+                type="button"
+                data-testid="metric-filter-clear"
+                onClick={() => setMetricFilter('all')}
+              >
+                恢复全部
+              </button>
+            </div>
+          ) : null}
 
           {listContent}
         </div>

@@ -3,6 +3,7 @@ import {
   DEFAULT_FILTER,
   DEFAULT_SORT,
   buildRepoRows,
+  filterByMetric,
   filterRows,
   sortRows,
   summarizeRows,
@@ -296,6 +297,40 @@ describe('selectors.summarizeRows', () => {
 
   it('空数组', () => {
     expect(summarizeRows([])).toEqual({ total: 0, stable: 0, prerelease: 0, noRelease: 0, failed: 0, needsAttention: 0 });
+  });
+});
+
+describe('selectors.filterByMetric', () => {
+  it('四种统计口径的筛选数量与 summarizeRows 完全一致，all 返回全量', () => {
+    const repos = [makeRepo(1), makeRepo(2), makeRepo(3), makeRepo(4), makeRepo(5)];
+    const releases: Record<string, ReleaseInfo> = {
+      '1': makeRel({ status: 'ok', latest: snap('v1.2.0') }),
+      '2': makeRel({ status: 'ok', latest: snap('v2.0.0-beta.1', { prerelease: true }) }),
+      '3': makeRel({ status: 'none' }),
+      '4': makeRel({ status: 'error', errorCode: 'SERVER_ERROR' }),
+    };
+    const meta: Record<string, RepoMeta> = {
+      '1': { repoId: 1, category: 'x', categorySource: 'auto', baselineVersion: 'v1.0.0', baselineSource: 'init', baselineInitialized: true, updatedAt: '' },
+      '2': { repoId: 2, category: 'x', categorySource: 'auto', baselineVersion: 'v2.0.0', baselineSource: 'init', baselineInitialized: true, updatedAt: '' },
+      '3': { repoId: 3, category: 'x', categorySource: 'auto', baselineVersion: 'v1.0.0', baselineSource: 'init', baselineInitialized: true, updatedAt: '' },
+    };
+    const rows = buildRepoRows({ repos, releases, meta });
+    const s = summarizeRows(rows);
+    expect(filterByMetric(rows, 'all')).toHaveLength(s.total);
+    expect(filterByMetric(rows, 'stable')).toHaveLength(s.stable);
+    expect(filterByMetric(rows, 'prerelease')).toHaveLength(s.prerelease);
+    expect(filterByMetric(rows, 'noRelease')).toHaveLength(s.noRelease);
+    expect(filterByMetric(rows, 'attention')).toHaveLength(s.needsAttention);
+    expect(filterByMetric(rows, 'attention').map((r) => r.repoId)).toEqual([1]);
+    expect(filterByMetric(rows, 'stable').map((r) => r.repoId)).toEqual([1]);
+    expect(filterByMetric(rows, 'prerelease').map((r) => r.repoId)).toEqual([2]);
+    expect(filterByMetric(rows, 'noRelease').map((r) => r.repoId)).toEqual([3, 4, 5]);
+  });
+
+  it('空数组与非法口径兜底', () => {
+    expect(filterByMetric([], 'stable')).toEqual([]);
+    const rows = buildRepoRows({ repos: [makeRepo(1)], releases: {}, meta: {} });
+    expect(filterByMetric(rows, 'unknown' as 'all')).toHaveLength(1);
   });
 });
 
