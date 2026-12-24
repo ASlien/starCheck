@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- 深色底（与前端 tokens 的 --bg 对齐），状态栏 / 导航栏同为暗底浅字 -->
+    <!-- 深色底（与前端 tokens 的 bg 变量 #070b14 对齐），状态栏 / 导航栏同为暗底浅字 -->
     <!-- Base application theme. -->
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="colorPrimary">@color/colorPrimary</item>

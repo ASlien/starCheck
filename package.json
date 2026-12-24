@@ -26,6 +26,7 @@
     "build:electron": "npm run build && electron-builder --publish never",
     "electron:build": "npm run build:electron",
     "electron:pack": "npm run build && electron-builder --dir --publish never",
+    "build:win:portable": "npm run build && electron-builder --win portable --x64 --publish never",
     "cap:add:android": "cap add android",
     "android:sync": "npm run build && cap sync android",
     "android:build:debug": "npm run android:sync && node scripts/android-build.mjs",
@@ -84,9 +85,19 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "starCheck-${version}-win-portable-${arch}.${ext}",
+      "requestExecutionLevel": "user"
     },
     "nsis": {
       "oneClick": false,
