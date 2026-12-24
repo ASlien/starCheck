@@ -31,7 +31,9 @@
     "android:build:debug": "npm run android:sync && node scripts/android-build.mjs",
     "build:android": "npm run android:build:debug",
     "icons": "node scripts/generate-icons.mjs",
-    "check:electron": "node --check electron/main.cjs && node --check electron/preload.cjs"
+    "check:electron": "node --check electron/main.cjs && node --check electron/security.cjs && node --check electron/preload.cjs",
+    "smoke:electron": "node scripts/smoke-electron.mjs",
+    "check:android-res": "node scripts/check-android-resources.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",

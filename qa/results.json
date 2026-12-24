@@ -1,0 +1,1672 @@
+{
+  "ranAt": "2026-12-24T01:18:52.202Z",
+  "edge": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "base": "http://127.0.0.1:4173/",
+  "totals": {
+    "pass": 221,
+    "fail": 0,
+    "warn": 2,
+    "info": 14
+  },
+  "results": [
+    {
+      "scenario": "A-login-desktop",
+      "id": "A01",
+      "name": "登录页渲染（data-testid=login-page）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A02",
+      "name": "页面标题为 starCheck",
+      "status": "pass",
+      "detail": "starCheck"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A03",
+      "name": "html lang=zh-CN",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A04",
+      "name": "默认深色主题 html[data-theme=dark]",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A05",
+      "name": "品牌字标 starCheck 与副标可见",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A06",
+      "name": "无 Client ID 时主按钮为「使用 GitHub 授权登录」",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A07",
+      "name": "数据最小化声明可见（卡片底注）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A08",
+      "name": "桌面 1440 无横向溢出",
+      "status": "pass",
+      "detail": "{\"scrollWidth\":1440,\"innerWidth\":1440,\"overflow\":false}"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A09",
+      "name": "控制台无 error / 无 pageerror",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A10",
+      "name": "深色登录页次要文本对比度 ≥ 4.5 (WCAG AA)",
+      "status": "pass",
+      "detail": "{\".login-brand-sub\":{\"color\":\"rgb(163, 176, 198)\",\"bg\":\"rgb(7,11,20)\",\"ratio\":8.98},\".login-note\":{\"color\":\"rgb(123, 138, 165)\",\"bg\":\"rgb(7,11,20)\",\"ratio\":5.64},\".login-card-desc\":{\"color\":\"rgb(163, 176, 198)\",\"bg\":\"rgb(14,23,40)\",\"ratio\":8.18}}"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A11",
+      "name": "截图 login-desktop-dark.png",
+      "status": "info",
+      "detail": "163033 bytes"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A12",
+      "name": "键盘 Tab 可聚焦页面内可操作元素",
+      "status": "pass",
+      "detail": "button:改用 Personal Access Token"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A13",
+      "name": "无 Client ID 点击登录 → 展示内联配置引导",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A14",
+      "name": "未配置 Client ID 时未发出任何 GitHub 请求",
+      "status": "pass",
+      "detail": "[]"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A15",
+      "name": "配置引导含「在设置面板中配置」「打开 GitHub OAuth Apps」入口",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A16",
+      "name": "设备码面板展示 8 位 user_code",
+      "status": "pass",
+      "detail": "WDJB-MJHT"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A17",
+      "name": "POST /login/device/code 已发出",
+      "status": "pass",
+      "detail": "[\"https://github.com/login/device/code\"]"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A18",
+      "name": "device/code 表单体含 client_id 与 scope=read:user",
+      "status": "pass",
+      "detail": "client_id=qa-mock-client-id&scope=read%3Auser"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A19",
+      "name": "device/code 请求带 Accept: application/json",
+      "status": "pass",
+      "detail": "{\"accept\":\"application/json\",\"content-type\":\"application/x-www-form-urlencoded\",\"referer\":\"http://127.0.0.1:4173/\",\"user-agent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0\"}"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A19b",
+      "name": "web 预览下 User-Agent 无法由浏览器设置为 starCheck（fetch 禁止头）",
+      "status": "warn",
+      "detail": "实际 UA=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)；Electron/Android 走原生 HTTP 时由代码设置 starCheck"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A20",
+      "name": "面板含「复制授权码」「打开 GitHub 授权页」与等待状态",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A21",
+      "name": "倒计时 mm:ss 显示且随时间递减",
+      "status": "pass",
+      "detail": "14:59 后失效 → 14:57 后失效"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A22",
+      "name": "点击「复制授权码」写入剪贴板并弹出 Toast「授权码已复制」",
+      "status": "pass",
+      "detail": "[\"WDJB-MJHT\"] / 授权码已复制"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A24",
+      "name": "截图 device-code.png（授权码已复制 · 成功态）",
+      "status": "info",
+      "detail": "200910 bytes"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A23",
+      "name": "剪贴板失败 → Toast「复制失败，请手动选择授权码复制」",
+      "status": "pass",
+      "detail": "复制失败，请手动选择授权码复制"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A25",
+      "name": "「打开 GitHub 授权页」外跳到 https://github.com/login/device",
+      "status": "pass",
+      "detail": "[\"https://github.com/login/device\"]"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A26",
+      "name": "外跳不改变应用内页面（无路由跳转/无新窗口）",
+      "status": "pass",
+      "detail": "http://127.0.0.1:4173/ popups=0"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A27",
+      "name": "取消设备码流程 → 回到登录初始态",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A28",
+      "name": "取消后 1.3s 内新增 access_token 轮询次数",
+      "status": "info",
+      "detail": "0"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A29",
+      "name": "设置面板切浅色 → html[data-theme=light] 即时生效",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A30",
+      "name": "浅色登录页次要文本对比度 ≥ 4.5 (WCAG AA)",
+      "status": "pass",
+      "detail": "{\".login-brand-sub\":{\"color\":\"rgb(65, 79, 102)\",\"bg\":\"rgb(243,245,249)\",\"ratio\":7.59},\".login-note\":{\"color\":\"rgb(98, 112, 138)\",\"bg\":\"rgb(243,245,249)\",\"ratio\":4.58},\".login-card-desc\":{\"color\":\"rgb(65, 79, 102)\",\"bg\":\"rgb(255,255,255)\",\"ratio\":8.28}}"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A31",
+      "name": "浅色桌面无横向溢出",
+      "status": "pass",
+      "detail": "{\"scrollWidth\":1440,\"innerWidth\":1440,\"overflow\":false}"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A32",
+      "name": "截图 login-desktop-light.png",
+      "status": "info",
+      "detail": "180204 bytes"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A33",
+      "name": "浅色主题 reload 后保持（主题写入 settings 并生效）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A34",
+      "name": "全场景外发请求均在白名单内",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "A-login-desktop",
+      "id": "A35",
+      "name": "全程无 console error / pageerror",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B01",
+      "name": "PAT 格式非法（过短）→ 本地校验红字，不发请求",
+      "status": "pass",
+      "detail": "Token 格式不正确，请检查后重试 / req=0"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B02",
+      "name": "无效 PAT（401）→ 「Token 无效或已过期，请重新生成」",
+      "status": "pass",
+      "detail": "Token 无效或已过期，请重新生成"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B03",
+      "name": "PAT 校验只调用 GET /user 且带 Authorization: Bearer",
+      "status": "pass",
+      "detail": "[{\"url\":\"https://api.github.com/user\",\"method\":\"GET\",\"kind\":\"api\",\"authenticated\":false,\"hasBearer\":true,\"headers\":{\"accept\":\"application/vnd.github+json\",\"authorization\":\"Bearer ghp_…<redacted:37>\",\"referer\":\"http://127.0.0.1:4173/\",\"user-agent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0\",\"x-github-api-version\":\"2022-11-28\"}}]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B04",
+      "name": "PAT 失败后仍停留登录页",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B05",
+      "name": "合法 PAT 登录成功并自动进入控制台",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B06",
+      "name": "顶栏显示用户名称（name 优先）",
+      "status": "pass",
+      "detail": "观测员 QA"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B07",
+      "name": "顶栏显示 @login",
+      "status": "pass",
+      "detail": "@qa-orbit"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B08",
+      "name": "顶栏头像为 <img> 且 src 指向 avatars.githubusercontent.com",
+      "status": "pass",
+      "detail": "https://avatars.githubusercontent.com/u/900001?v=4"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B09",
+      "name": "顶栏含刷新同步按钮与设置入口",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B10",
+      "name": "设置入口有无障碍名称「打开设置」",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B11",
+      "name": "桌面表格 7 列表头与顺序正确",
+      "status": "pass",
+      "detail": "[\"仓库名称\",\"分类\",\"基线版本\",\"最新 Release\",\"更新时间（北京时间）\",\"变更类型\",\"Release 链接\"]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B12",
+      "name": "仓库行数 = 已 Star 数 8",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B13",
+      "name": "行 1001：仓库名/owner/描述/分类/基线/最新 Release/时间/徽章/链接 齐全",
+      "status": "pass",
+      "detail": "[\"react-ui-kit\\n@orbital\\nTypeScript\\n4,200\\nReact 组件库与设计系统\",\"前端与 UI\",\"v2.4.0\\n已是最新\",\"v2.4.0\\nv2.4.0 · Orbit Grid\",\"2026-12-24 02:30\",\"正式版\",\"下载\"]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B13b",
+      "name": "UTC+8 固定样例：published_at 2026-12-23T18:30:00Z → 2026-12-24 02:30",
+      "status": "pass",
+      "detail": "2026-12-24 02:30"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B14",
+      "name": "行 1002：最新为测试版（v1.0.0-beta.3，草稿 v9.9.9-draft 被丢弃），徽章「测试版」，自动分类 AI 与应用",
+      "status": "pass",
+      "detail": "[\"llm-agent\\n@nebula\\nPython\\n9,800\\n基于 LLM 的本地 Agent 框架\",\"AI 与应用\",\"v1.0.0-beta.3\\n已是最新\",\"v1.0.0-beta.3\\nv1.0.0-beta.3\",\"2026-12-24 17:00\",\"测试版\",\"下载\"]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B15",
+      "name": "行 1003（仅测试版）：最新 Release 取测试版 v3.0.0-rc.1，分类 后端与云原生",
+      "status": "pass",
+      "detail": "[\"docker-ops\\n@harbor\\nGo\\n3,100\\nDocker 与 Kubernetes 运维脚本集\",\"后端与云原生\",\"v3.0.0-rc.1\\n已是最新\",\"v3.0.0-rc.1\\nv3.0.0-rc.1\",\"2026-12-21 20:00\",\"测试版\",\"下载\"]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B16",
+      "name": "行 1004（无 Release）：最新 Release「暂无 Release」/ 时间 — / 徽章「无 Release」/ 下载按钮禁用",
+      "status": "pass",
+      "detail": "[\"awesome-tools\\n@atlas\\n15,600\\n精选工具清单（长期无 Release）\",\"学习与资源\",\"—\\n未设基线\",\"暂无 Release\",\"—\",\"无 Release\",\"暂无 Release\"]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B17",
+      "name": "行 1004 自动分类：topic awesome → 学习与资源",
+      "status": "pass",
+      "detail": "学习与资源"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B18",
+      "name": "行 1004 基线状态：未设基线（无 Release 不初始化基线）",
+      "status": "pass",
+      "detail": "—\n未设基线"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B19",
+      "name": "行 1005（Release 接口 500）：显示「获取失败」且下载按钮禁用",
+      "status": "pass",
+      "detail": "[\"cli-tools\\n@quark\\nRust\\n740\\n命令行效率工具（Release 接口 500）\",\"开发工具\",\"—\\n未设基线\",\"获取失败\\n将在下次同步重试\",\"—\",\"无 Release\",\"暂无 Release\"]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B20",
+      "name": "行 1006：无 topics 的 Go 仓库自动归「后端与云原生」；时间 2026-12-20 08:15",
+      "status": "pass",
+      "detail": "[\"pipeline\\n@zen\\nGo\\n220\\n数据处理流水线\",\"后端与云原生\",\"v1.2.0\\n已是最新\",\"v1.2.0\\nv1.2.0\",\"2026-12-20 08:15\",\"正式版\",\"下载\"]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B21",
+      "name": "行 1007：published_at 2026-12-24T16:30:00Z → 2026-12-25 00:30（跨日）且分类 移动与跨端",
+      "status": "pass",
+      "detail": "[\"mobile-kit\\n@lumen\\nKotlin\\n1,340\\nAndroid 与 Capacitor 组件（跨日样例）\",\"移动与跨端\",\"v1.5.0\\n已是最新\",\"v1.5.0\\nv1.5.0 · Tidal\",\"2026-12-25 00:30\",\"正式版\",\"下载\"]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B22",
+      "name": "行 1008（topic/language 均无）：兜底分类「未分类」",
+      "status": "pass",
+      "detail": "未分类"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B23",
+      "name": "默认按更新时间倒序，null 排最后",
+      "status": "pass",
+      "detail": "[1007,1002,1001,1003,1006,1004,1005,1008]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B24",
+      "name": "概览指标：已 Star 8 / 正式版 3 / 测试版 2 / 无 Release 3 / 有更新 0",
+      "status": "pass",
+      "detail": "{\"2\":\"无 Release\",\"3\":\"有更新\",\"8\":\"正式版\",\"已 Star\":\"8\",\"正式版\":\"3\",\"测试版\":\"2\",\"无 Release\":\"3\",\"有更新\":\"0\"}"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B25",
+      "name": "单仓 500 → 「部分仓库同步失败（1 个），成功的数据已保存」黄条 + 重试",
+      "status": "pass",
+      "detail": "部分仓库同步失败（1 个），成功的数据已保存\n重试"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B26",
+      "name": "点击表格「下载」→ 直接外链到最新 Release html_url（无中间详情页）",
+      "status": "pass",
+      "detail": "[\"https://github.com/orbital/react-ui-kit/releases/tag/v2.4.0\"]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B27",
+      "name": "点击下载后 URL 未变、未产生新窗口/页签",
+      "status": "pass",
+      "detail": "http://127.0.0.1:4173/ popups=0"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B28",
+      "name": "桌面链接动作文案为「下载」（含外链图标）",
+      "status": "pass",
+      "detail": "\"下载\""
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B29",
+      "name": "全部 API 请求带 Authorization: Bearer（无匿名请求）",
+      "status": "pass",
+      "detail": "[]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B29b",
+      "name": "本场景预期的非 2xx 响应（浏览器网络日志）",
+      "status": "info",
+      "detail": "[\"Failed to load resource: the server responded with a status of 401 (Unauthorized)\",\"Failed to load resource: the server responded with a status of 500 (Internal Server Error)\"]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B30",
+      "name": "/user/starred 使用 Accept: application/vnd.github.star+json 与 per_page=100&page=1",
+      "status": "pass",
+      "detail": "{\"accept\":\"application/vnd.github.star+json\",\"authorization\":\"Bearer ghp_…<redacted:36>\",\"referer\":\"http://127.0.0.1:4173/\",\"user-agent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0\",\"x-github-api-version\":\"2022-11-28\"}"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B31",
+      "name": "抓 Release 的仓库全部来自本次 starred 响应（8 仓 × 1 次）",
+      "status": "pass",
+      "detail": "8 reqs"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B32",
+      "name": "所有外发请求均在白名单内，无搜索/趋势/他人数据端点",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B33",
+      "name": "API 请求带 X-GitHub-Api-Version: 2022-11-28",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B34",
+      "name": "localStorage 键集合仅为契约中的 sc.v1.*",
+      "status": "pass",
+      "detail": "[\"sc.v1.meta\",\"sc.v1.profile\",\"sc.v1.releases\",\"sc.v1.repos\",\"sc.v1.session\",\"sc.v1.sync\"]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B35",
+      "name": "token 仅出现在 sc.v1.session 键中（repos/releases/meta 等不含凭据）",
+      "status": "pass",
+      "detail": "[\"sc.v1.session\"]"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B35b",
+      "name": "web 预览下 token 明文存于 localStorage（平台层限制；需在 README 声明）",
+      "status": "warn",
+      "detail": "sc.v1.session 含明文 token；Electron 走 safeStorage，Android 走 Preferences(secure: 前缀)"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B36",
+      "name": "控制台日志不含 token 明文",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B37",
+      "name": "html[data-platform=web]",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B38",
+      "name": "截图 console-partial-failure.png（1 仓 500 → 部分失败横幅 + 失败行）",
+      "status": "info",
+      "detail": "181793 bytes"
+    },
+    {
+      "scenario": "B-pat-console",
+      "id": "B39",
+      "name": "全程无 console error / pageerror",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C01",
+      "name": "设备码已展示，开始轮询",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C02",
+      "name": "authorization_pending / slow_down 时停留在设备码面板（无错误提示）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C03",
+      "name": "拿到 access_token → GET /user 校验 → 自动进入控制台",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C04",
+      "name": "协议顺序：device/code → access_token×3 → /user（登录校验）→ /user（同步阶段A）→ /user/starred → releases…",
+      "status": "pass",
+      "detail": "[\"POST /login/device/code\",\"POST /login/oauth/access_token\",\"POST /login/oauth/access_token\",\"POST /login/oauth/access_token\",\"GET /user\",\"GET /user\",\"GET /user/starred\",\"GET /repos/atlas/awesome-tools/releases\",\"GET /repos/delta/sandbox/releases\"]"
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C05",
+      "name": "access_token 请求体含 client_id / device_code（非空）/ grant_type=device_code",
+      "status": "pass",
+      "detail": "client_id=qa-mock-client-id&device_code=<redacted>&grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Adevice_code"
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C06",
+      "name": "GET /user 使用设备码换来的 Bearer token",
+      "status": "pass",
+      "detail": "[\"Bearer gho_…<redacted:35>\",\"Bearer gho_…<redacted:35>\"]"
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C07",
+      "name": "poll 间隔遵循服务端返回的 interval（slow_down 后仍能完成）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C08",
+      "name": "全量同步后列表 8 行",
+      "status": "pass",
+      "detail": "[1007,1002,1001,1003,1006,1004,1005,1008]"
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C09",
+      "name": "成功后不再继续轮询 access_token（仅 3 次）",
+      "status": "pass",
+      "detail": "3"
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C10",
+      "name": "顶栏身份来自 GET /user（name=观测员 QA）",
+      "status": "pass",
+      "detail": "观测员 QA"
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C11",
+      "name": "全程无白名单外请求",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C12",
+      "name": "全程无 console error / pageerror",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "C-device-flow",
+      "id": "C13",
+      "name": "会话写入 sc.v1.session（tokenType=oauth、scope=read:user）",
+      "status": "pass",
+      "detail": "session exists"
+    },
+    {
+      "scenario": "D-device-errors",
+      "id": "D01",
+      "name": "Device Flow 未启用 → 内联提示 + 勾选 Enable Device Flow 指引",
+      "status": "pass",
+      "detail": "该 OAuth App 未启用 Device Flow，请在 GitHub 应用设置中开启\n\n请打开该 OAuth App 的设置，勾选「Enable Device Flow」并保存后重试。\n\n打开 GitHub OAuth Apps\n修改 Client ID"
+    },
+    {
+      "scenario": "D-device-errors",
+      "id": "D02",
+      "name": "失败后仍停留在登录页并可重试",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "D-device-errors",
+      "id": "D03",
+      "name": "未发出 access_token 轮询",
+      "status": "pass",
+      "detail": "0"
+    },
+    {
+      "scenario": "D-device-errors",
+      "id": "D04",
+      "name": "Client ID 错误 → 内联「OAuth Client ID 无效」+ 不要填 Client Secret 指引",
+      "status": "pass",
+      "detail": "OAuth Client ID 无效，请检查后重试\n\n请确认 Client ID 与 OAuth App 页面上的 Client ID 完全一致（不要填成 Client Secret）。\n\n打开 GitHub OAuth Apps\n修改 Client ID"
+    },
+    {
+      "scenario": "D-device-errors",
+      "id": "D05",
+      "name": "用户拒绝授权 → 「你拒绝了授权」并可重新发起（按钮文案切换）",
+      "status": "pass",
+      "detail": "你拒绝了授权，未完成登录 / 重新发起授权登录"
+    },
+    {
+      "scenario": "D-device-errors",
+      "id": "D06",
+      "name": "拒绝后未写入会话",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "D-device-errors",
+      "id": "D07",
+      "name": "授权码过期（expired_token）→ 「授权码已过期，请重新获取」+ 按钮「重新获取授权码」",
+      "status": "pass",
+      "detail": "授权码已过期，请重新获取 / 重新获取授权码"
+    },
+    {
+      "scenario": "D-device-errors",
+      "id": "D08",
+      "name": "倒计时归零 → 面板内提示「授权码已过期，请重新获取」并出现「重新获取授权码」",
+      "status": "pass",
+      "detail": "expired=true restart=1"
+    },
+    {
+      "scenario": "D-device-errors",
+      "id": "D09",
+      "name": "后端轮询到期 → 登录错误区提示过期",
+      "status": "pass",
+      "detail": "授权码已过期，请重新获取"
+    },
+    {
+      "scenario": "E-pagination",
+      "id": "E01",
+      "name": "105 个 starred 仓库全部进入列表",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "E-pagination",
+      "id": "E02",
+      "name": "starred 分页：请求 page=1 与 page=2，且不请求 page=3",
+      "status": "pass",
+      "detail": "[\"https://api.github.com/user/starred?per_page=100&page=1\",\"https://api.github.com/user/starred?per_page=100&page=2\"]"
+    },
+    {
+      "scenario": "E-pagination",
+      "id": "E03",
+      "name": "105 个仓库各抓取 1 次 Release",
+      "status": "pass",
+      "detail": "105"
+    },
+    {
+      "scenario": "E-pagination",
+      "id": "E04",
+      "name": "概览：已 Star 105 / 正式版 105",
+      "status": "pass",
+      "detail": "{\"0\":\"有更新\",\"105\":\"测试版\",\"已 Star\":\"105\",\"正式版\":\"105\",\"测试版\":\"0\",\"无 Release\":\"0\",\"有更新\":\"0\"}"
+    },
+    {
+      "scenario": "E-pagination",
+      "id": "E05",
+      "name": "分页场景无白名单外请求",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "E-pagination",
+      "id": "E06",
+      "name": "分页场景无 console error / pageerror",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F01",
+      "name": "分类 Popover 列出 9 个预置分类 + 恢复自动分类",
+      "status": "pass",
+      "detail": "[\"学习与资源\",\"AI 与应用\",\"移动与跨端\",\"前端与 UI\",\"后端与云原生\",\"数据与算法\",\"开发工具\",\"安全与网络\",\"未分类\"]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F02",
+      "name": "「恢复自动分类」显示当前自动结果（前端与 UI）",
+      "status": "pass",
+      "detail": "恢复自动分类（前端与 UI）"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F03",
+      "name": "当前分类项带 ✓（aria-checked=true）",
+      "status": "pass",
+      "detail": "前端与 UI"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F04",
+      "name": "选择分类立即生效：chip=开发工具 且标记为手动（data-manual=true，aria-label 含\"手动\"）",
+      "status": "pass",
+      "detail": "true / 修改分类：当前为手动分类「开发工具」"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F05",
+      "name": "分类保存 Toast",
+      "status": "pass",
+      "detail": "分类已更新为「开发工具」"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F06",
+      "name": "基线 Popover 初值=当前基线（首次同步初始化为当时最新 tag v1.0.0-beta.3）",
+      "status": "pass",
+      "detail": "v1.0.0-beta.3"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F07",
+      "name": "截图 category-baseline-editor.png",
+      "status": "info",
+      "detail": "194738 bytes"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F08",
+      "name": "非法基线字符 → 红字「版本号只能包含字母、数字与 . _ - + /」且保存禁用",
+      "status": "pass",
+      "detail": "版本号只能包含字母、数字与 . _ - + / / disabled=true"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F09",
+      "name": "保存基线 9.9.9 → 立即重算为「高于最新」（ahead 不计入有更新）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F10",
+      "name": "「有更新」计数不因 ahead 增加（仍为 0）",
+      "status": "pass",
+      "detail": "{\"2\":\"无 Release\",\"3\":\"有更新\",\"8\":\"正式版\",\"已 Star\":\"8\",\"正式版\":\"3\",\"测试版\":\"2\",\"无 Release\":\"3\",\"有更新\":\"0\"}"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F11",
+      "name": "「重置为最新」→ 基线回到最新 tag 且状态「已是最新」",
+      "status": "pass",
+      "detail": "v1.0.0-beta.3 | 已是最新"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F12",
+      "name": "空字符串保存等价「重置为最新」",
+      "status": "pass",
+      "detail": "已重置为最新版本"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F13",
+      "name": "无 Release 仓库手动填基线 → 状态「无法比较」",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F14",
+      "name": "无 Release 仓库「重置为最新」→ 回到「未设基线」",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F15",
+      "name": "「恢复自动分类」→ 立即回到规则结果（前端与 UI）且 data-manual=false",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F16",
+      "name": "同步中：按钮 aria-busy + 文案「同步中 n/N」+ 取消按钮 + 进度条 + 状态胶囊",
+      "status": "pass",
+      "detail": "{\"btnText\":\"同步中 0/0\",\"cancelBtn\":true,\"progressbar\":true,\"pill\":\"同步中 0/0\"}"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F17",
+      "name": "同步完成 Toast 含新增/移除/更新计数（移除 1）",
+      "status": "pass",
+      "detail": "同步完成：共 7 个仓库，新增 0、移除 1、更新 7"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F18",
+      "name": "取消 Star 的 1008 已从列表移除",
+      "status": "pass",
+      "detail": "[1003,1002,1001,1007,1006,1005,1004]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F19",
+      "name": "取消 Star 后 sc.v1.repos / meta / releases 中的 1008 同步清除",
+      "status": "pass",
+      "detail": "{\"reposSaved\":[1001,1002,1003,1004,1005,1006,1007],\"metaSaved\":[1001,1002,1003,1004,1005,1006,1007],\"releasesSaved\":[1001,1002,1003,1004,1005,1006,1007]}"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F20",
+      "name": "重命名（repoId 不变）后名称更新为 react-ui-kit-next 且保留手动分类「开发工具」",
+      "status": "pass",
+      "detail": "[\"react-ui-kit-next\\n@orbital-renamed\\nTypeScript\\n4,200\\nReact 组件库与设计系统\",\"开发工具\",\"v2.4.0\\n有新版本\",\"v2.5.0\\nv2.5.0 · Parallax\",\"2026-12-28 08:00\",\"正式版\",\"下载\"]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F21",
+      "name": "重命名后手动基线/最新版关系正确：新版本 v2.5.0 使状态变为「有新版本」",
+      "status": "pass",
+      "detail": "[\"v2.4.0\\n有新版本\",\"v2.5.0\\nv2.5.0 · Parallax\"]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F22",
+      "name": "手动基线 v0.8.1 不被同步覆盖；最新 v1.1.0 正式版 → 状态「有新版本」",
+      "status": "pass",
+      "detail": "[\"llm-agent\\n@nebula\\nPython\\n9,800\\n基于 LLM 的本地 Agent 框架\",\"AI 与应用\",\"v0.8.1\\n有新版本\",\"v1.1.0\\nv1.1.0 · Stable\",\"2026-12-28 09:00\",\"正式版\",\"下载\"]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F23",
+      "name": "概览随同步更新：已 Star 7，有更新 3（1001 / 1002 / 1003）",
+      "status": "pass",
+      "detail": "{\"1\":\"有更新\",\"5\":\"测试版\",\"7\":\"正式版\",\"已 Star\":\"7\",\"正式版\":\"5\",\"测试版\":\"1\",\"无 Release\":\"1\",\"有更新\":\"3\"}"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F24",
+      "name": "先前失败的 1005 恢复后拿到新基线 v0.4.2（已是最新）",
+      "status": "pass",
+      "detail": "[\"cli-tools\\n@quark\\nRust\\n740\\n命令行效率工具（Release 接口 500）\",\"开发工具\",\"v0.4.2\\n已是最新\",\"v0.4.2\\nv0.4.2\",\"2026-12-18 08:00\",\"正式版\",\"下载\"]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F25",
+      "name": "本次全量同步成功后 partial 横幅消失",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F27",
+      "name": "桌面设置为右侧抽屉（宽 420，全高）",
+      "status": "pass",
+      "detail": "{\"x\":1020,\"y\":0,\"width\":420,\"height\":900}"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F28",
+      "name": "设置分区齐全：账号 / 授权 / 同步 / 外观 / 关于",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F29",
+      "name": "账号区显示 @login 与登录方式「Personal Access Token」",
+      "status": "pass",
+      "detail": "设置\n账号\n观测员 QA\n@qa-orbit\nPersonal Access Token\n退出登录并清除数据\n授权\nOAuth Client ID\n保存\n清除\n当前生效：\n未配置\n\n尚未配置 Client ID：设备码登录需先配置并启用 Device Flow；也可在登录页改用 Personal Access Token。\n\n如何配置 OAuth Client ID\n\n在 GitHub 打开「Se"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F30",
+      "name": "同步区显示上次成功同步/下次自动同步/数据缓存",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F31",
+      "name": "关闭「包含测试版」→ 开关状态切换 + 提示下次同步生效",
+      "status": "pass",
+      "detail": "已关闭包含测试版，将在下次同步后生效"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F32",
+      "name": "关闭测试版后重同步：1002 最新 Release 切到正式版 v1.1.0（仍是正式版而非 beta）",
+      "status": "pass",
+      "detail": "[\"llm-agent\\n@nebula\\nPython\\n9,800\\n基于 LLM 的本地 Agent 框架\",\"AI 与应用\",\"v0.8.1\\n有新版本\",\"v1.1.0\\nv1.1.0 · Stable\",\"2026-12-28 09:00\",\"正式版\",\"下载\"]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F33",
+      "name": "仅测试版的 1003 在关闭后 → 「暂无 Release」+ 徽章「无 Release」+ 下载禁用",
+      "status": "pass",
+      "detail": "[\"docker-ops\\n@harbor\\nGo\\n3,100\\nDocker 与 Kubernetes 运维脚本集\",\"后端与云原生\",\"v3.0.0-rc.1\\n无法比较\",\"暂无 Release\",\"—\",\"无 Release\",\"暂无 Release\"]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F34",
+      "name": "关闭测试版后使用 /releases/latest 端点（仅正式版语义）",
+      "status": "pass",
+      "detail": "7"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F35",
+      "name": "重新开启测试版后重同步：1003 恢复为测试版 v3.0.0-rc.2",
+      "status": "pass",
+      "detail": "[\"docker-ops\\n@harbor\\nGo\\n3,100\\nDocker 与 Kubernetes 运维脚本集\",\"后端与云原生\",\"v3.0.0-rc.1\\n有新版本\",\"v3.0.0-rc.2\\nv3.0.0-rc.2\",\"2026-12-28 11:00\",\"测试版\",\"下载\"]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F36",
+      "name": "1002 开启后最新仍为时间更新的正式版 v1.1.0（排序正确）",
+      "status": "pass",
+      "detail": "\"v1.1.0\\nv1.1.0 · Stable\""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F38",
+      "name": "reload 后免登录恢复（GET /user 复验）并展示缓存列表",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F39",
+      "name": "reload 后浅色主题保持",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F40",
+      "name": "reload 仅复验 GET /user，不自动重跑全量同步（lastSuccessAt 已存在）",
+      "status": "pass",
+      "detail": "[\"GET /user\"]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F41",
+      "name": "reload 后手动分类（开发工具）仍在",
+      "status": "pass",
+      "detail": "开发工具"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F42",
+      "name": "reload 后手动基线 v0.8.1 仍在（状态随最新版为有新版本）",
+      "status": "pass",
+      "detail": "v0.8.1 | 有新版本"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F43",
+      "name": "reload 后设置持久（includePrerelease 仍为开启）",
+      "status": "pass",
+      "detail": "true"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F44",
+      "name": "离线/网络失败刷新 → 可读错误横幅（网络连接失败）+ 重试",
+      "status": "pass",
+      "detail": "网络连接失败，请检查网络后重试\n重试"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F45",
+      "name": "同步失败不清空已有列表（仍 7 行）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F46",
+      "name": "离线启动 → offline_signed_in：显示离线横幅（含最后成功北京时间）并展示缓存",
+      "status": "pass",
+      "detail": "当前处于离线状态，显示的是上次同步的数据（最后成功：北京时间 2026-12-24 09:18）"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F47",
+      "name": "离线态：刷新同步按钮禁用 + 状态胶囊显示离线",
+      "status": "pass",
+      "detail": "disabled=true pill=离线 · 显示缓存"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F48",
+      "name": "离线态仍可浏览缓存列表（7 行）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F49",
+      "name": "离线启动未发出任何会成功的 API 请求（全部被网络层拒绝）",
+      "status": "pass",
+      "detail": "[\"network-down\",\"avatar\"]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F50",
+      "name": "恢复联网后重新启动 → signed_in，离线横幅消失",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F51",
+      "name": "主限额 → 横幅含「GitHub API 请求已达上限，将于北京时间 HH:mm 后恢复」",
+      "status": "pass",
+      "detail": "GitHub API 请求已达上限，将于北京时间 09:18 后恢复，可稍后重试\n重试"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F52",
+      "name": "限流中状态胶囊提示「限流中 · 稍后重试」",
+      "status": "pass",
+      "detail": "限流中 · 稍后重试"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F52b",
+      "name": "截图 console-rate-limit.png（限流横幅 + 状态胶囊）",
+      "status": "info",
+      "detail": "167934 bytes"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F53",
+      "name": "限流失败不清空已有数据（7 行）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F54",
+      "name": "限流恢复时刻前再次点击刷新 → 不再发起任何请求（直接给同一提示）",
+      "status": "pass",
+      "detail": "46 → 48 → 48"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F55",
+      "name": "恢复时刻过后可再次同步成功（限流状态自动解除）",
+      "status": "pass",
+      "detail": "57 vs 48"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F55b",
+      "name": "设置面板可保存同步间隔/自动同步/Client ID 覆盖（当前生效：自定义 Client ID）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F56",
+      "name": "退出登录二次确认：文案说明清除范围并保留设备级设置",
+      "status": "pass",
+      "detail": "退出登录并清除数据？ | 将退出 @qa-orbit 并清除本机保存的仓库列表、版本基线与分类修改、登录凭据。设备级设置（主题、同步间隔、包含测试版、Client ID）会保留。 | 取消 | 退出并清除"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F57",
+      "name": "确认弹窗「取消」→ 仍保持登录",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F58",
+      "name": "退出后账号数据全部清除（session/profile/repos/releases/meta/sync）",
+      "status": "pass",
+      "detail": "[\"sc.v1.settings\"]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F59",
+      "name": "退出后设备级设置保留（syncIntervalMinutes=30 / autoSync=false / theme=dark / includePrerelease=true / clientId）",
+      "status": "pass",
+      "detail": "{\"schemaVersion\":1,\"includePrerelease\":true,\"autoSync\":false,\"syncIntervalMinutes\":30,\"theme\":\"dark\",\"clientId\":\"qa-mock-client-id\"}"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F60",
+      "name": "退出后回到登录页且无过期提示",
+      "status": "pass",
+      "detail": "count=0 text="
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F61",
+      "name": "切换账号登录 → 仅显示新账号的仓库（2001/2002），不含旧账号数据",
+      "status": "pass",
+      "detail": "[2001,2002]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F62",
+      "name": "name 为空时显示名回退为 login（13 字符按规范截断为 other-stati…，title 为完整 other-station）",
+      "status": "pass",
+      "detail": "other-stati… / title=other-station / @other-station"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F63",
+      "name": "新账号头像来自其 avatar_url（img 加载）",
+      "status": "pass",
+      "detail": "<img class=\"avatar-img\" alt=\"@other-station 的头像\" width=\"28\" height=\"28\" draggable=\"false\" src=\"https://avatars.githubuse"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F64",
+      "name": "同步中 401 → 回登录页并提示「登录已过期（Token 已失效或被撤销），请重新登录」",
+      "status": "pass",
+      "detail": "登录已过期（Token 已失效或被撤销），请重新登录"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F65",
+      "name": "401 过期后账号数据被清除、设置保留",
+      "status": "pass",
+      "detail": "[\"sc.v1.settings\"]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F66",
+      "name": "过期后列表不再展示旧账号数据（登录页无 console-page）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F67",
+      "name": "整个深度交互场景无白名单外请求",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "F-console-deep",
+      "id": "F68",
+      "name": "整个深度交互场景无 console error / pageerror",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G01",
+      "name": "移动端 390 登录页无横向溢出",
+      "status": "pass",
+      "detail": "{\"scrollWidth\":390,\"innerWidth\":390,\"overflow\":false}"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G02",
+      "name": "移动端主按钮高度 ≥ 44（触控目标）",
+      "status": "pass",
+      "detail": "{\"x\":37,\"y\":279,\"width\":316,\"height\":44}"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G03",
+      "name": "移动端登录页无 console error / pageerror",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G03b",
+      "name": "截图 login-mobile-dark.png",
+      "status": "info",
+      "detail": "94090 bytes"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G04",
+      "name": "移动端设置面板为底部 sheet（settings-panel--sheet）",
+      "status": "pass",
+      "detail": "settings-panel settings-panel--sheet"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G05",
+      "name": "移动端 sheet 宽度≈视口宽、自底部展开",
+      "status": "pass",
+      "detail": "{\"x\":0,\"y\":67.53125,\"width\":390,\"height\":776.46875}"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G06",
+      "name": "移动端 360 登录页无横向溢出",
+      "status": "pass",
+      "detail": "{\"scrollWidth\":360,\"innerWidth\":360,\"overflow\":false}"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G07",
+      "name": "移动端列表为卡片（8 张），非表格",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G08",
+      "name": "移动端 390 控制台无横向溢出",
+      "status": "pass",
+      "detail": "{\"scrollWidth\":390,\"innerWidth\":390,\"overflow\":false}"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G08b",
+      "name": "移动端筛选条（分类/分段/排序）为横向可滚动条：可滑入右侧排序下拉并复位",
+      "status": "pass",
+      "detail": "{\"scrollWidth\":427,\"clientWidth\":358,\"overflowX\":\"auto\",\"before\":0,\"after\":69,\"reset\":0}"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G09",
+      "name": "卡片覆盖 7 字段：仓库名 / 分类 / 基线版本 / 最新 Release / 更新时间（北京时间）/ 变更类型徽章 / Release 链接",
+      "status": "pass",
+      "detail": "react-ui-kit | 正式版 | @orbital | TypeScript | 4,200 |  | React 组件库与设计系统 |  | 分类 | 前端与 UI | 基线版本 | v2.4.0 | 已是最新 | 最新 Release | v2.4.0 | v2.4.0 · Orbit Grid | 更新时间（北京时间） | 2026-12-24 02:30 | 下载 Release"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G10",
+      "name": "卡片「下载 Release」按钮整宽且高 ≥ 44",
+      "status": "pass",
+      "detail": "{\"x\":33,\"y\":1313,\"width\":324,\"height\":44}"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G11",
+      "name": "移动端点「下载 Release」直接外链最新 Release html_url",
+      "status": "pass",
+      "detail": "[\"https://github.com/orbital/react-ui-kit/releases/tag/v2.4.0\"]"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G12",
+      "name": "移动端无 Release 卡片：下载按钮禁用并显示「暂无 Release」",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G13",
+      "name": "截图 console-mobile-dark.png",
+      "status": "info",
+      "detail": "55054 bytes"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G14",
+      "name": "移动端 360 控制台无横向溢出",
+      "status": "pass",
+      "detail": "{\"scrollWidth\":360,\"innerWidth\":360,\"overflow\":false}"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G14b",
+      "name": "截图 console-mobile-360.png",
+      "status": "info",
+      "detail": "50882 bytes"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G15",
+      "name": "移动端分类编辑为底部弹层（sheet-panel，role=dialog）",
+      "status": "pass",
+      "detail": "sheet-panel"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G16",
+      "name": "移动端选分类立即生效（手动标记）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G17",
+      "name": "移动端基线弹层含输入校验红字",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G18",
+      "name": "移动端保存基线 v1.0.0 生效（相对 v2.4.0 → 有新版本）",
+      "status": "pass",
+      "detail": "react-ui-kit | 正式版 | @orbital | TypeScript | 4,200 |  | React 组件库与设计系统 |  | 分类 | 移动与跨端 | 基线版本 | v1.0.0 | 有新版本 | 最新 Release | v2.4.0 | v2.4.0 · Orbit Grid | 更新时间（北京时间） | 2026-12-24 02:30 | 下载 Release"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G19",
+      "name": "无浮层时 starcheck:back 不被 preventDefault（交给平台默认退出）",
+      "status": "pass",
+      "detail": "false"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G20",
+      "name": "返回键只关闭最顶层（退出确认），设置面板仍打开，且事件被 preventDefault",
+      "status": "pass",
+      "detail": "prevented=true confirmGone=true settingsStill=true"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G21",
+      "name": "再次返回键关闭设置面板（逐层关闭）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G22",
+      "name": "分类底部弹层被返回键关闭（preventDefault=true）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G23",
+      "name": "Esc 逐层关闭：先确认弹窗，再设置面板",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G24",
+      "name": "设置面板焦点陷阱：Tab 后焦点仍在面板内",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G25",
+      "name": "移动端顶栏含品牌、同步状态、刷新/设置/头像入口",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G26",
+      "name": "移动端顶栏图标按钮触控目标均 ≥ 44",
+      "status": "pass",
+      "detail": "[{\"x\":234,\"y\":10,\"width\":44,\"height\":44},{\"x\":282,\"y\":10,\"width\":44,\"height\":44},{\"x\":330,\"y\":10,\"width\":44,\"height\":44}]"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G27",
+      "name": "移动端顶栏可见当前用户头像",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G28",
+      "name": "移动端搜索「llm」过滤为 1 条",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G29",
+      "name": "移动端分段「正式版」过滤为 4 条（1001/1005/1006/1007，与指标口径一致）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G30",
+      "name": "移动端排序「名称 A→Z」生效（mobile-kit → react-ui-kit → cli-tools → pipeline）",
+      "status": "pass",
+      "detail": "[\"mobile-kit\",\"react-ui-kit\",\"cli-tools\",\"pipeline\"]"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G31",
+      "name": "分类下拉与卡片联动（开发工具 = 1 条：cli-tools）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G32",
+      "name": "移动端全程无白名单外请求",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "G-mobile",
+      "id": "G33",
+      "name": "移动端全程无 console error / pageerror",
+      "status": "pass",
+      "detail": "[[],[]]"
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H01",
+      "name": "筛选无结果 → 空态「没有符合筛选条件的仓库」+ 清除筛选",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H02",
+      "name": "「清除筛选」恢复全部 8 条",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H03",
+      "name": "分段「测试版」→ 仅 changeType=prerelease 的 2 条",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H04",
+      "name": "指标条不受筛选影响（已 Star 仍为 8）",
+      "status": "pass",
+      "detail": "{\"2\":\"无 Release\",\"3\":\"有更新\",\"8\":\"正式版\",\"已 Star\":\"8\",\"正式版\":\"3\",\"测试版\":\"2\",\"无 Release\":\"3\",\"有更新\":\"0\"}"
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H05",
+      "name": "分类筛选「后端与云原生」→ 2 条（docker-ops / pipeline，含语言兜底）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H06",
+      "name": "排序「Star 数最多」→ 首条为 awesome-tools(15600)",
+      "status": "pass",
+      "detail": "[1004,1002,1001]"
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H07",
+      "name": "键盘 Enter 可打开分类编辑 Popover",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H08",
+      "name": "Esc 关闭 Popover 且焦点还原到触发按钮",
+      "status": "pass",
+      "detail": "category-editor"
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H09",
+      "name": "点击 Popover 外部关闭",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H10",
+      "name": "基线输入框 Enter 提交保存（v1.3.0 高于最新 v1.2.0 → 高于最新）",
+      "status": "pass",
+      "detail": "v1.3.0 | 高于最新"
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H11",
+      "name": "主题「跟随系统」在 colorScheme=dark 下解析为 dark",
+      "status": "pass",
+      "detail": "dark"
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H12",
+      "name": "关于区显示 starCheck / 版本号 / MIT / 仓库链接 / 数据仅本机",
+      "status": "pass",
+      "detail": "深色\n浅色\n跟随系统\n\n即时生效并保存在本机；「跟随系统」会随操作系统的深色 / 浅色外观自动切换。\n\n关于\nstarCheck\nv1.0.0\n\n星标发布观测台：查看你已 Star 的仓库发布了哪些新版本，区分正式版与测试版，并与你的基线版本对账。\n\n开源许可\nMIT License\n代码仓库\nASlien/starCheck\n数据存储\n仓库缓存、基线、分类与登录凭据仅保存在本机，不上传任何服务器。\n网络访问\n仅访问 GitHub 白名单只读端点（当前用户、已 Star 仓库与 Releases）；不搜索、不写入。"
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H13",
+      "name": "关于区仓库链接外跳到 https://github.com/ASlien/starCheck",
+      "status": "pass",
+      "detail": "[\"https://github.com/ASlien/starCheck\"]"
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H14",
+      "name": "所有可交互控件具备可访问名称（文本/aria-label/title）",
+      "status": "pass",
+      "detail": "[]"
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H15",
+      "name": "同步中重复点击刷新不会产生并发第二次同步（整轮仅 1 次 /user/starred）",
+      "status": "pass",
+      "detail": "starred 请求增量=1"
+    },
+    {
+      "scenario": "H-desktop-filters",
+      "id": "H16",
+      "name": "本场景无白名单外请求 / 无 console error / pageerror",
+      "status": "pass",
+      "detail": "[[],[],[],[]]"
+    },
+    {
+      "scenario": "I-cancel-sync",
+      "id": "I01",
+      "name": "同步中可见「取消」按钮",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "I-cancel-sync",
+      "id": "I02",
+      "name": "取消后 Toast「已取消同步，本次改动未保存」",
+      "status": "pass",
+      "detail": "已取消同步，本次改动未保存"
+    },
+    {
+      "scenario": "I-cancel-sync",
+      "id": "I03",
+      "name": "取消后 repos/releases 存储与同步前一致（0 写入）",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "I-cancel-sync",
+      "id": "I04",
+      "name": "取消后仍显示原有 8 行列表",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "I-cancel-sync",
+      "id": "I05",
+      "name": "取消后可再次正常同步成功",
+      "status": "pass",
+      "detail": ""
+    },
+    {
+      "scenario": "J-showcase",
+      "id": "J01",
+      "name": "展示数据集为全成功同步：8 行、无 partial/sync-error 横幅、1005 行不再是失败态",
+      "status": "pass",
+      "detail": "rows=8 row1005=cli-tools | @quark | Rust | 740 | 命令行效率工具 | \t | 开发工具 | \t | v0.4.2 | 已是最新 | \t | v0.4.2 | v0.4.2 | \t | 2026-12-18 08:00 | \t | 正式版 | \t | 下载"
+    },
+    {
+      "scenario": "J-showcase",
+      "id": "J02",
+      "name": "展示数据集指标：已 Star 8 / 正式版 4 / 测试版 2 / 无 Release 2 / 有更新 0",
+      "status": "pass",
+      "detail": "{\"2\":\"有更新\",\"4\":\"测试版\",\"8\":\"正式版\",\"已 Star\":\"8\",\"正式版\":\"4\",\"测试版\":\"2\",\"无 Release\":\"2\",\"有更新\":\"0\"}"
+    },
+    {
+      "scenario": "J-showcase",
+      "id": "J03",
+      "name": "截图 console-desktop-dark.png（全成功同步 · 深色 · 8 行）",
+      "status": "info",
+      "detail": "165046 bytes"
+    },
+    {
+      "scenario": "J-showcase",
+      "id": "J04",
+      "name": "截图 settings-desktop.png（全成功同步背景上的设置抽屉）",
+      "status": "info",
+      "detail": "192602 bytes"
+    },
+    {
+      "scenario": "J-showcase",
+      "id": "J05",
+      "name": "截图 console-desktop-light.png（全成功同步 · 浅色 · 8 行）",
+      "status": "info",
+      "detail": "163307 bytes"
+    },
+    {
+      "scenario": "J-showcase",
+      "id": "J06",
+      "name": "展示场景全程无 console error / pageerror / 白名单外请求 / 非预期请求",
+      "status": "pass",
+      "detail": "[[],[],[],[]]"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+
+> starcheck@1.0.0 check:android-res
+> node scripts/check-android-resources.mjs
+
+[android-res] 扫描文件 12 个；定义 22 条；引用 23 处（去重 15 条）
+[android-res] 引用类型分布：color, drawable, mipmap, string, style, xml
+[android-res] 未被 XML 引用的定义 7 条（正常：由 manifest 属性/库/运行期/系统使用）：
+    - drawable/ic_launcher_background  →  android/app/src/main/res/drawable/ic_launcher_background.xml
+    - drawable/ic_launcher_foreground  →  android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+    - layout/activity_main  →  android/app/src/main/res/layout/activity_main.xml
+    - mipmap/ic_launcher_background  →  android/app/src/main/res/mipmap-hdpi/ic_launcher_background.png, android/app/src/main/res/mipmap-mdpi/ic_launcher_background.png, android/app/src/main/res/mipmap-xhdpi/ic_launcher_background.png, android/app/src/main/res/mipmap-xxhdpi/ic_launcher_background.png, android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_background.png
+    - string/custom_url_scheme  →  android/app/src/main/res/values/strings.xml
+    - string/package_name  →  android/app/src/main/res/values/strings.xml
+    - xml/config  →  android/app/src/main/res/xml/config.xml
+[android-res] ✓ 所有 @color/@drawable/@mipmap/@style/@string/@xml 引用均已解析，无重复定义

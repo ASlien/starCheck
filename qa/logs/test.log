@@ -1,0 +1,99 @@
+
+> starcheck@1.0.0 test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/Administrator/WorkBuddy/2026-12-24-08-15-44[39m
+
+ [32m✓[39m tests/lib/classify.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m tests/lib/format.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 88[2mms[22m[39m
+[90mstderr[2m | tests/lib/meta.test.ts[2m > [22m[2m存储失败[2m > [22m[2m写 meta 失败 → STORAGE_ERROR（不抛出）
+[22m[39m[starCheck][storage] saveMetaMap: STORAGE_ERROR
+
+[90mstderr[2m | tests/lib/auth.test.ts[2m > [22m[2msignInWithDeviceFlow[2m > [22m[2m保存会话失败（安全存储写入抛错）→ STORAGE_ERROR，且不落明文
+[22m[39m[starCheck][storage] saveSession: STORAGE_ERROR
+
+[90mstderr[2m | tests/lib/meta.test.ts[2m > [22m[2m存储失败[2m > [22m[2m写 meta 失败 → STORAGE_ERROR（不抛出）
+[22m[39m[starCheck][storage] saveMetaMap: STORAGE_ERROR
+
+[90mstderr[2m | tests/lib/auth.test.ts[2m > [22m[2mrestoreSession[2m > [22m[2m本地会话损坏 → signed_out
+[22m[39m[starCheck][storage] loadSession: JSON 解析失败
+
+[90mstderr[2m | tests/lib/meta.test.ts[2m > [22m[2m存储失败[2m > [22m[2m写 meta 失败 → STORAGE_ERROR（不抛出）
+[22m[39m[starCheck][storage] saveMetaMap: STORAGE_ERROR
+
+[90mstderr[2m | tests/lib/auth.test.ts[2m > [22m[2msignOutAndClear[2m > [22m[2m部分键清除失败仍尽力清除其余并返回 STORAGE_ERROR
+[22m[39m[starCheck][storage] clearAccountData: STORAGE_ERROR
+
+[90mstderr[2m | tests/lib/meta.test.ts[2m > [22m[2m存储失败[2m > [22m[2m读存储失败：load 系列降级为空、不抛出（meta 编辑返回 NOT_FOUND 而非崩溃）
+[22m[39m[starCheck][storage] loadMetaMap: 读取失败
+
+[90mstderr[2m | tests/lib/meta.test.ts[2m > [22m[2m存储失败[2m > [22m[2m读存储失败：load 系列降级为空、不抛出（meta 编辑返回 NOT_FOUND 而非崩溃）
+[22m[39m[starCheck][storage] loadRepos: 读取失败
+
+ [32m✓[39m tests/lib/auth.test.ts [2m([22m[2m34 tests[22m[2m)[22m[32m 62[2mms[22m[39m
+[90mstderr[2m | tests/lib/meta.test.ts[2m > [22m[2m存储失败[2m > [22m[2m读存储失败：load 系列降级为空、不抛出（meta 编辑返回 NOT_FOUND 而非崩溃）
+[22m[39m[starCheck][storage] loadReleases: 读取失败
+
+[90mstderr[2m | tests/lib/meta.test.ts[2m > [22m[2m存储失败[2m > [22m[2m读存储失败：load 系列降级为空、不抛出（meta 编辑返回 NOT_FOUND 而非崩溃）
+[22m[39m[starCheck][storage] loadRepos: 读取失败
+
+ [32m✓[39m tests/lib/meta.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m tests/lib/github.test.ts [2m([22m[2m45 tests[22m[2m)[22m[32m 195[2mms[22m[39m
+[90mstderr[2m | tests/lib/sync.test.ts[2m > [22m[2mrunSync · 失败语义（原子性 / 部分落盘 / 单仓失败）[2m > [22m[2m成功但本地写入失败 → persisted=false、error=STORAGE_ERROR
+[22m[39m[starCheck][storage] saveRepos: STORAGE_ERROR
+
+[90mstderr[2m | tests/lib/sync.test.ts[2m > [22m[2mrunSync · 失败语义（原子性 / 部分落盘 / 单仓失败）[2m > [22m[2m成功但本地写入失败 → persisted=false、error=STORAGE_ERROR
+[22m[39m[starCheck][storage] saveReleases: STORAGE_ERROR
+
+[90mstderr[2m | tests/lib/sync.test.ts[2m > [22m[2mrunSync · 失败语义（原子性 / 部分落盘 / 单仓失败）[2m > [22m[2m成功但本地写入失败 → persisted=false、error=STORAGE_ERROR
+[22m[39m[starCheck][storage] saveMetaMap: STORAGE_ERROR
+
+[90mstderr[2m | tests/lib/sync.test.ts[2m > [22m[2mrunSync · 失败语义（原子性 / 部分落盘 / 单仓失败）[2m > [22m[2m成功但本地写入失败 → persisted=false、error=STORAGE_ERROR
+[22m[39m[starCheck][storage] saveProfile: STORAGE_ERROR
+
+[90mstderr[2m | tests/lib/sync.test.ts[2m > [22m[2mrunSync · 失败语义（原子性 / 部分落盘 / 单仓失败）[2m > [22m[2m成功但本地写入失败 → persisted=false、error=STORAGE_ERROR
+[22m[39m[starCheck][storage] saveSyncSummary: STORAGE_ERROR
+
+ [32m✓[39m tests/lib/sync.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 179[2mms[22m[39m
+ [32m✓[39m tests/electron/shell.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+[90mstderr[2m | tests/lib/storage.test.ts[2m > [22m[2mstorage.loadSettings / saveSettings[2m > [22m[2m损坏 JSON → 默认值（不抛）
+[22m[39m[starCheck][storage] loadSettings: JSON 解析失败，回退默认设置
+
+[90mstderr[2m | tests/lib/storage.test.ts[2m > [22m[2mstorage.loadSettings / saveSettings[2m > [22m[2m读取失败（KV 抛错）→ 默认值
+[22m[39m[starCheck][storage] loadSettings: 读取失败，回退默认设置
+
+[90mstderr[2m | tests/lib/storage.test.ts[2m > [22m[2mstorage.loadSettings / saveSettings[2m > [22m[2msaveSettings 写入并 trim/归一；写入失败 → STORAGE_ERROR
+[22m[39m[starCheck][storage] saveSettings: STORAGE_ERROR
+
+[90mstderr[2m | tests/lib/storage.test.ts[2m > [22m[2mstorage.session（安全存储）[2m > [22m[2m校验失败（token 空 / githubUserId 非数字 / 非 JSON / 缺 login）→ null
+[22m[39m[starCheck][storage] loadSession: JSON 解析失败
+
+[90mstderr[2m | tests/lib/storage.test.ts[2m > [22m[2mstorage.session（安全存储）[2m > [22m[2m安全存储读失败 → null；写失败 → STORAGE_ERROR（不落明文）
+[22m[39m[starCheck][storage] loadSession: 读取失败
+
+[90mstderr[2m | tests/lib/storage.test.ts[2m > [22m[2mstorage.session（安全存储）[2m > [22m[2m安全存储读失败 → null；写失败 → STORAGE_ERROR（不落明文）
+[22m[39m[starCheck][storage] saveSession: STORAGE_ERROR
+
+[90mstderr[2m | tests/lib/storage.test.ts[2m > [22m[2mstorage.profile / repos / releases / meta / sync[2m > [22m[2mrepos：损坏/非数组 → []；条目缺 repoId/fullName 被过滤
+[22m[39m[starCheck][storage] loadRepos: 读取失败
+
+[90mstderr[2m | tests/lib/storage.test.ts[2m > [22m[2mstorage.profile / repos / releases / meta / sync[2m > [22m[2msync summary：缺失/损坏 → 默认 {null,null,null}；往返
+[22m[39m[starCheck][storage] loadSyncSummary: 读取失败
+
+[90mstderr[2m | tests/lib/storage.test.ts[2m > [22m[2mstorage.clearAccountData / clearAllData[2m > [22m[2mclearAccountData：某一键失败仍尽力清除其余，并返回 STORAGE_ERROR
+[22m[39m[starCheck][storage] clearAccountData: STORAGE_ERROR
+
+ [32m✓[39m tests/lib/storage.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tests/lib/selectors.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/lib/version.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/hooks/hooks.test.tsx [2m([22m[2m27 tests[22m[2m)[22m[33m 4386[2mms[22m[39m
+   [33m[2m✓[22m[39m bootstrap（AppStateProvider 挂载初始化）[2m > [22m网络错误 → offline_signed_in：可展示缓存数据，syncNow 直接返回 null [33m 320[2mms[22m[39m
+   [33m[2m✓[22m[39m useAuth · 登录 / 取消 / 退出[2m > [22mstartDeviceFlow：展示设备码 → cancelDeviceFlow 回到 signed_out 且无 authError [33m 346[2mms[22m[39m
+   [33m[2m✓[22m[39m useAuth · 登录 / 取消 / 退出[2m > [22msignOut：停止同步、清数据、回 signed_out，settings 保留 [33m 328[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m11 passed[39m[22m[90m (11)[39m
+[2m      Tests [22m [1m[32m274 passed[39m[22m[90m (274)[39m
+[2m   Start at [22m 09:12:00
+[2m   Duration [22m 8.31s[2m (transform 1.37s, setup 632ms, collect 3.42s, tests 5.04s, environment 13.60s, prepare 2.32s)[22m
+

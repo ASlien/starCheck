@@ -10,8 +10,9 @@ coverage/
 .cache/
 
 # 日志
-logs/
+/logs/
 *.log
+!qa/logs/*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -46,3 +47,7 @@ android/app/debug/
 
 # Electron 打包输出
 release/
+
+# 独立验收：隔离依赖与临时脚本不入库（脚本、日志、结果与截图保留）
+qa/node_modules/
+qa/tmp/

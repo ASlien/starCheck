@@ -5,7 +5,9 @@
  * 安全基线：
  *  - contextIsolation: true / nodeIntegration: false / sandbox: true / webSecurity: true
  *  - 单实例锁；禁止新窗口（setWindowOpenHandler → deny）；阻止非白名单导航
- *  - 拒绝所有权限请求；不注册任何自定义协议
+ *  - 拒绝所有权限请求
+ *  - 生产页面经自定义安全协议 `app://starcheck/…` 从 dist/ 提供（不得用 loadFile：
+ *    Chromium 会把 file:// 下的 ESM 脚本按 origin 'null' 跨域拦截 → 白屏）；dev 加载 VITE_DEV_SERVER_URL
  *  - 所有网络请求经 `starcheck:http` 代理：仅 https + API_HOST_ALLOWLIST，Node 22 内置 fetch
  *  - 敏感数据经 `starcheck:secure-*` 使用 safeStorage 加密后落盘（不可用时拒绝，不落明文）
  *
@@ -13,15 +15,35 @@
  */
 'use strict';
 
-const { app, BrowserWindow, ipcMain, shell, safeStorage, session } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, safeStorage, session, protocol, net } = require('electron');
 const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
 const fsp = require('node:fs/promises');
+const { pathToFileURL } = require('node:url');
+const {
+  APP_SCHEME,
+  APP_PRIVILEGES,
+  APP_INDEX_URL,
+  parseDevServerUrl,
+  resolveAppRequest,
+  isAllowedNavigationUrl,
+} = require('./security.cjs');
 
 /* ------------------------------------------------------------------ *
  * 常量
  * ------------------------------------------------------------------ */
 const EXTERNAL_HOST_ALLOWLIST = ['github.com', 'www.github.com', 'docs.github.com'];
 const API_HOST_ALLOWLIST = ['api.github.com', 'github.com'];
+
+/** 生产静态资源根目录（vite build 产物） */
+const DIST_ROOT = path.resolve(__dirname, '..', 'dist');
+
+/** 仅未打包（npm run dev:electron / electron .）且显式设 STARCHECK_SMOKE=1 时启用的冒烟自检 */
+const SMOKE = process.env.STARCHECK_SMOKE === '1' && !app.isPackaged;
+
+/* 自定义协议必须在 app ready 之前注册（Electron 要求，且只能注册一次） */
+protocol.registerSchemesAsPrivileged([{ scheme: APP_SCHEME, privileges: { ...APP_PRIVILEGES } }]);
 
 const CH = {
   appInfo: 'starcheck:app-info',
@@ -46,7 +68,6 @@ const SECURE_KEY_PREFIX = 'sc.v1.';
 const DEFAULT_TIMEOUT_MS = 30000;
 const MAX_TIMEOUT_MS = 120000;
 const MAX_RESPONSE_BYTES = 10 * 1024 * 1024; // 10 MB 防御上限
-const DEV_ORIGIN_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
@@ -312,37 +333,104 @@ function registerIpc() {
 }
 
 /* ------------------------------------------------------------------ *
+ * 生产静态资源：自定义安全协议 app://starcheck/…（替代 loadFile，规避 file:// 的 ESM CORS 拦截）
+ * ------------------------------------------------------------------ */
+function textResponse(status, body) {
+  return new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+}
+
+function registerAppProtocol() {
+  protocol.handle(APP_SCHEME, async (request) => {
+    try {
+      const resolved = resolveAppRequest(DIST_ROOT, request.url);
+      if (resolved.status === 'bad-request') return textResponse(400, 'Bad Request');
+      if (resolved.status === 'forbidden') return textResponse(403, 'Forbidden');
+      if (resolved.status === 'not-found') return textResponse(404, 'Not Found');
+
+      // 仅提供 dist 内的普通文件；目录 / 缺失 / 非文件 → 404
+      let stat;
+      try {
+        stat = await fsp.stat(resolved.filePath);
+      } catch {
+        return textResponse(404, 'Not Found');
+      }
+      if (!stat.isFile()) return textResponse(404, 'Not Found');
+
+      // net.fetch(file://…) 读取本地文件并带正确 MIME / 流式返回
+      const res = await net.fetch(pathToFileURL(resolved.filePath).toString());
+      return res;
+    } catch {
+      return textResponse(404, 'Not Found');
+    }
+  });
+}
+
+/* ------------------------------------------------------------------ *
  * 窗口
  * ------------------------------------------------------------------ */
 function resolveDevServerUrl() {
-  const raw = process.env.VITE_DEV_SERVER_URL;
-  if (typeof raw !== 'string' || raw === '') return null;
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== 'http:') return null;
-    if (!DEV_ORIGIN_HOSTS.includes(u.hostname)) return null;
-    return u.toString();
-  } catch {
-    return null;
-  }
+  const u = parseDevServerUrl(process.env.VITE_DEV_SERVER_URL);
+  return u === null ? null : u.toString();
 }
 
 function isAllowedNavigation(target) {
-  if (typeof target !== 'string' || target === '') return false;
-  let u;
-  try {
-    u = new URL(target);
-  } catch {
-    return false;
-  }
-  if (u.protocol === 'file:') return true;
-  const dev = resolveDevServerUrl();
-  if (dev === null) return false;
-  try {
-    return new URL(dev).origin === u.origin;
-  } catch {
-    return false;
-  }
+  return isAllowedNavigationUrl(target, { devServerUrl: process.env.VITE_DEV_SERVER_URL ?? null });
+}
+
+/**
+ * 冒烟自检（仅 STARCHECK_SMOKE=1 且未打包时）：加载完成后输出渲染结果摘要并退出。
+ * Windows 下 GUI 子系统的 electron.exe 常拿不到父进程 stdout，因此同时把报告写到
+ * `STARCHECK_SMOKE_OUT`（默认系统临时目录 starcheck-smoke.json）便于读取。
+ */
+function attachSmoke(wc) {
+  if (!SMOKE) return;
+  /** @type {string[]} */
+  const errors = [];
+  let finished = false;
+  const finish = (report) => {
+    if (finished) return;
+    finished = true;
+    const json = JSON.stringify(report, null, 2);
+    console.log(`[starcheck-smoke] ${JSON.stringify(report)}`);
+    try {
+      const outFile = process.env.STARCHECK_SMOKE_OUT || path.join(os.tmpdir(), 'starcheck-smoke.json');
+      fs.writeFileSync(outFile, json, 'utf8');
+    } catch {
+      /* 写报告失败不影响退出码 */
+    }
+    setTimeout(() => app.exit(report.ok ? 0 : 1), 100);
+  };
+  wc.on('console-message', (...args) => {
+    // Electron 35+：单参数事件对象 { level, message, lineNumber, sourceId, frame }；旧签名：(event, level, message, line, sourceId)
+    const first = args[0];
+    let level = '';
+    let message = '';
+    if (first && typeof first === 'object' && 'message' in first) {
+      level = String(first.level ?? '');
+      message = String(first.message ?? '');
+    } else {
+      level = String(args[1] ?? '');
+      message = String(args[2] ?? '');
+    }
+    if (level === 'error' || level === '3' || level === '2') errors.push(message);
+  });
+  wc.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+    if (isMainFrame === false) return;
+    finish({ ok: false, stage: 'did-fail-load', errorCode, errorDescription, url: validatedURL, errors });
+  });
+  wc.once('did-finish-load', () => {
+    setTimeout(() => {
+      const probe =
+        "(() => { const root = document.getElementById('root'); return { href: location.href, title: document.title," +
+        " rootChildren: root ? root.childElementCount : -1, text: (document.body ? document.body.innerText : '').replace(/\\s+/g, ' ').slice(0, 120) }; })()";
+      Promise.resolve(wc.executeJavaScript(probe))
+        .then((info) => {
+          finish({ ok: errors.length === 0 && info && info.rootChildren > 0, info, errors });
+        })
+        .catch((e) => finish({ ok: false, stage: 'executeJavaScript', error: String(e), errors }));
+    }, 2500);
+  });
+  setTimeout(() => finish({ ok: false, stage: 'timeout', errors }), 25000);
 }
 
 function createWindow() {
@@ -377,7 +465,7 @@ function createWindow() {
   const wc = mainWindow.webContents;
   // 禁止页面自行打开新窗口（外链统一由 IPC + 系统浏览器处理）
   wc.setWindowOpenHandler(() => ({ action: 'deny' }));
-  // 阻止导航离开应用页面
+  // 阻止导航离开应用：仅放行 app://starcheck/…（同源）与 dev server 同源
   wc.on('will-navigate', (event, url) => {
     const target = typeof url === 'string' && url !== '' ? url : event && typeof event.url === 'string' ? event.url : '';
     if (!isAllowedNavigation(target)) event.preventDefault();
@@ -387,8 +475,10 @@ function createWindow() {
   if (devUrl !== null) {
     void mainWindow.loadURL(devUrl);
   } else {
-    void mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+    // 生产：自定义安全协议（不得改用 loadFile：file:// 下 ESM 会被 CORS 拦截导致白屏）
+    void mainWindow.loadURL(APP_INDEX_URL);
   }
+  attachSmoke(wc);
 }
 
 /* ------------------------------------------------------------------ *
@@ -411,6 +501,11 @@ if (!gotLock) {
       session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
     } catch {
       /* ignore */
+    }
+    try {
+      registerAppProtocol();
+    } catch (e) {
+      console.error('[starCheck][main] registerAppProtocol failed:', e && e.message ? e.message : e);
     }
     registerIpc();
     createWindow();

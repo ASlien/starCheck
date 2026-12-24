@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      AppCompat 主题必需色（styles.xml 的 AppTheme 引用）：
+        colorPrimary / colorPrimaryDark / colorAccent 是 Theme.AppCompat 的必需属性，
+        缺少会令 AAPT 资源链接失败（resource color/colorPrimary not found）。
+      取值与前端 tokens.css 对齐：--accent: #5ad8e8、--bg-base: #070b14。
+      注：starcheck_background / ic_launcher_background 定义在同目录 ic_launcher_background.xml（避免重复定义）。
+    -->
+    <color name="colorPrimary">#5AD8E8</color>
+    <color name="colorPrimaryDark">#070B14</color>
+    <color name="colorAccent">#5AD8E8</color>
+</resources>

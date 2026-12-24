@@ -1,0 +1,74 @@
+========== 一、安全与隐私 grep ==========
+-- eval-call: 0 处命中（源码/配置范围）
+-- new-Function: 0 处命中（源码/配置范围）
+-- dangerouslySetInnerHTML: 0 处命中（源码/配置范围）
+-- innerHTML: 0 处命中（源码/配置范围）
+-- outerHTML: 0 处命中（源码/配置范围）
+-- document.write: 0 处命中（源码/配置范围）
+-- nodeIntegration-true: 0 处命中（源码/配置范围）
+-- contextIsolation-false: 0 处命中（源码/配置范围）
+-- sandbox-false: 0 处命中（源码/配置范围）
+-- webSecurity-false: 0 处命中（源码/配置范围）
+-- allowRunningInsecureContent: 0 处命中（源码/配置范围）
+-- hardcoded-gh-token: 0 处命中（源码/配置范围）
+-- hardcoded-client-secret: 0 处命中（源码/配置范围）
+-- hardcoded-password: 0 处命中（源码/配置范围）
+源码/配置文件扫描数: 97（范围：src/public/electron/scripts/android源码+XML/index.html/vite.config.ts/capacitor.config.ts/package.json）
+PASS [E01] 上述危险模式在源码/配置范围（含第一方 JS/TS/HTML/Java/XML）中零命中 :: 全部 0 命中
+
+构建产物（dist/、android assets/public/，24 个文件）命中统计：{"dangerouslySetInnerHTML":2,"innerHTML":4}
+说明：dist 中 dangerouslySetInnerHTML/innerHTML 均为打包进来的 React DOM 运行时内部字符串（vendored framework code），第一方源码 0 命中。
+PASS [E01b] 构建产物中仅出现框架运行时内部模式（dangerouslySetInnerHTML / innerHTML），无 eval / new Function / 硬编码凭据 :: {"dangerouslySetInnerHTML":2,"innerHTML":4}
+
+========== 二、Electron 安全配置与 app:// 协议 ==========
+PASS [E02] BrowserWindow webPreferences: contextIsolation: true
+PASS [E03] BrowserWindow webPreferences: nodeIntegration: false
+PASS [E04] BrowserWindow webPreferences: sandbox: true
+PASS [E05] BrowserWindow webPreferences: webSecurity 未关闭（无 webSecurity:false）
+PASS [E06] registerSchemesAsPrivileged 注册 app 协议（standard/secure/supportFetchAPI/corsEnabled）
+PASS [E07] protocol.handle(APP_SCHEME, …) 自定义协议服务生产构建
+PASS [E08] 生产窗口使用 loadURL(APP_INDEX_URL) 且不存在可执行的 loadFile( 调用
+     loadFile 出现于 main.cjs:9 → *  - 生产页面经自定义安全协议 `app://starcheck/…` 从 dist/ 提供（不得用 loadFile：
+     loadFile 出现于 main.cjs:336 → * 生产静态资源：自定义安全协议 app://starcheck/…（替代 loadFile，规避 file:// 的 ESM CORS 拦截）
+     loadFile 出现于 main.cjs:478 → // 生产：自定义安全协议（不得改用 loadFile：file:// 下 ESM 会被 CORS 拦截导致白屏）
+PASS [E09] setWindowOpenHandler 默认 deny；外链仅经 openExternal 的 EXTERNAL_HOST_ALLOWLIST 白名单（main.cjs 自带 host 解析）
+PASS [E10] will-navigate 仅放行应用自身来源（app://starcheck 与 dev server）
+PASS [E11] 权限请求处理器默认拒绝（setPermissionRequestHandler）
+PASS [E12] CSP 由 index.html meta 声明并进入构建产物（default-src self / script-src self / object-src none / base-uri none / connect-src 仅 api.github.com+github.com） :: dist CSP 长度 270；main.cjs 另有 CSP 头=false
+PASS [E13] preload 仅通过 contextBridge.exposeInMainWorld 暴露冻结白名单 API
+PASS [E14] preload 未暴露 Node 原语（require/process/ipcRenderer 不直接外泄）
+PASS [E15] OAuth token 落盘走 safeStorage（encryptString）且加密不可用时报错拒存
+PASS [E16] secure-store.json 权限收紧（0o600 / mode）且原子写（rename）
+
+========== 三、网络端点白名单 ==========
+PASS [E17-API_HOST_ALLOWLIST] API_HOST_ALLOWLIST 仅含允许主机 :: 'api.github.com', 'github.com'
+PASS [E17-EXTERNAL_HOST_ALLOWLIST] EXTERNAL_HOST_ALLOWLIST 仅含允许主机 :: 'github.com', 'www.github.com', 'docs.github.com'
+PASS [E17-AVATAR_HOST_ALLOWLIST] AVATAR_HOST_ALLOWLIST 仅含允许主机 :: 'avatars.githubusercontent.com'
+PASS [E18] Release/仓库请求仅由 starred 响应的 full_name 构造（无搜索/趋势/他人数据端点）
+
+========== 四、GitHub Actions workflow ==========
+PASS [E19-.github/workflows/ci.yml] YAML 可解析（js-yaml） :: jobs=web
+PASS [E20-ci] ci.yml 含 web job 且步骤含 typecheck/test/build
+PASS [E21-ci] ci.yml 含 electron 语法检查与（或）smoke 步骤
+PASS [E19-.github/workflows/release.yml] YAML 可解析（js-yaml） :: jobs=windows, macos, android, github-release
+PASS [E22] release.yml 含 windows / macos / android 三端构建 job :: windows, macos, android, github-release
+PASS [E23] release.yml 含 github-release 汇总发布 job（needs 三端） :: ["windows","macos","android"]
+PASS [E24] release.yml 中 macOS job 无 continue-on-error（不得吞掉失败） :: continue-on-error:true 出现 0 次
+PASS [E25] macos job 在 macos-latest 上构建 dmg/zip 且包含 x64 与 arm64 :: Checkout actions/checkout@v4  | Setup Node.js actions/setup-node@v4  | Install dependencies  npm ci | Build web bundle  npm run build | Pack
+PASS [E26] windows job 在 windows-latest 上构建 NSIS x64 安装包
+PASS [E27] android job 使用 ubuntu-latest + JDK 21 + assembleDebug 产出 APK :: {"name":"Android · Debug APK","runs-on":"ubuntu-latest","timeout-minutes":40,"steps":[{"name":"Checkout","uses":"actions/checkout@v4"},{"nam
+PASS [E28] release 触发条件为 tag v*（或等价 tag 过滤）
+
+========== 五、图标、入口与样式、Android 资源 ==========
+PASS [E29] build/icon.ico 为合法 ICO 头（00 00 01 00）且非空 :: 76470 bytes, head=0000010007001010
+PASS [E30] build/icon.icns 为合法 ICNS 头（icns）且非空 :: 595765 bytes, head=icns
+PASS [E31] build/icon.png 为合法 PNG 且 ≥ 512×512 :: 257221 bytes, head=89504e470d0a1a0a
+PASS [E32] resources/icon.svg 为合法 SVG 文档（<svg … viewBox） :: len=2237
+PASS [E33] src/main.tsx 引用的样式文件均存在 :: @/styles/index.css
+PASS [E34] index.html 含 CSP meta 且存在 theme-init.js 防白闪脚本 :: content="width=device-width, initial-scale=1, viewport-fit=cover"
+PASS [E35] Android colors.xml 定义 colorPrimary/colorPrimaryDark/colorAccent 且 styles.xml 引用可解析
+PASS [E36] AndroidManifest 权限仅 INTERNET（无存储/位置/相机等多余权限） :: android.permission.INTERNET
+PASS [E37] AndroidManifest allowBackup=false 且 usesCleartextTraffic=false
+PASS [E38] Gradle wrapper 配置存在（gradle-8.x-all）且 gradle-wrapper.jar 存在 :: https\://services.gradle.org/distributions/gradle-8.11.1-all.zip
+
+========== 汇总：全部 PASS ==========

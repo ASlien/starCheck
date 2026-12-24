@@ -1,0 +1,4 @@
+
+> starcheck@1.0.0 check:electron
+> node --check electron/main.cjs && node --check electron/security.cjs && node --check electron/preload.cjs
+

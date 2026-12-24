@@ -1,0 +1,20 @@
+
+> starcheck@1.0.0 smoke:electron
+> node scripts/smoke-electron.mjs --disable-gpu --no-sandbox
+
+[smoke] electron 37.10.3 · args: . --disable-gpu --no-sandbox
+
+[starcheck-smoke] {"ok":true,"info":{"href":"app://starcheck/index.html","title":"starCheck","rootChildren":1,"text":"starCheck 星标发布观测台 · GitHub Star 仓库发布追踪 登录 starCheck 使用 GitHub 账号登录，同步你已 Star 仓库的最新 Release。 使用 GitHub 授权登录 改用 Personal A"},"errors":[]}
+[smoke] 报告：
+{
+  "ok": true,
+  "info": {
+    "href": "app://starcheck/index.html",
+    "title": "starCheck",
+    "rootChildren": 1,
+    "text": "starCheck 星标发布观测台 · GitHub Star 仓库发布追踪 登录 starCheck 使用 GitHub 账号登录，同步你已 Star 仓库的最新 Release。 使用 GitHub 授权登录 改用 Personal A"
+  },
+  "errors": []
+}
+[smoke] ✓ 生产模式渲染正常（app://starcheck/index.html）
+EXIT:0

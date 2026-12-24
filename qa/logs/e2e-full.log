@@ -1,0 +1,251 @@
+PASS [A-login-desktop/A01] 登录页渲染（data-testid=login-page）
+PASS [A-login-desktop/A02] 页面标题为 starCheck
+PASS [A-login-desktop/A03] html lang=zh-CN
+PASS [A-login-desktop/A04] 默认深色主题 html[data-theme=dark]
+PASS [A-login-desktop/A05] 品牌字标 starCheck 与副标可见
+PASS [A-login-desktop/A06] 无 Client ID 时主按钮为「使用 GitHub 授权登录」
+PASS [A-login-desktop/A07] 数据最小化声明可见（卡片底注）
+PASS [A-login-desktop/A08] 桌面 1440 无横向溢出
+PASS [A-login-desktop/A09] 控制台无 error / 无 pageerror
+PASS [A-login-desktop/A10] 深色登录页次要文本对比度 ≥ 4.5 (WCAG AA)
+INFO [A-login-desktop/A11] 截图 login-desktop-dark.png :: 163033 bytes
+PASS [A-login-desktop/A12] 键盘 Tab 可聚焦页面内可操作元素
+PASS [A-login-desktop/A13] 无 Client ID 点击登录 → 展示内联配置引导
+PASS [A-login-desktop/A14] 未配置 Client ID 时未发出任何 GitHub 请求
+PASS [A-login-desktop/A15] 配置引导含「在设置面板中配置」「打开 GitHub OAuth Apps」入口
+PASS [A-login-desktop/A16] 设备码面板展示 8 位 user_code
+PASS [A-login-desktop/A17] POST /login/device/code 已发出
+PASS [A-login-desktop/A18] device/code 表单体含 client_id 与 scope=read:user
+PASS [A-login-desktop/A19] device/code 请求带 Accept: application/json
+WARN [A-login-desktop/A19b] web 预览下 User-Agent 无法由浏览器设置为 starCheck（fetch 禁止头） :: 实际 UA=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)；Electron/Android 走原生 HTTP 时由代码设置 starCheck
+PASS [A-login-desktop/A20] 面板含「复制授权码」「打开 GitHub 授权页」与等待状态
+PASS [A-login-desktop/A21] 倒计时 mm:ss 显示且随时间递减
+PASS [A-login-desktop/A22] 点击「复制授权码」写入剪贴板并弹出 Toast「授权码已复制」
+INFO [A-login-desktop/A24] 截图 device-code.png（授权码已复制 · 成功态） :: 200910 bytes
+PASS [A-login-desktop/A23] 剪贴板失败 → Toast「复制失败，请手动选择授权码复制」
+PASS [A-login-desktop/A25] 「打开 GitHub 授权页」外跳到 https://github.com/login/device
+PASS [A-login-desktop/A26] 外跳不改变应用内页面（无路由跳转/无新窗口）
+PASS [A-login-desktop/A27] 取消设备码流程 → 回到登录初始态
+INFO [A-login-desktop/A28] 取消后 1.3s 内新增 access_token 轮询次数 :: 0
+PASS [A-login-desktop/A29] 设置面板切浅色 → html[data-theme=light] 即时生效
+PASS [A-login-desktop/A30] 浅色登录页次要文本对比度 ≥ 4.5 (WCAG AA)
+PASS [A-login-desktop/A31] 浅色桌面无横向溢出
+INFO [A-login-desktop/A32] 截图 login-desktop-light.png :: 180204 bytes
+PASS [A-login-desktop/A33] 浅色主题 reload 后保持（主题写入 settings 并生效）
+PASS [A-login-desktop/A34] 全场景外发请求均在白名单内
+PASS [A-login-desktop/A35] 全程无 console error / pageerror
+--- A-login-desktop done in 4871ms ---
+PASS [B-pat-console/B01] PAT 格式非法（过短）→ 本地校验红字，不发请求
+PASS [B-pat-console/B02] 无效 PAT（401）→ 「Token 无效或已过期，请重新生成」
+PASS [B-pat-console/B03] PAT 校验只调用 GET /user 且带 Authorization: Bearer
+PASS [B-pat-console/B04] PAT 失败后仍停留登录页
+PASS [B-pat-console/B05] 合法 PAT 登录成功并自动进入控制台
+PASS [B-pat-console/B06] 顶栏显示用户名称（name 优先）
+PASS [B-pat-console/B07] 顶栏显示 @login
+PASS [B-pat-console/B08] 顶栏头像为 <img> 且 src 指向 avatars.githubusercontent.com
+PASS [B-pat-console/B09] 顶栏含刷新同步按钮与设置入口
+PASS [B-pat-console/B10] 设置入口有无障碍名称「打开设置」
+PASS [B-pat-console/B11] 桌面表格 7 列表头与顺序正确
+PASS [B-pat-console/B12] 仓库行数 = 已 Star 数 8
+PASS [B-pat-console/B13] 行 1001：仓库名/owner/描述/分类/基线/最新 Release/时间/徽章/链接 齐全
+PASS [B-pat-console/B13b] UTC+8 固定样例：published_at 2026-12-23T18:30:00Z → 2026-12-24 02:30
+PASS [B-pat-console/B14] 行 1002：最新为测试版（v1.0.0-beta.3，草稿 v9.9.9-draft 被丢弃），徽章「测试版」，自动分类 AI 与应用
+PASS [B-pat-console/B15] 行 1003（仅测试版）：最新 Release 取测试版 v3.0.0-rc.1，分类 后端与云原生
+PASS [B-pat-console/B16] 行 1004（无 Release）：最新 Release「暂无 Release」/ 时间 — / 徽章「无 Release」/ 下载按钮禁用
+PASS [B-pat-console/B17] 行 1004 自动分类：topic awesome → 学习与资源
+PASS [B-pat-console/B18] 行 1004 基线状态：未设基线（无 Release 不初始化基线）
+PASS [B-pat-console/B19] 行 1005（Release 接口 500）：显示「获取失败」且下载按钮禁用
+PASS [B-pat-console/B20] 行 1006：无 topics 的 Go 仓库自动归「后端与云原生」；时间 2026-12-20 08:15
+PASS [B-pat-console/B21] 行 1007：published_at 2026-12-24T16:30:00Z → 2026-12-25 00:30（跨日）且分类 移动与跨端
+PASS [B-pat-console/B22] 行 1008（topic/language 均无）：兜底分类「未分类」
+PASS [B-pat-console/B23] 默认按更新时间倒序，null 排最后
+PASS [B-pat-console/B24] 概览指标：已 Star 8 / 正式版 3 / 测试版 2 / 无 Release 3 / 有更新 0
+PASS [B-pat-console/B25] 单仓 500 → 「部分仓库同步失败（1 个），成功的数据已保存」黄条 + 重试
+PASS [B-pat-console/B26] 点击表格「下载」→ 直接外链到最新 Release html_url（无中间详情页）
+PASS [B-pat-console/B27] 点击下载后 URL 未变、未产生新窗口/页签
+PASS [B-pat-console/B28] 桌面链接动作文案为「下载」（含外链图标）
+PASS [B-pat-console/B29] 全部 API 请求带 Authorization: Bearer（无匿名请求）
+INFO [B-pat-console/B29b] 本场景预期的非 2xx 响应（浏览器网络日志） :: ["Failed to load resource: the server responded with a status of 401 (Unauthorized)","Failed to load resource: the server responded with a status of 500 (Internal Server Error)"]
+PASS [B-pat-console/B30] /user/starred 使用 Accept: application/vnd.github.star+json 与 per_page=100&page=1
+PASS [B-pat-console/B31] 抓 Release 的仓库全部来自本次 starred 响应（8 仓 × 1 次）
+PASS [B-pat-console/B32] 所有外发请求均在白名单内，无搜索/趋势/他人数据端点
+PASS [B-pat-console/B33] API 请求带 X-GitHub-Api-Version: 2022-11-28
+PASS [B-pat-console/B34] localStorage 键集合仅为契约中的 sc.v1.*
+PASS [B-pat-console/B35] token 仅出现在 sc.v1.session 键中（repos/releases/meta 等不含凭据）
+WARN [B-pat-console/B35b] web 预览下 token 明文存于 localStorage（平台层限制；需在 README 声明） :: sc.v1.session 含明文 token；Electron 走 safeStorage，Android 走 Preferences(secure: 前缀)
+PASS [B-pat-console/B36] 控制台日志不含 token 明文
+PASS [B-pat-console/B37] html[data-platform=web]
+INFO [B-pat-console/B38] 截图 console-partial-failure.png（1 仓 500 → 部分失败横幅 + 失败行） :: 181793 bytes
+PASS [B-pat-console/B39] 全程无 console error / pageerror
+--- B-pat-console done in 726ms ---
+PASS [C-device-flow/C01] 设备码已展示，开始轮询
+PASS [C-device-flow/C02] authorization_pending / slow_down 时停留在设备码面板（无错误提示）
+PASS [C-device-flow/C03] 拿到 access_token → GET /user 校验 → 自动进入控制台
+PASS [C-device-flow/C04] 协议顺序：device/code → access_token×3 → /user（登录校验）→ /user（同步阶段A）→ /user/starred → releases…
+PASS [C-device-flow/C05] access_token 请求体含 client_id / device_code（非空）/ grant_type=device_code
+PASS [C-device-flow/C06] GET /user 使用设备码换来的 Bearer token
+PASS [C-device-flow/C07] poll 间隔遵循服务端返回的 interval（slow_down 后仍能完成）
+PASS [C-device-flow/C08] 全量同步后列表 8 行
+PASS [C-device-flow/C09] 成功后不再继续轮询 access_token（仅 3 次）
+PASS [C-device-flow/C10] 顶栏身份来自 GET /user（name=观测员 QA）
+PASS [C-device-flow/C11] 全程无白名单外请求
+PASS [C-device-flow/C12] 全程无 console error / pageerror
+PASS [C-device-flow/C13] 会话写入 sc.v1.session（tokenType=oauth、scope=read:user）
+--- C-device-flow done in 3728ms ---
+PASS [D-device-errors/D01] Device Flow 未启用 → 内联提示 + 勾选 Enable Device Flow 指引
+PASS [D-device-errors/D02] 失败后仍停留在登录页并可重试
+PASS [D-device-errors/D03] 未发出 access_token 轮询
+PASS [D-device-errors/D04] Client ID 错误 → 内联「OAuth Client ID 无效」+ 不要填 Client Secret 指引
+PASS [D-device-errors/D05] 用户拒绝授权 → 「你拒绝了授权」并可重新发起（按钮文案切换）
+PASS [D-device-errors/D06] 拒绝后未写入会话
+PASS [D-device-errors/D07] 授权码过期（expired_token）→ 「授权码已过期，请重新获取」+ 按钮「重新获取授权码」
+PASS [D-device-errors/D08] 倒计时归零 → 面板内提示「授权码已过期，请重新获取」并出现「重新获取授权码」
+PASS [D-device-errors/D09] 后端轮询到期 → 登录错误区提示过期
+--- D-device-errors done in 8667ms ---
+PASS [E-pagination/E01] 105 个 starred 仓库全部进入列表
+PASS [E-pagination/E02] starred 分页：请求 page=1 与 page=2，且不请求 page=3
+PASS [E-pagination/E03] 105 个仓库各抓取 1 次 Release
+PASS [E-pagination/E04] 概览：已 Star 105 / 正式版 105
+PASS [E-pagination/E05] 分页场景无白名单外请求
+PASS [E-pagination/E06] 分页场景无 console error / pageerror
+--- E-pagination done in 568ms ---
+PASS [F-console-deep/F01] 分类 Popover 列出 9 个预置分类 + 恢复自动分类
+PASS [F-console-deep/F02] 「恢复自动分类」显示当前自动结果（前端与 UI）
+PASS [F-console-deep/F03] 当前分类项带 ✓（aria-checked=true）
+PASS [F-console-deep/F04] 选择分类立即生效：chip=开发工具 且标记为手动（data-manual=true，aria-label 含"手动"）
+PASS [F-console-deep/F05] 分类保存 Toast
+PASS [F-console-deep/F06] 基线 Popover 初值=当前基线（首次同步初始化为当时最新 tag v1.0.0-beta.3）
+INFO [F-console-deep/F07] 截图 category-baseline-editor.png :: 194738 bytes
+PASS [F-console-deep/F08] 非法基线字符 → 红字「版本号只能包含字母、数字与 . _ - + /」且保存禁用
+PASS [F-console-deep/F09] 保存基线 9.9.9 → 立即重算为「高于最新」（ahead 不计入有更新）
+PASS [F-console-deep/F10] 「有更新」计数不因 ahead 增加（仍为 0）
+PASS [F-console-deep/F11] 「重置为最新」→ 基线回到最新 tag 且状态「已是最新」
+PASS [F-console-deep/F12] 空字符串保存等价「重置为最新」
+PASS [F-console-deep/F13] 无 Release 仓库手动填基线 → 状态「无法比较」
+PASS [F-console-deep/F14] 无 Release 仓库「重置为最新」→ 回到「未设基线」
+PASS [F-console-deep/F15] 「恢复自动分类」→ 立即回到规则结果（前端与 UI）且 data-manual=false
+PASS [F-console-deep/F16] 同步中：按钮 aria-busy + 文案「同步中 n/N」+ 取消按钮 + 进度条 + 状态胶囊
+PASS [F-console-deep/F17] 同步完成 Toast 含新增/移除/更新计数（移除 1）
+PASS [F-console-deep/F18] 取消 Star 的 1008 已从列表移除
+PASS [F-console-deep/F19] 取消 Star 后 sc.v1.repos / meta / releases 中的 1008 同步清除
+PASS [F-console-deep/F20] 重命名（repoId 不变）后名称更新为 react-ui-kit-next 且保留手动分类「开发工具」
+PASS [F-console-deep/F21] 重命名后手动基线/最新版关系正确：新版本 v2.5.0 使状态变为「有新版本」
+PASS [F-console-deep/F22] 手动基线 v0.8.1 不被同步覆盖；最新 v1.1.0 正式版 → 状态「有新版本」
+PASS [F-console-deep/F23] 概览随同步更新：已 Star 7，有更新 3（1001 / 1002 / 1003）
+PASS [F-console-deep/F24] 先前失败的 1005 恢复后拿到新基线 v0.4.2（已是最新）
+PASS [F-console-deep/F25] 本次全量同步成功后 partial 横幅消失
+PASS [F-console-deep/F27] 桌面设置为右侧抽屉（宽 420，全高）
+PASS [F-console-deep/F28] 设置分区齐全：账号 / 授权 / 同步 / 外观 / 关于
+PASS [F-console-deep/F29] 账号区显示 @login 与登录方式「Personal Access Token」
+PASS [F-console-deep/F30] 同步区显示上次成功同步/下次自动同步/数据缓存
+PASS [F-console-deep/F31] 关闭「包含测试版」→ 开关状态切换 + 提示下次同步生效
+PASS [F-console-deep/F32] 关闭测试版后重同步：1002 最新 Release 切到正式版 v1.1.0（仍是正式版而非 beta）
+PASS [F-console-deep/F33] 仅测试版的 1003 在关闭后 → 「暂无 Release」+ 徽章「无 Release」+ 下载禁用
+PASS [F-console-deep/F34] 关闭测试版后使用 /releases/latest 端点（仅正式版语义）
+PASS [F-console-deep/F35] 重新开启测试版后重同步：1003 恢复为测试版 v3.0.0-rc.2
+PASS [F-console-deep/F36] 1002 开启后最新仍为时间更新的正式版 v1.1.0（排序正确）
+PASS [F-console-deep/F38] reload 后免登录恢复（GET /user 复验）并展示缓存列表
+PASS [F-console-deep/F39] reload 后浅色主题保持
+PASS [F-console-deep/F40] reload 仅复验 GET /user，不自动重跑全量同步（lastSuccessAt 已存在）
+PASS [F-console-deep/F41] reload 后手动分类（开发工具）仍在
+PASS [F-console-deep/F42] reload 后手动基线 v0.8.1 仍在（状态随最新版为有新版本）
+PASS [F-console-deep/F43] reload 后设置持久（includePrerelease 仍为开启）
+PASS [F-console-deep/F44] 离线/网络失败刷新 → 可读错误横幅（网络连接失败）+ 重试
+PASS [F-console-deep/F45] 同步失败不清空已有列表（仍 7 行）
+PASS [F-console-deep/F46] 离线启动 → offline_signed_in：显示离线横幅（含最后成功北京时间）并展示缓存
+PASS [F-console-deep/F47] 离线态：刷新同步按钮禁用 + 状态胶囊显示离线
+PASS [F-console-deep/F48] 离线态仍可浏览缓存列表（7 行）
+PASS [F-console-deep/F49] 离线启动未发出任何会成功的 API 请求（全部被网络层拒绝）
+PASS [F-console-deep/F50] 恢复联网后重新启动 → signed_in，离线横幅消失
+PASS [F-console-deep/F51] 主限额 → 横幅含「GitHub API 请求已达上限，将于北京时间 HH:mm 后恢复」
+PASS [F-console-deep/F52] 限流中状态胶囊提示「限流中 · 稍后重试」
+INFO [F-console-deep/F52b] 截图 console-rate-limit.png（限流横幅 + 状态胶囊） :: 167934 bytes
+PASS [F-console-deep/F53] 限流失败不清空已有数据（7 行）
+PASS [F-console-deep/F54] 限流恢复时刻前再次点击刷新 → 不再发起任何请求（直接给同一提示）
+PASS [F-console-deep/F55] 恢复时刻过后可再次同步成功（限流状态自动解除）
+PASS [F-console-deep/F55b] 设置面板可保存同步间隔/自动同步/Client ID 覆盖（当前生效：自定义 Client ID）
+PASS [F-console-deep/F56] 退出登录二次确认：文案说明清除范围并保留设备级设置
+PASS [F-console-deep/F57] 确认弹窗「取消」→ 仍保持登录
+PASS [F-console-deep/F58] 退出后账号数据全部清除（session/profile/repos/releases/meta/sync）
+PASS [F-console-deep/F59] 退出后设备级设置保留（syncIntervalMinutes=30 / autoSync=false / theme=dark / includePrerelease=true / clientId）
+PASS [F-console-deep/F60] 退出后回到登录页且无过期提示
+PASS [F-console-deep/F61] 切换账号登录 → 仅显示新账号的仓库（2001/2002），不含旧账号数据
+PASS [F-console-deep/F62] name 为空时显示名回退为 login（13 字符按规范截断为 other-stati…，title 为完整 other-station）
+PASS [F-console-deep/F63] 新账号头像来自其 avatar_url（img 加载）
+PASS [F-console-deep/F64] 同步中 401 → 回登录页并提示「登录已过期（Token 已失效或被撤销），请重新登录」
+PASS [F-console-deep/F65] 401 过期后账号数据被清除、设置保留
+PASS [F-console-deep/F66] 过期后列表不再展示旧账号数据（登录页无 console-page）
+PASS [F-console-deep/F67] 整个深度交互场景无白名单外请求
+PASS [F-console-deep/F68] 整个深度交互场景无 console error / pageerror
+--- F-console-deep done in 8616ms ---
+PASS [G-mobile/G01] 移动端 390 登录页无横向溢出
+PASS [G-mobile/G02] 移动端主按钮高度 ≥ 44（触控目标）
+PASS [G-mobile/G03] 移动端登录页无 console error / pageerror
+INFO [G-mobile/G03b] 截图 login-mobile-dark.png :: 94090 bytes
+PASS [G-mobile/G04] 移动端设置面板为底部 sheet（settings-panel--sheet）
+PASS [G-mobile/G05] 移动端 sheet 宽度≈视口宽、自底部展开
+PASS [G-mobile/G06] 移动端 360 登录页无横向溢出
+PASS [G-mobile/G07] 移动端列表为卡片（8 张），非表格
+PASS [G-mobile/G08] 移动端 390 控制台无横向溢出
+PASS [G-mobile/G08b] 移动端筛选条（分类/分段/排序）为横向可滚动条：可滑入右侧排序下拉并复位
+PASS [G-mobile/G09] 卡片覆盖 7 字段：仓库名 / 分类 / 基线版本 / 最新 Release / 更新时间（北京时间）/ 变更类型徽章 / Release 链接
+PASS [G-mobile/G10] 卡片「下载 Release」按钮整宽且高 ≥ 44
+PASS [G-mobile/G11] 移动端点「下载 Release」直接外链最新 Release html_url
+PASS [G-mobile/G12] 移动端无 Release 卡片：下载按钮禁用并显示「暂无 Release」
+INFO [G-mobile/G13] 截图 console-mobile-dark.png :: 55054 bytes
+PASS [G-mobile/G14] 移动端 360 控制台无横向溢出
+INFO [G-mobile/G14b] 截图 console-mobile-360.png :: 50882 bytes
+PASS [G-mobile/G15] 移动端分类编辑为底部弹层（sheet-panel，role=dialog）
+PASS [G-mobile/G16] 移动端选分类立即生效（手动标记）
+PASS [G-mobile/G17] 移动端基线弹层含输入校验红字
+PASS [G-mobile/G18] 移动端保存基线 v1.0.0 生效（相对 v2.4.0 → 有新版本）
+PASS [G-mobile/G19] 无浮层时 starcheck:back 不被 preventDefault（交给平台默认退出）
+PASS [G-mobile/G20] 返回键只关闭最顶层（退出确认），设置面板仍打开，且事件被 preventDefault
+PASS [G-mobile/G21] 再次返回键关闭设置面板（逐层关闭）
+PASS [G-mobile/G22] 分类底部弹层被返回键关闭（preventDefault=true）
+PASS [G-mobile/G23] Esc 逐层关闭：先确认弹窗，再设置面板
+PASS [G-mobile/G24] 设置面板焦点陷阱：Tab 后焦点仍在面板内
+PASS [G-mobile/G25] 移动端顶栏含品牌、同步状态、刷新/设置/头像入口
+PASS [G-mobile/G26] 移动端顶栏图标按钮触控目标均 ≥ 44
+PASS [G-mobile/G27] 移动端顶栏可见当前用户头像
+PASS [G-mobile/G28] 移动端搜索「llm」过滤为 1 条
+PASS [G-mobile/G29] 移动端分段「正式版」过滤为 4 条（1001/1005/1006/1007，与指标口径一致）
+PASS [G-mobile/G30] 移动端排序「名称 A→Z」生效（mobile-kit → react-ui-kit → cli-tools → pipeline）
+PASS [G-mobile/G31] 分类下拉与卡片联动（开发工具 = 1 条：cli-tools）
+PASS [G-mobile/G32] 移动端全程无白名单外请求
+PASS [G-mobile/G33] 移动端全程无 console error / pageerror
+--- G-mobile done in 7116ms ---
+PASS [H-desktop-filters/H01] 筛选无结果 → 空态「没有符合筛选条件的仓库」+ 清除筛选
+PASS [H-desktop-filters/H02] 「清除筛选」恢复全部 8 条
+PASS [H-desktop-filters/H03] 分段「测试版」→ 仅 changeType=prerelease 的 2 条
+PASS [H-desktop-filters/H04] 指标条不受筛选影响（已 Star 仍为 8）
+PASS [H-desktop-filters/H05] 分类筛选「后端与云原生」→ 2 条（docker-ops / pipeline，含语言兜底）
+PASS [H-desktop-filters/H06] 排序「Star 数最多」→ 首条为 awesome-tools(15600)
+PASS [H-desktop-filters/H07] 键盘 Enter 可打开分类编辑 Popover
+PASS [H-desktop-filters/H08] Esc 关闭 Popover 且焦点还原到触发按钮
+PASS [H-desktop-filters/H09] 点击 Popover 外部关闭
+PASS [H-desktop-filters/H10] 基线输入框 Enter 提交保存（v1.3.0 高于最新 v1.2.0 → 高于最新）
+PASS [H-desktop-filters/H11] 主题「跟随系统」在 colorScheme=dark 下解析为 dark
+PASS [H-desktop-filters/H12] 关于区显示 starCheck / 版本号 / MIT / 仓库链接 / 数据仅本机
+PASS [H-desktop-filters/H13] 关于区仓库链接外跳到 https://github.com/ASlien/starCheck
+PASS [H-desktop-filters/H14] 所有可交互控件具备可访问名称（文本/aria-label/title）
+PASS [H-desktop-filters/H15] 同步中重复点击刷新不会产生并发第二次同步（整轮仅 1 次 /user/starred）
+PASS [H-desktop-filters/H16] 本场景无白名单外请求 / 无 console error / pageerror
+--- H-desktop-filters done in 1922ms ---
+PASS [I-cancel-sync/I01] 同步中可见「取消」按钮
+PASS [I-cancel-sync/I02] 取消后 Toast「已取消同步，本次改动未保存」
+PASS [I-cancel-sync/I03] 取消后 repos/releases 存储与同步前一致（0 写入）
+PASS [I-cancel-sync/I04] 取消后仍显示原有 8 行列表
+PASS [I-cancel-sync/I05] 取消后可再次正常同步成功
+--- I-cancel-sync done in 1542ms ---
+PASS [J-showcase/J01] 展示数据集为全成功同步：8 行、无 partial/sync-error 横幅、1005 行不再是失败态
+PASS [J-showcase/J02] 展示数据集指标：已 Star 8 / 正式版 4 / 测试版 2 / 无 Release 2 / 有更新 0
+INFO [J-showcase/J03] 截图 console-desktop-dark.png（全成功同步 · 深色 · 8 行） :: 165046 bytes
+INFO [J-showcase/J04] 截图 settings-desktop.png（全成功同步背景上的设置抽屉） :: 192602 bytes
+INFO [J-showcase/J05] 截图 console-desktop-light.png（全成功同步 · 浅色 · 8 行） :: 163307 bytes
+PASS [J-showcase/J06] 展示场景全程无 console error / pageerror / 白名单外请求 / 非预期请求
+--- J-showcase done in 5285ms ---
+
+===== SUMMARY =====
+{"pass":221,"fail":0,"warn":2,"info":14}
+E2E_EXIT:0

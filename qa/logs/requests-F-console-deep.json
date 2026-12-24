@@ -1,0 +1,838 @@
+{
+  "requests": [
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://avatars.githubusercontent.com/u/900001?v=4",
+      "method": "GET",
+      "kind": "avatar"
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user/starred?per_page=100&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github.star+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/atlas/awesome-tools/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/delta/sandbox/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/harbor/docker-ops/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/lumen/mobile-kit/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/nebula/llm-agent/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/orbital/react-ui-kit/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/quark/cli-tools/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/zen/pipeline/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user/starred?per_page=100&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github.star+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/quark/cli-tools/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/atlas/awesome-tools/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/harbor/docker-ops/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/lumen/mobile-kit/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/nebula/llm-agent/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/orbital-renamed/react-ui-kit-next/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/zen/pipeline/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user/starred?per_page=100&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github.star+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/atlas/awesome-tools/releases/latest",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/harbor/docker-ops/releases/latest",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/lumen/mobile-kit/releases/latest",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/nebula/llm-agent/releases/latest",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/orbital-renamed/react-ui-kit-next/releases/latest",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/quark/cli-tools/releases/latest",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/zen/pipeline/releases/latest",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user/starred?per_page=100&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github.star+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/atlas/awesome-tools/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/harbor/docker-ops/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/lumen/mobile-kit/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/nebula/llm-agent/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/orbital-renamed/react-ui-kit-next/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/quark/cli-tools/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/zen/pipeline/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://avatars.githubusercontent.com/u/900001?v=4",
+      "method": "GET",
+      "kind": "avatar"
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "network-down"
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "network-down"
+    },
+    {
+      "url": "https://avatars.githubusercontent.com/u/900001?v=4",
+      "method": "GET",
+      "kind": "avatar"
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://avatars.githubusercontent.com/u/900001?v=4",
+      "method": "GET",
+      "kind": "avatar"
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user/starred?per_page=100&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github.star+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user/starred?per_page=100&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github.star+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/atlas/awesome-tools/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/harbor/docker-ops/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/lumen/mobile-kit/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/nebula/llm-agent/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/orbital-renamed/react-ui-kit-next/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/quark/cli-tools/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/zen/pipeline/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:36>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:35>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://avatars.githubusercontent.com/u/900002?v=4",
+      "method": "GET",
+      "kind": "avatar"
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:35>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user/starred?per_page=100&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github.star+json",
+        "authorization": "Bearer ghp_…<redacted:35>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/other-station/beacon/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:35>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/repos/other-station/relay/releases?per_page=20&page=1",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": true,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:35>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    },
+    {
+      "url": "https://api.github.com/user",
+      "method": "GET",
+      "kind": "api",
+      "authenticated": false,
+      "hasBearer": true,
+      "headers": {
+        "accept": "application/vnd.github+json",
+        "authorization": "Bearer ghp_…<redacted:35>",
+        "referer": "http://127.0.0.1:4173/",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36 Edg/153.0.0.0",
+        "x-github-api-version": "2022-11-28"
+      }
+    }
+  ],
+  "unexpected": []
+}
