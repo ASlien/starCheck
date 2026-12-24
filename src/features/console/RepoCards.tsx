@@ -1,10 +1,11 @@
 import { useUi } from '@/components/UiContext';
 import { Spinner } from '@/components/Spinner';
-import { BASELINE_STATUS_LABELS, NO_VALUE } from '@/lib/format';
+import { BASELINE_STATUS_LABELS } from '@/lib/format';
 import type { RepoRow } from '@/lib/types';
 import type { RepoListProps } from './RepoTable';
 import {
   BaselineStatusLine,
+  BaselineValue,
   CategoryChip,
   ChangeBadge,
   ReleaseCellValue,
@@ -82,9 +83,7 @@ export function RepoCards({ rows, updatingIds, onEditCategory, onEditBaseline }:
                     aria-label={`修改基线版本：当前 ${row.baselineVersion ?? '未设置'}，状态 ${BASELINE_STATUS_LABELS[row.baselineStatus]}`}
                     onClick={(event) => onEditBaseline(row.repoId, event.currentTarget)}
                   >
-                    <span className={`baseline-value${row.baselineVersion ? '' : ' is-empty'}`}>
-                      {row.baselineVersion ?? NO_VALUE}
-                    </span>
+                    <BaselineValue row={row} />
                     <BaselineStatusLine status={row.baselineStatus} />
                   </button>
                 </dd>

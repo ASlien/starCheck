@@ -1,10 +1,11 @@
 import { useUi } from '@/components/UiContext';
 import { Spinner } from '@/components/Spinner';
 import { IconPencil } from '@/assets/icons';
-import { BASELINE_STATUS_LABELS, NO_VALUE } from '@/lib/format';
+import { BASELINE_STATUS_LABELS } from '@/lib/format';
 import type { RepoRow } from '@/lib/types';
 import {
   BaselineStatusLine,
+  BaselineValue,
   CategoryChip,
   ChangeBadge,
   ReleaseCellValue,
@@ -119,9 +120,7 @@ export function RepoTable({ rows, updatingIds, onEditCategory, onEditBaseline }:
                   onClick={(event) => onEditBaseline(row.repoId, event.currentTarget)}
                 >
                   <span className="cell-btn-inline">
-                    <span className={`baseline-value${row.baselineVersion ? '' : ' is-empty'}`}>
-                      {row.baselineVersion ?? NO_VALUE}
-                    </span>
+                    <BaselineValue row={row} />
                     {updating ? (
                       <Spinner size={12} />
                     ) : (

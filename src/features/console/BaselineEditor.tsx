@@ -1,60 +1,76 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRepoData } from '@/hooks';
 import { FloatingPanel } from '@/components/FloatingPanel';
 import { Spinner } from '@/components/Spinner';
 import { useUi } from '@/components/UiContext';
 import { IconRotateCcw } from '@/assets/icons';
+import { formatBeijingTime } from '@/lib/format';
+import type { ReleaseSnapshot } from '@/lib/types';
 import type { EditorProps } from './CategoryEditor';
 
-/**
- * 基线版本输入校验（PRD §5.6）：
- * 去首尾空白后 ≤64 字符；允许字母/数字/`. _ - + /`；空字符串等价于「重置为最新」。
- */
-export function validateBaselineInput(raw: string): string | null {
-  const v = raw.trim();
-  if (v === '') return null;
-  if (v.length > 64) return '版本号不能超过 64 个字符';
-  if (/[^A-Za-z0-9._\-+/]/.test(v)) return '版本号只能包含字母、数字与 . _ - + /';
-  return null;
+/** 按版本号 / 标题 / 北京时间过滤已发布版本列表（仅用于检索，不作为基线输入值）。 */
+export function filterReleaseOptions(list: ReleaseSnapshot[], query: string): ReleaseSnapshot[] {
+  const q = query.trim().toLowerCase();
+  if (q === '') return list;
+  return list.filter((s) =>
+    [s.tagName, s.title ?? '', formatBeijingTime(s.publishedAt)].some((field) =>
+      field.toLowerCase().includes(q),
+    ),
+  );
 }
 
 /**
- * 基线编辑器（PRD §5.6）：
- * 说明 → 等宽输入（初值 = 当前基线）→ 校验红字 → 底部按钮组（重置为最新 / 取消 / 保存）。
- * 保存失败保留输入并在浮层内红字提示；行内数据不乐观更新（回滚由 reload 保证）。
+ * 基线编辑器：不允许手动输入版本号，只能从该仓库「已经发布的所有版本」中检索并选择。
+ * 打开时按需抓取全量已发布版本（排除 draft），并缓存到 releases.history 供列表悬浮更新记录使用。
  */
 export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
   const repoData = useRepoData();
   const ui = useUi();
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const [value, setValue] = useState(row.baselineVersion ?? '');
-  const [touched, setTouched] = useState(false);
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  const [releases, setReleases] = useState<ReleaseSnapshot[]>(() => (row.latestRelease ? [row.latestRelease] : []));
+  const [selectedTag, setSelectedTag] = useState<string | null>(row.baselineVersion);
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [pending, setPending] = useState<'save' | 'reset' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const rowBusy = repoData.metaUpdatingRepoIds.includes(row.repoId);
   const busy = pending !== null || rowBusy;
-  const trimmed = value.trim();
-  const validation = validateBaselineInput(trimmed);
-  const showValidation = touched && validation !== null;
+  const options = useMemo(() => filterReleaseOptions(releases, query), [releases, query]);
+  const selected = releases.find((s) => s.tagName === selectedTag) ?? null;
+  const latestTag = row.latestRelease?.tagName ?? releases[0]?.tagName ?? null;
 
   useEffect(() => {
-    const el = inputRef.current;
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+    void repoData.loadRepoReleases(row.repoId).then((res) => {
+      if (cancelled) return;
+      setLoading(false);
+      if (res.ok) setReleases(res.data);
+      else setLoadError('获取已发布版本失败，请检查网络后重试');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [repoData.loadRepoReleases, row.repoId, reloadKey]);
+
+  useEffect(() => {
+    const el = searchRef.current;
     if (!el) return;
     el.focus({ preventScroll: true });
-    if (typeof el.select === 'function') el.select();
   }, []);
 
   const handleSave = async () => {
-    if (busy) return;
-    setTouched(true);
-    if (validation) return;
+    if (busy || loading || !selected) return;
     setError(null);
     setPending('save');
     try {
-      const ok = await repoData.setBaseline(row.repoId, trimmed);
+      const ok = await repoData.setBaseline(row.repoId, selected.tagName, selected.body ?? null);
       if (ok) {
-        ui.showToast(trimmed === '' ? '已重置为最新版本' : `基线版本已保存为 ${trimmed}`, 'success');
+        ui.showToast(`基线版本已保存为 ${selected.tagName}`, 'success');
         onClose();
       } else {
         setError('保存失败，请重试');
@@ -67,7 +83,6 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
   const handleReset = async () => {
     if (busy) return;
     setError(null);
-    setTouched(false);
     setPending('reset');
     try {
       const ok = await repoData.resetBaseline(row.repoId);
@@ -86,65 +101,102 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
     <FloatingPanel
       anchorEl={anchorEl}
       sheet={sheet}
+      width={340}
       title="修改基线版本"
       testId={sheet ? 'baseline-sheet' : 'baseline-popover'}
       busy={busy}
-      initialFocusRef={inputRef}
+      initialFocusRef={searchRef}
       onClose={onClose}
     >
-      <form
-        className="baseline-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void handleSave();
-        }}
-        noValidate
-      >
+      <div className="baseline-form">
         <div className="editor-head">
-          <span className="editor-title">基线版本</span>
-          {row.latestRelease ? (
-            <span className="editor-note mono" title={`最新 Release：${row.latestRelease.tagName}`}>
-              最新 {row.latestRelease.tagName}
+          <span className="editor-title">选择已发布版本</span>
+          {latestTag ? (
+            <span className="editor-note mono" title={`最新 Release：${latestTag}`}>
+              最新 {latestTag}
             </span>
           ) : (
             <span className="editor-note">暂无 Release</span>
           )}
         </div>
-        <p className="editor-desc">填写你当前使用的版本号，将与最新 Release 比较。</p>
-        <label htmlFor="baseline-input" className="sr-only">
-          基线版本号
-        </label>
-        <input
-          ref={inputRef}
-          id="baseline-input"
-          type="text"
-          className="input input--mono baseline-input"
-          data-testid="baseline-input"
-          value={value}
-          onChange={(event) => {
-            setValue(event.target.value);
-            if (!touched) setTouched(true);
-            if (error) setError(null);
-          }}
-          placeholder="如 v1.2.0"
-          autoComplete="off"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          disabled={busy}
-          aria-invalid={showValidation || undefined}
-          aria-describedby={showValidation ? 'baseline-error' : undefined}
-        />
-        {showValidation ? (
-          <p id="baseline-error" className="field-error" role="alert" data-testid="baseline-error">
-            {validation}
-          </p>
+        <p className="editor-desc">检索并选择该仓库已发布的版本作为基线，不支持手动输入。</p>
+
+        <div className="baseline-search-wrap">
+          <input
+            ref={searchRef}
+            id="baseline-search"
+            type="search"
+            className="input baseline-search"
+            data-testid="baseline-search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="检索版本号、标题或日期…"
+            autoComplete="off"
+            spellCheck={false}
+            disabled={busy}
+            aria-label="检索已发布版本"
+          />
+        </div>
+
+        {loading ? (
+          <div className="baseline-status" role="status">
+            <Spinner size={13} />
+            <span>正在获取已发布版本…</span>
+          </div>
+        ) : null}
+        {loadError ? (
+          <div className="baseline-status is-error" role="alert" data-testid="baseline-load-error">
+            <span>{loadError}</span>
+            <button type="button" className="link-btn" onClick={() => setReloadKey((k) => k + 1)}>
+              重试
+            </button>
+          </div>
+        ) : null}
+
+        <ul className="baseline-version-list" data-testid="baseline-version-list" aria-label="已发布版本">
+          {options.map((item) => {
+            const isSelected = item.tagName === selectedTag;
+            const isCurrent = item.tagName === row.baselineVersion;
+            const isLatest = item.tagName === latestTag;
+            return (
+              <li key={item.releaseId}>
+                <button
+                  type="button"
+                  className={`baseline-option${isSelected ? ' is-selected' : ''}`}
+                  data-testid="baseline-option"
+                  data-tag={item.tagName}
+                  aria-pressed={isSelected}
+                  disabled={busy}
+                  onClick={() => {
+                    setSelectedTag(item.tagName);
+                    setError(null);
+                  }}
+                >
+                  <span className="baseline-option-top">
+                    <span className="baseline-option-tag mono">{item.tagName}</span>
+                    <span className="baseline-option-flags">
+                      {isCurrent ? <span className="baseline-flag">当前</span> : null}
+                      {isLatest ? <span className="baseline-flag is-latest">最新</span> : null}
+                      {item.prerelease ? <span className="baseline-flag is-pre">测试</span> : null}
+                    </span>
+                  </span>
+                  {item.title ? <span className="baseline-option-title">{item.title}</span> : null}
+                  <span className="baseline-option-date">北京时间 {formatBeijingTime(item.publishedAt)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        {!loading && options.length === 0 ? (
+          <p className="baseline-empty">没有匹配的已发布版本</p>
         ) : null}
         {error ? (
           <p className="field-error" role="alert" data-testid="baseline-save-error">
             {error}
           </p>
         ) : null}
+
         <div className="editor-actions">
           <button
             type="button"
@@ -170,12 +222,12 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
               取消
             </button>
             <button
-              type="submit"
+              type="button"
               className="btn btn--primary"
               data-testid="baseline-save"
-              disabled={busy || showValidation}
+              disabled={busy || loading || !selected}
               aria-busy={pending === 'save' || undefined}
-              title={trimmed === '' ? '空值等价于重置为最新' : undefined}
+              onClick={() => void handleSave()}
             >
               {pending === 'save' ? (
                 <>
@@ -188,7 +240,7 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
             </button>
           </div>
         </div>
-      </form>
+      </div>
     </FloatingPanel>
   );
 }

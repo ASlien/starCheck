@@ -24,6 +24,7 @@ export function useRepoData(): RepoDataController {
       resetCategory: controller.resetCategory,
       setBaseline: controller.setBaseline,
       resetBaseline: controller.resetBaseline,
+      loadRepoReleases: controller.loadRepoReleases,
       clearDataError: controller.clearDataError,
     }),
     [data],

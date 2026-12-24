@@ -96,7 +96,7 @@ function router(opts: RouterOpts = {}): HttpHandler {
 
 function releasesUrl(fullName: string, withPrerelease: boolean): string {
   return withPrerelease
-    ? `https://api.github.com/repos/${fullName}/releases?per_page=20&page=1`
+    ? `https://api.github.com/repos/${fullName}/releases?per_page=100&page=1`
     : `https://api.github.com/repos/${fullName}/releases/latest`;
 }
 

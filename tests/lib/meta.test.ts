@@ -306,4 +306,19 @@ describe('meta 类型往返', () => {
     await saveMetaMap({ '1': meta });
     expect(await loadMetaMap()).toEqual({ '1': meta });
   });
+
+  it('setRepoBaseline 保存选中版本的更新记录；重置为最新时清除', async () => {
+    await saveReleases({ '1': relInfo('ok', snap('v2.0.0', 2)) });
+    const r = await setRepoBaseline(1, 'v1.0.0', '## v1.0.0\n初始发布');
+    expect(r.ok).toBe(true);
+    const map = await loadMetaMap();
+    expect(map['1']?.baselineVersion).toBe('v1.0.0');
+    expect(map['1']?.baselineNotes).toBe('## v1.0.0\n初始发布');
+
+    const reset = await resetRepoBaselineToLatest(1);
+    expect(reset.ok).toBe(true);
+    const after = await loadMetaMap();
+    expect(after['1']?.baselineVersion).toBe('v2.0.0');
+    expect(after['1']?.baselineNotes).toBeUndefined();
+  });
 });

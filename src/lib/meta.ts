@@ -9,6 +9,7 @@ import type { RepoMeta, StarredRepo } from './types';
 
 const MAX_BASELINE_LENGTH = 64;
 const INVALID_BASELINE_CHARS = /[^A-Za-z0-9._\-+/]/;
+const MAX_BASELINE_NOTES_LENGTH = 200_000;
 
 export function autoCategoryOf(repo: Pick<StarredRepo, 'topics' | 'language' | 'name'>): CategoryName {
   return classifyRepo(repo);
@@ -93,8 +94,12 @@ export async function resetRepoCategory(repoId: number): Promise<Result<RepoMeta
   }
 }
 
-/** 手动设置基线版本；空串等价于 resetRepoBaselineToLatest。 */
-export async function setRepoBaseline(repoId: number, version: string): Promise<Result<RepoMeta>> {
+/** 手动设置基线版本（从已发布版本列表中选择）；空串等价于 resetRepoBaselineToLatest。 */
+export async function setRepoBaseline(
+  repoId: number,
+  version: string,
+  notes?: string | null,
+): Promise<Result<RepoMeta>> {
   try {
     const ctxR = await loadContext(repoId);
     if (!ctxR.ok) return ctxR;
@@ -105,11 +110,16 @@ export async function setRepoBaseline(repoId: number, version: string): Promise<
         appError('VALIDATION_ERROR', { message: '版本号只能包含字母、数字与 . _ - + /，且不超过 64 个字符' }),
       );
     }
+    if (typeof notes === 'string' && notes.length > MAX_BASELINE_NOTES_LENGTH) {
+      return err(appError('VALIDATION_ERROR', { message: '更新记录过长，无法保存' }));
+    }
     const ctx = ctxR.data;
     const meta = ensureMeta(ctx);
     meta.baselineVersion = v;
     meta.baselineSource = 'manual';
     meta.baselineInitialized = true;
+    if (typeof notes === 'string') meta.baselineNotes = notes;
+    else delete meta.baselineNotes;
     meta.updatedAt = ctx.now;
     return writeMeta(ctx, meta);
   } catch {
@@ -130,10 +140,12 @@ export async function resetRepoBaselineToLatest(repoId: number): Promise<Result<
       meta.baselineVersion = rel.latest.tagName;
       meta.baselineSource = 'init';
       meta.baselineInitialized = true;
+      delete meta.baselineNotes;
     } else {
       meta.baselineVersion = null;
       meta.baselineSource = 'unset';
       meta.baselineInitialized = false;
+      delete meta.baselineNotes;
     }
     meta.updatedAt = ctx.now;
     return writeMeta(ctx, meta);

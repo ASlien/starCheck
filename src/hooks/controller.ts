@@ -3,13 +3,14 @@
  * 全部对外方法不抛异常：失败写 authError / dataError / state.error 并返回 false/null。
  */
 import * as authLib from '@/lib/auth';
-import { appError, isRateLimitError, type AppError, type AppErrorCode, type Result } from '@/lib/errors';
+import { appError, err, isRateLimitError, type AppError, type AppErrorCode, type Result } from '@/lib/errors';
+import { fetchAllReleases } from '@/lib/github';
 import { getPlatform } from '@/lib/platform';
 import { buildRepoRows, summarizeRows } from '@/lib/selectors';
-import { clearAccountData, loadMetaMap, loadReleases, loadRepos, loadSettings, loadSyncSummary, sanitizeSettings, saveSettings } from '@/lib/storage';
+import { clearAccountData, loadMetaMap, loadReleases, loadRepos, loadSession, loadSettings, loadSyncSummary, sanitizeSettings, saveReleases, saveSettings } from '@/lib/storage';
 import { isSyncRunning, runSync } from '@/lib/sync';
 import * as metaLib from '@/lib/meta';
-import type { AppSettings, RepoMeta, SyncEvent, SyncMode, SyncResult, ThemePreference, RepoRow } from '@/lib/types';
+import type { AppSettings, ReleaseSnapshot, RepoMeta, SyncEvent, SyncMode, SyncResult, ThemePreference, RepoRow } from '@/lib/types';
 import {
   getState,
   initialDataSlice,
@@ -602,14 +603,56 @@ export async function resetCategory(repoId: number): Promise<boolean> {
   return runMetaEdit(repoId, (id) => metaLib.resetRepoCategory(id));
 }
 
-export async function setBaseline(repoId: number, version: string): Promise<boolean> {
+export async function setBaseline(repoId: number, version: string, notes?: string | null): Promise<boolean> {
   const v = typeof version === 'string' ? version.trim() : '';
   if (v === '') return resetBaseline(repoId);
-  return runMetaEdit(repoId, (id) => metaLib.setRepoBaseline(id, v));
+  return runMetaEdit(repoId, (id) => metaLib.setRepoBaseline(id, v, notes));
 }
 
 export async function resetBaseline(repoId: number): Promise<boolean> {
   return runMetaEdit(repoId, (id) => metaLib.resetRepoBaselineToLatest(id));
+}
+
+/**
+ * 按需抓取某个已 Star 仓库的全部已发布版本（含更新记录），并缓存到 sc.v1.releases.history。
+ * 供基线版本选择弹层与版本号悬浮更新记录使用；失败不抛异常。
+ */
+export async function loadRepoReleases(repoId: number): Promise<Result<ReleaseSnapshot[]>> {
+  try {
+    const session = await loadSession();
+    if (!session) return err(appError('UNAUTHORIZED'));
+    const row = getState().data.rows.find((r) => r.repoId === repoId);
+    const repos = await loadRepos();
+    const repo = repos.find((r) => r.repoId === repoId);
+    const fullName = row?.fullName ?? repo?.fullName;
+    if (!fullName) return err(appError('NOT_FOUND', { message: '仓库不存在，请先同步' }));
+    const res = await fetchAllReleases(session.token, fullName);
+    if (!res.ok) return res;
+    const releases = await loadReleases();
+    const key = String(repoId);
+    const prev = releases[key];
+    if (prev) {
+      releases[key] = { ...prev, history: res.data };
+    } else {
+      releases[key] = {
+        status: res.data.length > 0 ? 'ok' : 'none',
+        latest: res.data[0] ?? null,
+        latestStable: res.data.find((s) => !s.prerelease) ?? null,
+        latestPrerelease: res.data.find((s) => s.prerelease) ?? null,
+        fetchedAt: new Date().toISOString(),
+        includePrerelease: true,
+        basedOnPushedAt: repo?.pushedAt ?? null,
+        errorCode: null,
+        history: res.data,
+      };
+    }
+    const saved = await saveReleases(releases);
+    if (!saved.ok) return err(saved.error);
+    await reloadData();
+    return res;
+  } catch {
+    return err(appError('UNKNOWN'));
+  }
 }
 
 export function clearDataError(): void {

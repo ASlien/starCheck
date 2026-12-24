@@ -6,6 +6,7 @@ import {
   MAX_STARRED_PAGES,
   RELEASES_PER_PAGE,
   STARRED_PER_PAGE,
+  fetchAllReleases,
   fetchAllStarred,
   fetchCurrentUser,
   fetchDeviceCode,
@@ -312,7 +313,7 @@ describe('github.fetchLatestRelease', () => {
     if (!res.ok) expect(res.error.code).toBe('FORBIDDEN');
   });
 
-  it('includePrerelease=true：请求 /releases?per_page=20&page=1', async () => {
+  it('includePrerelease=true：请求 /releases?per_page=100&page=1', async () => {
     fake.enqueue(jsonResponse(200, [releaseJson({ id: 1, tag_name: 'v1.0.0' })]));
     const res = await fetchLatestRelease(TOKEN, 'acme/demo', { includePrerelease: true });
     expect(res.ok).toBe(true);
@@ -322,7 +323,7 @@ describe('github.fetchLatestRelease', () => {
   it('includePrerelease 缺省为 true', async () => {
     fake.enqueue(jsonResponse(200, []));
     const res = await fetchLatestRelease(TOKEN, 'acme/demo');
-    expect(fake.httpCalls[0]!.url).toContain('/releases?per_page=20&page=1');
+    expect(fake.httpCalls[0]!.url).toContain('/releases?per_page=100&page=1');
     expect(res.ok).toBe(true);
     if (res.ok) expect(res.data.includePrerelease).toBe(true);
   });
@@ -616,5 +617,49 @@ describe('github.pollAccessToken', () => {
     const c = await pollAccessToken('cid', 'dev-1');
     expect(c.ok).toBe(false);
     if (!c.ok) expect(c.error.code).toBe('INVALID_RESPONSE');
+  });
+});
+
+describe('github.fetchAllReleases', () => {
+  it('分页抓取全部已发布版本：排除 draft、保留 body、按发布时间降序', async () => {
+    const page1 = Array.from({ length: RELEASES_PER_PAGE }, (_, i) =>
+      releaseJson({
+        id: i + 1,
+        tag_name: `v0.${i}.0`,
+        published_at: `2026-01-${String((i % 28) + 1).padStart(2, '0')}T00:00:00Z`,
+        created_at: `2026-01-${String((i % 28) + 1).padStart(2, '0')}T00:00:00Z`,
+        body: `notes-${i + 1}`,
+      }),
+    );
+    const page2 = [
+      releaseJson({ id: 999, tag_name: 'v2.0.0', draft: true, body: 'draft-not-published' }),
+      releaseJson({
+        id: 1000,
+        tag_name: 'v1.0.0',
+        published_at: '2026-07-01T00:00:00Z',
+        created_at: '2026-07-01T00:00:00Z',
+        body: '## 更新内容\n- 支持版本检索',
+      }),
+    ];
+    fake.enqueue(jsonResponse(200, page1));
+    fake.enqueue(jsonResponse(200, page2));
+    const res = await fetchAllReleases(TOKEN, 'acme/demo');
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(fake.httpCalls.map((c) => c.url)).toEqual([
+        `${GITHUB_API_BASE}/repos/acme/demo/releases?per_page=${RELEASES_PER_PAGE}&page=1`,
+        `${GITHUB_API_BASE}/repos/acme/demo/releases?per_page=${RELEASES_PER_PAGE}&page=2`,
+      ]);
+      expect(res.data.length).toBe(RELEASES_PER_PAGE + 1);
+      expect(res.data[0]?.tagName).toBe('v1.0.0');
+      expect(res.data[0]?.body).toBe('## 更新内容\n- 支持版本检索');
+      expect(res.data.some((s) => s.tagName === 'v2.0.0')).toBe(false);
+    }
+  });
+
+  it('404 → 空数组；非法 fullName → VALIDATION_ERROR', async () => {
+    fake.enqueue(jsonResponse(404, { message: 'not found' }));
+    expect(await fetchAllReleases(TOKEN, 'acme/demo')).toEqual(ok([]));
+    expect((await fetchAllReleases(TOKEN, 'bad-name')).ok).toBe(false);
   });
 });

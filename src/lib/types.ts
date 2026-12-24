@@ -55,6 +55,7 @@ export interface ReleaseSnapshot {
   publishedAt: IsoDateTime; // release.published_at ?? release.created_at
   createdAt: IsoDateTime; // release.created_at
   prerelease: boolean; // release.prerelease
+  body?: string | null; // release.body（更新记录原文；旧缓存可缺省）
 }
 
 export type ReleaseStatus = 'ok' | 'none' | 'error' | 'pending';
@@ -68,6 +69,7 @@ export interface ReleaseInfo {
   includePrerelease: boolean; // 抓取时使用的规则
   basedOnPushedAt: IsoDateTime | null; // 抓取时仓库的 pushedAt（增量判断用；error 占位为 null）
   errorCode: AppErrorCode | null; // 仅 status==='error' 时非空
+  history?: ReleaseSnapshot[]; // 已抓取的发布版本列表（供基线选择与悬浮更新记录；旧缓存可缺省）
 }
 
 /* ---------- 本地元数据（用户可改） ---------- */
@@ -81,6 +83,7 @@ export interface RepoMeta {
   baselineVersion: string | null; // 基线版本原始 tag 文本（如 'v1.4.0'）；null=未设
   baselineSource: BaselineSource;
   baselineInitialized: boolean; // false：尚未建立基线；首次出现可用 Release 时自动初始化
+  baselineNotes?: string | null; // 选择基线时保存的该版本更新记录（history 缺失时的兜底）
   updatedAt: IsoDateTime;
 }
 
@@ -111,6 +114,8 @@ export interface RepoRow {
   baselineVersion: string | null;
   baselineSource: BaselineSource;
   baselineStatus: BaselineStatus;
+  baselineRelease?: ReleaseSnapshot | null; // 基线版本在已发布版本中的快照（含更新记录）
+  baselineNotes?: string | null; // 基线版本的更新记录文本（history 缺失时取 meta 兜底）
 
   latestRelease: ReleaseSnapshot | null;
   latestStable: ReleaseSnapshot | null;

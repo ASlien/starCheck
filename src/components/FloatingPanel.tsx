@@ -7,8 +7,10 @@ import { IconX } from '@/assets/icons';
 export interface FloatingPanelProps {
   /** Popover 的锚点（触发按钮）；sheet 模式忽略 */
   anchorEl: HTMLElement | null;
-  /** true = 移动端底部弹层，false = 桌面 Popover（宽 280） */
+  /** true = 移动端底部弹层，false = 桌面 Popover */
   sheet: boolean;
+  /** 桌面 Popover 宽度（默认 280） */
+  width?: number;
   title: string;
   testId?: string;
   busy?: boolean;
@@ -34,6 +36,7 @@ interface PopoverPosition {
 export function FloatingPanel({
   anchorEl,
   sheet,
+  width = POPOVER_WIDTH,
   title,
   testId,
   busy = false,
@@ -77,8 +80,8 @@ export function FloatingPanel({
       const rect = anchorEl.getBoundingClientRect();
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const width = Math.min(POPOVER_WIDTH, Math.max(200, vw - 16));
-      const left = Math.min(Math.max(rect.left, 8), Math.max(8, vw - width - 8));
+      const panelWidth = Math.min(width, Math.max(200, vw - 16));
+      const left = Math.min(Math.max(rect.left, 8), Math.max(8, vw - panelWidth - 8));
       const panelHeight = panelRef.current?.offsetHeight ?? 320;
       const spaceBelow = vh - rect.bottom - 10;
       const spaceAbove = rect.top - 10;
@@ -95,7 +98,7 @@ export function FloatingPanel({
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
     };
-  }, [sheet, anchorEl]);
+  }, [sheet, anchorEl, width]);
 
   if (typeof document === 'undefined') return null;
 
@@ -131,13 +134,15 @@ export function FloatingPanel({
     );
   }
 
+  const panelWidth = typeof window !== 'undefined' ? Math.min(width, window.innerWidth - 16) : width;
   const style: CSSProperties = position
     ? {
         top: position.top,
         bottom: position.bottom,
         left: position.left,
+        width: panelWidth,
       }
-    : { top: -9999, left: -9999 };
+    : { top: -9999, left: -9999, width: panelWidth };
 
   return createPortal(
     <div

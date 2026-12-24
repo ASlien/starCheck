@@ -285,6 +285,7 @@ function reviveSnapshot(v: unknown): ReleaseSnapshot | null {
     publishedAt,
     createdAt: createdAt === '' ? publishedAt : createdAt,
     prerelease: v.prerelease === true,
+    ...(typeof v.body === 'string' ? { body: v.body } : {}),
   };
 }
 
@@ -303,6 +304,9 @@ function reviveReleaseInfo(v: unknown): ReleaseInfo | null {
     includePrerelease: typeof v.includePrerelease === 'boolean' ? v.includePrerelease : true,
     basedOnPushedAt: typeof v.basedOnPushedAt === 'string' ? v.basedOnPushedAt : null,
     errorCode,
+    history: Array.isArray(v.history)
+      ? v.history.map(reviveSnapshot).filter((s): s is ReleaseSnapshot => s !== null)
+      : undefined,
   };
 }
 
@@ -354,6 +358,7 @@ function reviveMeta(v: unknown): RepoMeta | null {
     baselineVersion: typeof v.baselineVersion === 'string' && v.baselineVersion !== '' ? v.baselineVersion : null,
     baselineSource,
     baselineInitialized: v.baselineInitialized === true,
+    ...(typeof v.baselineNotes === 'string' ? { baselineNotes: v.baselineNotes } : {}),
     updatedAt: typeof v.updatedAt === 'string' ? v.updatedAt : '',
   };
 }

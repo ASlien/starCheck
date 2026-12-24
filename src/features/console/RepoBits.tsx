@@ -5,9 +5,11 @@ import {
   CHANGE_TYPE_LABELS,
   formatCount,
   NO_RELEASE_TEXT,
+  NO_VALUE,
   RELEASE_STATUS_TEXT,
 } from '@/lib/format';
 import type { BaselineStatus, ChangeType, RepoRow } from '@/lib/types';
+import { ReleaseNotesHover } from './ReleaseNotesHover';
 
 /** 变更类型徽章（色点 + 文本双编码，PRD §6.2） */
 export function ChangeBadge({ changeType }: { changeType: ChangeType }) {
@@ -90,10 +92,31 @@ export function ReleaseCellValue({ row }: { row: RepoRow }) {
   const latest = row.latestRelease;
   const fullTitle = latest.title ? `${latest.tagName} · ${latest.title}` : latest.tagName;
   return (
-    <span className="release-cell" title={fullTitle}>
-      <span className={`release-tag${latest.prerelease ? ' release-tag--pre' : ''}`}>{latest.tagName}</span>
+    <span className="release-cell" aria-label={fullTitle}>
+      <ReleaseNotesHover version={latest.tagName} snapshot={latest}>
+        <span className={`release-tag${latest.prerelease ? ' release-tag--pre' : ''}`}>{latest.tagName}</span>
+      </ReleaseNotesHover>
       {latest.title ? <span className="release-title">{latest.title}</span> : null}
     </span>
+  );
+}
+
+/** 基线版本号（悬停显示该基线版本对应的更新记录） */
+export function BaselineValue({ row }: { row: RepoRow }) {
+  const value = (
+    <span className={`baseline-value${row.baselineVersion ? '' : ' is-empty'}`}>
+      {row.baselineVersion ?? NO_VALUE}
+    </span>
+  );
+  if (!row.baselineVersion) return value;
+  return (
+    <ReleaseNotesHover
+      version={row.baselineVersion}
+      snapshot={row.baselineRelease}
+      fallbackNotes={row.baselineNotes}
+    >
+      {value}
+    </ReleaseNotesHover>
   );
 }
 

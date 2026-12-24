@@ -45,7 +45,8 @@ GitHub 的 Star 列表只告诉你「收藏了什么」，不告诉你「收藏�
 - **只读你已 Star 的仓库**——不搜索、不推荐、不读取其他用户或其他仓库的数据。
 - **最新 Release 一屏看完**——仓库名称、分类、基线版本、最新 Release、更新时间、变更类型、Release 下载链接，7 个字段一个不少。
 - **时间统一为北京时间（UTC+8）**——无论设备在哪个时区，`更新时间` 永远按 `Asia/Shanghai` 渲染为 `YYYY-MM-DD HH:mm`。
-- **基线版本帮你判断「要不要更新」**——首次同步自动把当时的最新 Release 设为基线；之后只由你手动调整，同步不会偷偷覆盖。
+- **基线版本帮你判断「要不要更新」**——首次同步自动把当时的最新 Release 设为基线；之后可从该仓库已发布的所有版本中检索选择，同步不会偷偷覆盖。
+- **更新记录悬停即看**——鼠标移到「基线版本」或「最新 Release」的版本号上，弹出对应版本的更新记录；窗口自适应大小、内容超长可滚动，鼠标挪开即隐藏。
 - **三端一致的交互**——桌面用 7 列表格，平板/手机用同字段卡片；同一套设置抽屉、编辑弹层、同步状态与错误提示。
 
 ### 功能清单
@@ -56,7 +57,8 @@ GitHub 的 Star 列表只告诉你「收藏了什么」，不告诉你「收藏�
 - **最新 Release 抓取**：每个仓库一次请求；单仓失败只影响该行，不覆盖旧数据；支持包含/排除测试版。
 - **筛选、搜索、排序**：按分类、正式版/测试版、仓库名、描述、topic、语言即时过滤。
 - **分类可改**：内置 9 类确定性自动分类（基于 topics / 仓库名 / 语言），任意仓库可手动改类或恢复自动。
-- **基线可改**：基线与最新 Release 做版本比较，展示「已是最新 / 有新版本 / 高于最新 / 无法比较 / 未设基线」。
+- **基线可改（检索选择）**：打开基线编辑弹层会分页读取该仓库已发布的所有版本（排除草稿），可按版本号/标题/日期检索并点选；不支持手动输入任意版本号。基线与最新 Release 做版本比较，展示「已是最新 / 有新版本 / 高于最新 / 无法比较 / 未设基线」。
+- **更新记录悬浮提示**：最新 Release 与基线版本各自的 Release Notes（`body`）默认隐藏，悬停对应版本号显示，自适应宽高、可滚动、移开即收起。
 - **同步设置**：包含测试版、自动同步开关、7 档同步间隔、上次/下次同步时间、缓存统计、立即全量同步。
 - **离线可读**：断网或会话恢复校验失败时仍可查看上次成功同步的缓存，联网后自动复验并同步。
 - **深色 / 浅色 / 跟随系统**：默认「夜间天文台」深色主题，浅色为冷调晨光台站。
@@ -72,7 +74,7 @@ GitHub 的 Star 列表只告诉你「收藏了什么」，不告诉你「收藏�
 
 从 [GitHub Releases](https://github.com/ASlien/starCheck/releases) 下载对应平台文件（若尚无 Release，可按下方「本地开发」或「持续集成」自行生成）：
 
-- **Windows**：`starCheck-<version>-win-x64-setup.exe`（NSIS 安装包）或 `starCheck-<version>-win-portable-x64.exe`（免安装便携版，双击即运行、无需管理员权限）；均未签名，SmartScreen 提示时选择「更多信息 → 仍要运行」。v1.0.1 起仅使用 GitHub Token（授权码）登录，网络请求走 Electron `net.fetch` 以兼容系统代理与证书。
+- **Windows**：`starCheck-<version>-win-x64-setup.exe`（NSIS 安装包）或 `starCheck-<version>-win-portable-x64.exe`（免安装便携版，双击即运行、无需管理员权限）；均未签名，SmartScreen 提示时选择「更多信息 → 仍要运行」。v1.0.1 起仅使用 GitHub Token（授权码）登录，网络请求走 Electron `net.fetch` 以兼容系统代理与证书；v1.0.2 起基线改为检索选择已发布版本，并支持悬停查看更新记录。
 - **macOS**：`starCheck-<version>-mac-x64.dmg` / `starCheck-<version>-mac-arm64.dmg`（未签名、未公证；首次打开请右键 →「打开」，或 `xattr -dr com.apple.quarantine /Applications/starCheck.app`）。
 - **Android**：`starCheck-<version>-android.apk`（调试签名，仅用于安装体验；首次安装需允许「安装未知来源应用」）。
 
@@ -108,7 +110,8 @@ OAuth Device Flow **不需要 Client Secret**。你需要一个自己的 OAuth A
 | --- | --- | --- |
 | 读取当前用户 | `GET https://api.github.com/user` | 仅用于头像、显示名、登录名与身份校验 |
 | 读取已 Star 仓库 | `GET https://api.github.com/user/starred?per_page=100&page=N` | 只返回 **当前 Token 对应用户** 的 Star；分页拉全 |
-| 读取最新 Release | `GET https://api.github.com/repos/{owner}/{repo}/releases/latest` 或 `.../releases?per_page=20&page=1` | 仅对本次 `/user/starred` 返回的 `owner/repo` 发起，调用前再次校验仓库名格式 |
+| 读取最新 Release | `GET https://api.github.com/repos/{owner}/{repo}/releases/latest` 或 `.../releases?per_page=100&page=1` | 仅对本次 `/user/starred` 返回的 `owner/repo` 发起，调用前再次校验仓库名格式；保留 `body` 用于更新记录 |
+| 检索已发布版本 | `GET https://api.github.com/repos/{owner}/{repo}/releases?per_page=100&page=N` | 仅在打开某仓库的基线选择器时按需分页拉取全部已发布版本（排除 draft），缓存到本机 |
 | 设备码登录 | `POST https://github.com/login/device/code` | scope 仅 `read:user` |
 | 换取 Token / 轮询 | `POST https://github.com/login/oauth/access_token` | 仅 Device Flow；无 Client Secret |
 
@@ -140,7 +143,7 @@ OAuth Device Flow **不需要 Client Secret**。你需要一个自己的 OAuth A
 | **变更类型** | 最新 Release 为预发布 → **测试版**；正式发布 → **正式版**；无 Release 或抓取失败 → 不归入正式/测试 |
 | **Release 链接** | 桌面「下载」/ 移动「下载 Release」；点击后经系统默认浏览器**直接打开最新 Release 页面**下载，无中间详情页；无 Release 时禁用 |
 
-> 基线版本允许字母、数字与 `. _ - + /`，最长 64 字符；不合法输入会在弹层内就地报错。
+> 基线版本只能从该仓库已发布的版本列表（排除草稿）中检索点选，不再接受手动输入任意字符串；弹层内可按 tag、标题或北京时间搜索。
 
 ---
 
@@ -269,7 +272,7 @@ npm run icons                      # 修改 resources/icon.svg 后重生成全�
 
 ## 测试与质量
 
-- **单元测试**：`tests/` 下 11 个测试文件、274 个用例，覆盖 UTC+8 时间与跨日换算、版本比较、分类规则、GitHub 端点与错误映射、对账/取消/限流/401 原子性、基线生命周期、设备码状态机、存储、React 状态钩子与 Electron 自定义协议安全；全部使用假适配器，不发真实网络。
+- **单元测试**：`tests/` 下 12 个测试文件、281 个用例，覆盖 UTC+8 时间与跨日换算、版本比较、分类规则、GitHub 端点与错误映射、对账/取消/限流/401 原子性、基线生命周期、设备码状态机、存储、React 状态钩子与 Electron 自定义协议安全；全部使用假适配器，不发真实网络。
 - **端到端与视觉验收**：验收目录 `qa/` 使用真实构建产物 + 无头浏览器（把时区设为 `America/Los_Angeles`）+ 协议级 Mock GitHub，10 个场景 **221 通过 / 0 失败**，覆盖设备码与 PAT 登录、分页对账、字段与北京时间、下载外链、分类/基线编辑、取消/失败/限流/401/离线、退出与切换账号、移动卡片与 Android 返回键浮层栈；另完成 42 项静态安全断言。
 - **Electron 生产冒烟**：`npm run smoke:electron -- --disable-gpu --no-sandbox` 用真实 Electron 37 加载生产构建，确认 `app://starcheck/index.html` 渲染登录页、`console errors=[]`。
 - **Android 资源核对**：`npm run check:android-res` 校验 XML 内全部 `@color/@drawable/@mipmap/@style/@string/@xml` 引用均可解析；真实 Gradle 编译与 APK 运行留待 CI 或带 Android SDK 的机器执行。

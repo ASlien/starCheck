@@ -298,3 +298,27 @@ describe('selectors.summarizeRows', () => {
     expect(summarizeRows([])).toEqual({ total: 0, stable: 0, prerelease: 0, noRelease: 0, failed: 0, needsAttention: 0 });
   });
 });
+
+describe('selectors.buildRepoRows · 基线更新记录', () => {
+  it('从 releases.history 匹配基线版本的更新记录；缺失时用 meta.baselineNotes 兜底', () => {
+    const older = snap('v1.0.0', { releaseId: 1, body: '## v1.0.0\n首个版本' });
+    const latest = snap('v1.2.0', { releaseId: 2, body: '## v1.2.0\n新增检索' });
+    const rel = makeRel({ latest, latestStable: latest, history: [latest, older] });
+    const meta: Record<string, RepoMeta> = {
+      '1': { repoId: 1, category: 'x', categorySource: 'auto', baselineVersion: 'v1.0.0', baselineSource: 'manual', baselineInitialized: true, updatedAt: '' },
+    };
+    const [row] = buildRepoRows({ repos: [makeRepo(1)], releases: { '1': rel }, meta });
+    expect(row?.baselineRelease?.tagName).toBe('v1.0.0');
+    expect(row?.baselineNotes).toBe('## v1.0.0\n首个版本');
+    expect(row?.latestRelease?.body).toBe('## v1.2.0\n新增检索');
+
+    const fallback = buildRepoRows({
+      repos: [makeRepo(1)],
+      releases: { '1': makeRel({ latest }) },
+      meta: {
+        '1': { repoId: 1, category: 'x', categorySource: 'auto', baselineVersion: 'v1.0.0', baselineSource: 'manual', baselineInitialized: true, baselineNotes: '兜底说明', updatedAt: '' },
+      },
+    });
+    expect(fallback[0]?.baselineNotes).toBe('兜底说明');
+  });
+});

@@ -77,6 +77,12 @@ export function buildRepoRows(input: BuildRowsInput): RepoRow[] {
     const latest: ReleaseSnapshot | null = ok ? (rel.latest ?? null) : null;
     const latestTag = ok && rel.latest ? rel.latest.tagName : null;
     const baselineStatus = getBaselineStatus(baselineVersion, m?.baselineInitialized ?? false, latestTag);
+    const history = rel.history ?? [];
+    const baselineRelease: ReleaseSnapshot | null = baselineVersion
+      ? (history.find((s) => s.tagName === baselineVersion) ??
+        (latest && latest.tagName === baselineVersion ? latest : null))
+      : null;
+    const baselineNotes = baselineRelease?.body ?? m?.baselineNotes ?? null;
 
     const changeType: ChangeType = latest ? (latest.prerelease ? 'prerelease' : 'stable') : 'none';
     const updatedAtIso = latest ? latest.publishedAt : null;
@@ -108,6 +114,8 @@ export function buildRepoRows(input: BuildRowsInput): RepoRow[] {
       baselineVersion,
       baselineSource,
       baselineStatus,
+      ...(baselineRelease ? { baselineRelease } : {}),
+      ...(baselineNotes ? { baselineNotes } : {}),
 
       latestRelease: latest,
       latestStable: ok ? (rel.latestStable ?? null) : null,

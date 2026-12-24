@@ -19,7 +19,8 @@ export const GITHUB_API_VERSION = '2022-11-28';
 export const REQUEST_TIMEOUT_MS = 30000;
 export const STARRED_PER_PAGE = 100;
 export const MAX_STARRED_PAGES = 100;
-export const RELEASES_PER_PAGE = 20;
+export const RELEASES_PER_PAGE = 100;
+export const MAX_RELEASE_PAGES = 20;
 export const FULL_NAME_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 /** 设备码流程固定端点（host ∈ API_HOST_ALLOWLIST: github.com） */
@@ -295,6 +296,7 @@ function toSnapshot(raw: unknown): ReleaseSnapshot | null {
     publishedAt,
     createdAt: createdAt ?? publishedAt,
     prerelease: raw.prerelease === true,
+    ...(typeof raw.body === 'string' ? { body: raw.body } : {}),
   };
 }
 
@@ -391,6 +393,53 @@ export async function fetchLatestRelease(
       latestPrerelease,
       fetchedAt: nowIso(),
     });
+  } catch {
+    return err(appError('UNKNOWN'));
+  }
+}
+
+/**
+ * 分页抓取仓库「已经发布的所有版本」（排除 draft），按发布时间降序返回。
+ * 用于基线版本检索选择与悬浮更新记录；仅访问白名单内的 GET /repos/{o}/{r}/releases。
+ */
+export async function fetchAllReleases(
+  token: string,
+  fullName: string,
+  opts?: { signal?: AbortSignal; maxPages?: number },
+): Promise<Result<ReleaseSnapshot[]>> {
+  try {
+    if (typeof fullName !== 'string' || !FULL_NAME_RE.test(fullName)) {
+      return err(appError('VALIDATION_ERROR'));
+    }
+    const signal = opts?.signal;
+    const maxPages = Math.max(1, Math.min(MAX_RELEASE_PAGES, Math.floor(opts?.maxPages ?? MAX_RELEASE_PAGES)));
+    const accept = 'application/vnd.github+json';
+    const all: ReleaseSnapshot[] = [];
+    for (let page = 1; page <= maxPages; page += 1) {
+      if (signal?.aborted) return err(appError('CANCELLED'));
+      const url = `${GITHUB_API_BASE}/repos/${fullName}/releases?per_page=${RELEASES_PER_PAGE}&page=${page}`;
+      const res = await ghGet(token, url, accept, signal);
+      if (!res.ok) return err(res.error);
+      const r = res.data;
+      if (r.status === 404) return ok([]);
+      if (r.status !== 200) return err(mapHttpError(r));
+      const json = parseJson(r.body);
+      if (!json.parsed || !Array.isArray(json.value)) return err(appError('INVALID_RESPONSE'));
+      for (const item of json.value) {
+        if (isRecord(item) && item.draft === true) continue;
+        const snap = toSnapshot(item);
+        if (snap) all.push(snap);
+      }
+      if (json.value.length < RELEASES_PER_PAGE) break;
+    }
+    const seen = new Set<number>();
+    const unique: ReleaseSnapshot[] = [];
+    for (const snap of all) {
+      if (seen.has(snap.releaseId)) continue;
+      seen.add(snap.releaseId);
+      unique.push(snap);
+    }
+    return ok(sortSnapshots(unique));
   } catch {
     return err(appError('UNKNOWN'));
   }

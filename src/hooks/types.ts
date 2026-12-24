@@ -1,13 +1,14 @@
 /**
  * Hooks 对外控制器类型（INTERFACE §8.2，逐字实现）。
  */
-import type { AppError } from '@/lib/errors';
+import type { AppError, Result } from '@/lib/errors';
 import type { RepoSummary } from '@/lib/selectors';
 import type {
   AppSettings,
   AuthSession,
   DeviceCode,
   IsoDateTime,
+  ReleaseSnapshot,
   RepoRow,
   SyncMode,
   SyncPhase,
@@ -75,8 +76,9 @@ export interface RepoDataController {
   reload(): Promise<void>; // 重读 repos/releases/meta 并重建 rows
   setCategory(repoId: number, category: string): Promise<boolean>;
   resetCategory(repoId: number): Promise<boolean>;
-  setBaseline(repoId: number, version: string): Promise<boolean>; // 空串等价 resetBaseline
+  setBaseline(repoId: number, version: string, notes?: string | null): Promise<boolean>; // 空串等价 resetBaseline
   resetBaseline(repoId: number): Promise<boolean>;
+  loadRepoReleases(repoId: number): Promise<Result<ReleaseSnapshot[]>>; // 检索该仓库全部已发布版本（含更新记录）
   clearDataError(): void;
 }
 

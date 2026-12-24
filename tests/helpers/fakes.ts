@@ -262,6 +262,7 @@ export interface FakeReleaseInput {
   created_at?: string;
   prerelease?: boolean;
   draft?: boolean;
+  body?: string | null;
 }
 
 export function releaseJson(tagOrInput: string | FakeReleaseInput, id = 1): Record<string, unknown> {
@@ -287,5 +288,6 @@ export function releaseJson(tagOrInput: string | FakeReleaseInput, id = 1): Reco
     created_at: r.created_at ?? '2026-12-24T00:00:00Z',
     prerelease: r.prerelease ?? false,
     draft: r.draft ?? false,
+    ...(r.body !== undefined ? { body: r.body } : {}),
   };
 }
