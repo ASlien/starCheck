@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { filterReleaseOptions } from '@/features/console/BaselineEditor';
-import { ReleaseNotesHover } from '@/features/console/ReleaseNotesHover';
+import { ReleaseNotesHover, setReleaseNotesSuppressed } from '@/features/console/ReleaseNotesHover';
 import type { ReleaseSnapshot } from '@/lib/types';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -17,9 +17,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  act(() => setReleaseNotesSuppressed(false));
   act(() => root.unmount());
   container.remove();
   document.querySelectorAll('[data-testid="release-notes-popover"]').forEach((el) => el.remove());
+  vi.useRealTimers();
 });
 
 const SNAP: ReleaseSnapshot = {
@@ -83,6 +85,37 @@ describe('console.releaseNotesHover', () => {
       trigger.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
       popover.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
       vi.advanceTimersByTime(300);
+    });
+    expect(document.querySelector('[data-testid="release-notes-popover"]')).not.toBeNull();
+  });
+
+  it('进入基线编辑时立即关闭更新记录，抑制期间不再弹出，关闭编辑后恢复', async () => {
+    vi.useFakeTimers();
+    await act(async () => {
+      root.render(
+        <ReleaseNotesHover version={SNAP.tagName} snapshot={SNAP}>
+          <span className="baseline-value">{SNAP.tagName}</span>
+        </ReleaseNotesHover>,
+      );
+    });
+    const trigger = container.querySelector('.notes-hover-trigger') as HTMLElement;
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(document.querySelector('[data-testid="release-notes-popover"]')).not.toBeNull();
+
+    await act(async () => setReleaseNotesSuppressed(true));
+    expect(document.querySelector('[data-testid="release-notes-popover"]')).toBeNull();
+
+    await act(async () => {
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      vi.advanceTimersByTime(300);
+    });
+    expect(document.querySelector('[data-testid="release-notes-popover"]')).toBeNull();
+
+    await act(async () => {
+      setReleaseNotesSuppressed(false);
+      trigger.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     });
     expect(document.querySelector('[data-testid="release-notes-popover"]')).not.toBeNull();
   });

@@ -18,6 +18,7 @@ import { RepoTable } from './RepoTable';
 import { RepoCards } from './RepoCards';
 import { CategoryEditor } from './CategoryEditor';
 import { BaselineEditor } from './BaselineEditor';
+import { setReleaseNotesSuppressed } from './ReleaseNotesHover';
 import { EmptyFilterState, EmptyStarState, FirstSyncError, NotSyncedState, WaitingFirstSync } from './EmptyStates';
 import { CardsSkeleton, TableSkeleton } from './ListSkeleton';
 import { isFutureIso, isRateLimitCode, rateLimitMessage } from './syncText';
@@ -104,6 +105,12 @@ export function ConsoleScreen() {
   }, [isDesktop]);
 
   const handleCloseEditor = useCallback(() => setEditor(null), []);
+
+  // 打开基线编辑弹层时立即关闭所有版本号悬停更新记录，并在弹层关闭前不再弹出
+  useEffect(() => {
+    setReleaseNotesSuppressed(editor?.kind === 'baseline');
+    return () => setReleaseNotesSuppressed(false);
+  }, [editor?.kind]);
 
   const handleEditCategory = useCallback((repoId: number, anchor: HTMLElement) => {
     setEditor((prev) =>

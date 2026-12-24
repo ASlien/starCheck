@@ -641,12 +641,23 @@
   width: 128px;
 }
 
+/* 基线版本与最新 Release：列宽按百分比随窗口动态缩放；内容容器另设最大宽度，过长横向滚动 */
 .repo-table .col-baseline {
-  width: 132px;
+  width: 12%;
 }
 
 .repo-table .col-release {
-  width: 190px;
+  width: 18%;
+}
+
+.repo-table td.col-baseline .cell-btn,
+.repo-table td.col-baseline .notes-hover-trigger {
+  max-width: min(240px, 100%);
+}
+
+.repo-table td.col-release .release-cell,
+.repo-table td.col-release .notes-hover-trigger {
+  max-width: min(340px, 100%);
 }
 
 .repo-table .col-updated {
@@ -684,11 +695,11 @@
   }
 
   .repo-table .col-baseline {
-    width: 120px;
+    width: 13%;
   }
 
   .repo-table .col-release {
-    width: 140px;
+    width: 16%;
   }
 
   .repo-table .col-updated {
@@ -867,16 +878,45 @@
   opacity: 1;
 }
 
+.baseline-value,
+.release-tag {
+  /* 宽度受列限制，超长时横向滚动显示完整版本名，而非省略号截断 */
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.baseline-value::-webkit-scrollbar,
+.release-tag::-webkit-scrollbar {
+  height: 4px;
+}
+
+.baseline-value::-webkit-scrollbar-track,
+.release-tag::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.baseline-value::-webkit-scrollbar-thumb,
+.release-tag::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-pill);
+}
+
 .baseline-value {
+  flex: 0 1 auto;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-sm);
   line-height: 20px;
   font-weight: 500;
   color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .baseline-value.is-empty {
@@ -898,10 +938,6 @@
   line-height: 20px;
   font-weight: 500;
   color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
 }
 
 .release-tag--pre {

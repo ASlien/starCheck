@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { formatBeijingTime, NO_VALUE } from '@/lib/format';
@@ -18,6 +18,17 @@ export interface ReleaseNotesHoverProps {
 const CLOSE_DELAY_MS = 120;
 const GAP = 8;
 const VIEWPORT_MARGIN = 12;
+
+/** 编辑浮层（如基线版本选择器）打开期间抑制所有更新记录弹层，避免两个窗口重叠。 */
+let notesSuppressed = false;
+const suppressCloseListeners = new Set<() => void>();
+
+export function setReleaseNotesSuppressed(suppressed: boolean): void {
+  notesSuppressed = suppressed;
+  if (suppressed) {
+    for (const close of suppressCloseListeners) close();
+  }
+}
 
 interface PopoverStyle {
   top?: number;
@@ -52,6 +63,19 @@ export function ReleaseNotesHover({ version, snapshot, fallbackNotes, children }
       setStyle(null);
     }, CLOSE_DELAY_MS);
   };
+
+  const forceClose = useCallback(() => {
+    cancelClose();
+    setOpen(false);
+    setStyle(null);
+  }, []);
+
+  useEffect(() => {
+    suppressCloseListeners.add(forceClose);
+    return () => {
+      suppressCloseListeners.delete(forceClose);
+    };
+  }, [forceClose]);
 
   useEffect(() => cancelClose, []);
 
@@ -100,11 +124,13 @@ export function ReleaseNotesHover({ version, snapshot, fallbackNotes, children }
         ref={triggerRef}
         className="notes-hover-trigger"
         onMouseEnter={() => {
+          if (notesSuppressed) return;
           cancelClose();
           setOpen(true);
         }}
         onMouseLeave={scheduleClose}
         onFocus={() => {
+          if (notesSuppressed) return;
           cancelClose();
           setOpen(true);
         }}
