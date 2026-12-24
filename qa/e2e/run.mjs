@@ -242,11 +242,11 @@ async function scenarioLoginDesktop(browser) {
   await goLogin(env);
 
   pass('A01', '登录页渲染（data-testid=login-page）', true);
-  pass('A02', '页面标题为 starCheck', (await page.title()) === 'starCheck', await page.title());
+  pass('A02', '页面标题为 starCheck · 观星台', (await page.title()) === 'starCheck · 观星台', await page.title());
   pass('A03', 'html lang=zh-CN', (await page.getAttribute('html', 'lang')) === 'zh-CN');
   pass('A04', '默认深色主题 html[data-theme=dark]', (await page.getAttribute('html', 'data-theme')) === 'dark');
   pass('A05', '品牌字标 starCheck 与副标可见', (await page.locator('.login-brand-title').innerText()) === 'starCheck' &&
-    (await page.locator('.login-brand-sub').innerText()).includes('星标发布观测台'));
+    (await page.locator('.login-brand-sub').innerText()).includes('观星台'));
   pass('A06', '无 Client ID 时主按钮为「使用 GitHub 授权登录」', (await page.locator('[data-testid="login-oauth-button"]').innerText()).includes('使用 GitHub 授权登录'));
   pass('A07', '数据最小化声明可见（卡片底注）', (await page.locator('.login-note').innerText()).includes('已 Star 的仓库及其 Releases'));
   let ov = await noHorizontalOverflow(page);

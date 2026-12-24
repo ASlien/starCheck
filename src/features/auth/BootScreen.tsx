@@ -10,6 +10,7 @@ export function BootScreen() {
       </div>
       <div className="boot-wordmark" aria-hidden="true">
         starCheck
+        <span className="boot-cn-name">观星台</span>
       </div>
       <div className="boot-status" role="status" aria-live="polite">
         <Spinner size={12} />

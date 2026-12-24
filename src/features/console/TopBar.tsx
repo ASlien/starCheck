@@ -11,7 +11,7 @@ type PillTone = 'muted' | 'ok' | 'accent' | 'warn' | 'danger' | 'info';
 
 /**
  * 粘性顶栏（PRD §9.5）：
- * 左：轨道星徽 + starCheck 字标 + 副标（<1280 隐藏）
+ * 左：轨道星徽 + starCheck 字标 + 中文名「观星台」副标（<1280 隐藏）
  * 右（桌面）：同步状态胶囊（仅展示）+ 主按钮「刷新同步」（同步中显示 n/N + 取消）+ 设置 + 分隔线 + 用户区
  * 右（移动 <640）：刷新图标按钮 + 设置图标按钮 + 头像按钮（44px 触控）
  */
@@ -66,7 +66,7 @@ export function TopBar() {
         <div className="topbar-brand">
           <OrbitMark size={20} className="topbar-brand-mark" />
           <span className="topbar-wordmark">starCheck</span>
-          <span className="topbar-sub">星标发布观测台</span>
+          <span className="topbar-sub">观星台</span>
         </div>
 
         <div className="topbar-actions">

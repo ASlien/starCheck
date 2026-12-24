@@ -1,8 +1,8 @@
 {
   "name": "starcheck",
   "productName": "starCheck",
-  "version": "1.0.2",
-  "description": "starCheck — 星标发布观测台：只扫描当前账号已 Star 的仓库，对账最新 Release、北京时间与版本基线。",
+  "version": "1.0.3",
+  "description": "starCheck（观星台）：只扫描当前账号已 Star 的仓库，对账最新 Release、北京时间与版本基线。",
   "author": {
     "name": "ASlien"
   },

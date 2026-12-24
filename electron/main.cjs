@@ -62,7 +62,7 @@ const WINDOW = {
   minWidth: 960,
   minHeight: 640,
   backgroundColor: '#070B14',
-  title: 'starCheck',
+  title: 'starCheck · 观星台',
 };
 
 const SECURE_KEY_PREFIX = 'sc.v1.';

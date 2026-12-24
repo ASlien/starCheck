@@ -112,6 +112,17 @@
   color: var(--text-primary);
 }
 
+.boot-cn-name {
+  display: block;
+  margin-top: 4px;
+  font-family: inherit;
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
 .boot-status {
   display: inline-flex;
   align-items: center;

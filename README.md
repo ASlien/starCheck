@@ -2,9 +2,9 @@
 
 # starCheck 观星台
 
-**星标发布检测平台 · 只盯着你 Star 过的仓库**
+**英文名 starCheck · 中文名 观星台 · 只盯着你 Star 过的仓库**
 
-把「我 Star 过的仓库哪些发了新版本」变成一张清晰、安静的发布观测台。  
+把「我 Star 过的仓库哪些发了新版本」变成一张清晰、安静的观星台。  
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-5AD8E8.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Android-070B14?logo=github)](https://github.com/ASlien/starCheck)

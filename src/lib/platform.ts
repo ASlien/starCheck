@@ -39,7 +39,14 @@ export interface PlatformAdapter {
   onBackButton(cb: () => void): () => void; // 仅 Android 硬件/手势返回；其余平台 no-op
 }
 
+/** 应用英文名（产品名 / 窗口与包名标识）。 */
 export const APP_NAME = 'starCheck';
+
+/** 应用中文名。 */
+export const APP_NAME_CN = '观星台';
+
+/** 中英文并列展示名。 */
+export const APP_DISPLAY_NAME = `${APP_NAME} · ${APP_NAME_CN}`;
 
 /** 构建期注入的 package.json version（vite define: `__APP_VERSION__`）。 */
 export const APP_VERSION: string = (() => {

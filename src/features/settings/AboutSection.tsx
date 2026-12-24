@@ -20,7 +20,7 @@ export function AboutSection() {
           <OrbitMark size={34} />
         </span>
         <div className="about-brand-text">
-          <div className="about-name">starCheck</div>
+          <div className="about-name">starCheck · 观星台</div>
           <div className="about-version mono" data-testid="app-version">
             v{APP_VERSION}
           </div>
@@ -28,7 +28,7 @@ export function AboutSection() {
       </div>
 
       <p className="about-desc">
-        星标发布观测台：查看你已 Star 的仓库发布了哪些新版本，区分正式版与测试版，并与你的基线版本对账。
+        观星台：查看你已 Star 的仓库发布了哪些新版本，区分正式版与测试版，并与你的基线版本对账。
       </p>
 
       <dl className="about-list">

@@ -122,7 +122,7 @@ export function LoginScreen() {
             <OrbitMark size={38} />
           </div>
           <h1 className="login-brand-title">starCheck</h1>
-          <p className="login-brand-sub">星标发布观测台 · GitHub Star 仓库发布追踪</p>
+          <p className="login-brand-sub">观星台 · GitHub Star 仓库发布追踪</p>
         </header>
 
         {auth.expiredNotice ? (
