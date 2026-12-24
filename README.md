@@ -72,7 +72,7 @@ GitHub 的 Star 列表只告诉你「收藏了什么」，不告诉你「收藏�
 
 从 [GitHub Releases](https://github.com/ASlien/starCheck/releases) 下载对应平台文件（若尚无 Release，可按下方「本地开发」或「持续集成」自行生成）：
 
-- **Windows**：`starCheck-<version>-win-x64-setup.exe`（未签名；SmartScreen 提示时选择「更多信息 → 仍要运行」）。
+- **Windows**：`starCheck-<version>-win-x64-setup.exe`（NSIS 安装包）或 `starCheck-<version>-win-portable-x64.exe`（免安装便携版，双击即运行、无需管理员权限）；均未签名，SmartScreen 提示时选择「更多信息 → 仍要运行」。
 - **macOS**：`starCheck-<version>-mac-x64.dmg` / `starCheck-<version>-mac-arm64.dmg`（未签名、未公证；首次打开请右键 →「打开」，或 `xattr -dr com.apple.quarantine /Applications/starCheck.app`）。
 - **Android**：`starCheck-<version>-android.apk`（调试签名，仅用于安装体验；首次安装需允许「安装未知来源应用」）。
 
@@ -217,6 +217,7 @@ npm run icons                      # 修改 resources/icon.svg 后重生成全�
 | `test` | 全部 Vitest 单元测试 |
 | `dev:electron` / `electron:dev` | 启动 Vite + Electron 开发窗口 |
 | `electron:build` / `electron:pack` | 生成当前系统安装包 / 未打包目录 |
+| `build:win:portable` | 构建 Windows 免安装便携版单文件 EXE（`release/starCheck-<version>-win-portable-x64.exe`） |
 | `android:sync` / `android:build:debug` | 同步 Capacitor 工程 / Gradle 构建 Debug APK |
 | `check:electron` | 校验主进程、安全辅助模块与 preload 语法 |
 | `check:android-res` | 静态核对 Android XML 资源引用，提前发现缺失的 color/drawable/style 等 |
@@ -243,9 +244,9 @@ npm run icons                      # 修改 resources/icon.svg 后重生成全�
 
 | Job | Runner | 产出 |
 | --- | --- | --- |
-| `windows` | `windows-latest` | NSIS x64 安装包 `starCheck-<version>-win-x64-setup.exe` |
+| `windows` | `windows-latest` | NSIS x64 安装包 `starCheck-<version>-win-x64-setup.exe` + 便携版 `starCheck-<version>-win-portable-x64.exe` |
 | `macos` | `macos-latest` | x64 / arm64 的 `.dmg` 与 `.zip`（未签名） |
-| `android` | `ubuntu-latest`（Temurin JDK 21 + Android SDK） | `starCheck-<version>-android.apk` |
+| `android` | `ubuntu-latest`（Temurin JDK 21，使用 Runner 预装 Android SDK） | `starCheck-<version>-android.apk` |
 
 推送 `v*` 标签时，三端 job 全部成功后会创建 GitHub Release 并附加下载文件；任一平台失败都会使工作流失败，不使用 `continue-on-error` 掩盖问题。
 
