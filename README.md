@@ -5,7 +5,6 @@
 **星标发布观测台 · 只盯着你 Star 过的仓库**
 
 把「我 Star 过的仓库哪些发了新版本」变成一张清晰、安静的发布观测台。  
-一套 React + TypeScript 界面，同时交付 **Windows、macOS、Android** 三端。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-5AD8E8.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Android-070B14?logo=github)](https://github.com/ASlien/starCheck)
@@ -64,17 +63,6 @@ GitHub 的 Star 列表只告诉你「收藏了什么」，不告诉你「收藏�
 - **键盘与无障碍**：浮层焦点陷阱与还原、Esc/Android 返回键逐层关闭、触控目标 ≥44px、`prefers-reduced-motion` 适配。
 
 ---
-
-## 三端形态
-
-| 平台 | 外壳 | 网络 | 凭证存储 | 产物 |
-| --- | --- | --- | --- | --- |
-| **Windows 10/11 x64** | Electron 37 | 主进程 IPC 代理（仅白名单 HTTPS 主机） | Electron `safeStorage`（系统 DPAPI） | NSIS 安装包 `.exe` |
-| **macOS x64 / arm64** | Electron 37 | 同上 | Electron `safeStorage`（Keychain） | `.dmg` + `.zip`（未签名） |
-| **Android 8.0+（API 26+）** | Capacitor 7 | 原生 `CapacitorHttp` | 应用私有 `Preferences`（见下方安全说明） | Debug 签名 `.apk` |
-| Web（开发预览） | 浏览器 | `fetch` | `localStorage`（**仅开发用途，不加密**） | 静态 `dist/` |
-
-> 三端共用 `src/` 下的同一套界面与业务逻辑；`electron/` 与 `android/` 仅负责窗口、系统浏览器、安全存储、返回键等原生能力适配。
 
 ---
 
