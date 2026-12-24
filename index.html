@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="starCheck — 星标发布观测台：查看你已 Star 的仓库最新 Release、发布时间（北京时间）与版本基线。" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://avatars.githubusercontent.com; font-src 'self' data:; connect-src 'self' https://api.github.com https://github.com; object-src 'none'; base-uri 'none'; frame-src 'none'" />
+    <title>starCheck</title>
+    <!-- 首帧防白闪：默认深空底 + 深色 color-scheme；真实主题由 public/theme-init.js 与 AppStateProvider 接管 -->
+    <style>
+      html {
+        color-scheme: dark;
+        background-color: #070b14;
+      }
+      html[data-theme='light'] {
+        color-scheme: light;
+        background-color: #f3f5f9;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+    </style>
+    <!-- 同步外链脚本（CSP script-src 'self' 允许）；不可用时保持 data-theme="dark" -->
+    <script src="./theme-init.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>starCheck 需要启用 JavaScript 才能运行。</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

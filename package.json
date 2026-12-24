@@ -1,0 +1,139 @@
+{
+  "name": "starcheck",
+  "productName": "starCheck",
+  "version": "1.0.0",
+  "description": "starCheck — 星标发布观测台：只扫描当前账号已 Star 的仓库，对账最新 Release、北京时间与版本基线。",
+  "author": {
+    "name": "ASlien"
+  },
+  "license": "MIT",
+  "private": true,
+  "homepage": "https://github.com/ASlien/starCheck",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ASlien/starCheck.git"
+  },
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "dev:electron": "node scripts/dev-electron.mjs",
+    "electron:dev": "node scripts/dev-electron.mjs",
+    "build:electron": "npm run build && electron-builder --publish never",
+    "electron:build": "npm run build:electron",
+    "electron:pack": "npm run build && electron-builder --dir --publish never",
+    "cap:add:android": "cap add android",
+    "android:sync": "npm run build && cap sync android",
+    "android:build:debug": "npm run android:sync && node scripts/android-build.mjs",
+    "build:android": "npm run android:build:debug",
+    "icons": "node scripts/generate-icons.mjs",
+    "check:electron": "node --check electron/main.cjs && node --check electron/preload.cjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/browser": "^7.0.5",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/preferences": "^7.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "^37.10.3",
+    "electron-builder": "^26.18.0",
+    "jsdom": "^26.1.0",
+    "sharp": "^0.34.5",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  },
+  "build": {
+    "appId": "io.github.aslien.starcheck",
+    "productName": "starCheck",
+    "artifactName": "starCheck-${version}-${os}-${arch}.${ext}",
+    "copyright": "Copyright © 2026 ASlien",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json",
+      "!**/*.map",
+      "!node_modules/**/*"
+    ],
+    "extraMetadata": {
+      "main": "electron/main.cjs"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "starCheck",
+      "artifactName": "starCheck-${version}-win-${arch}-setup.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.icns",
+      "category": "public.app-category.developer-tools",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "artifactName": "starCheck-${version}-mac-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "Development"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ASlien",
+        "repo": "starCheck"
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+/* starCheck 样式入口（src/main.tsx 仅 import '@/styles/index.css'） */
+@import './tokens.css';
+@import './base.css';
+@import './layout.css';
+@import './components.css';
+@import './login.css';
+@import './console.css';
+@import './settings.css';

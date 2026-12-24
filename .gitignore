@@ -1,0 +1,48 @@
+# 依赖与构建产物
+node_modules/
+dist/
+dist-ssr/
+release/
+out/
+coverage/
+*.tsbuildinfo
+.vite/
+.cache/
+
+# 日志
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# 环境变量（只提交 .env.example）
+.env
+.env.*
+!.env.example
+
+# 编辑器 / 系统
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Android（Capacitor 生成物中的本机/构建文件；android/ 工程本体入库）
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/.idea/
+android/captures/
+android/app/release/
+android/app/debug/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Electron 打包输出
+release/

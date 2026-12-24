@@ -1,0 +1,129 @@
+/* ==========================================================================
+   starCheck — 全局布局 / 容器 / 启动页
+   ========================================================================== */
+
+.app-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+/* 内容宽度：桌面 1400 / 平板 760 居中 / 手机 16 边距（PRD §9.4） */
+.shell-container {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-left: 32px;
+  padding-right: 32px;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .shell-container {
+    max-width: 808px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (max-width: 639px) {
+  .shell-container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* 主控制台：粘性顶栏 + 主区域 */
+.console-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg-base);
+}
+
+.console-main {
+  flex: 1 1 auto;
+  padding-top: 20px;
+  padding-bottom: calc(56px + var(--safe-bottom));
+}
+
+@media (max-width: 639px) {
+  .console-main {
+    padding-top: 14px;
+    padding-bottom: calc(40px + var(--safe-bottom));
+  }
+}
+
+/* ------------------------------- 启动页（bootstrapping） ------------------------------- */
+.boot-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px 16px calc(32px + var(--safe-bottom));
+  padding-top: calc(32px + var(--safe-top));
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+.boot-orbit {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+
+.boot-orbit::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--orbit-line);
+}
+
+.boot-orbit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  border-top-color: var(--accent);
+  opacity: 0.7;
+  animation: sc-spin 1500ms linear infinite;
+}
+
+.boot-mark {
+  position: relative;
+  z-index: 1;
+}
+
+.boot-wordmark {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.boot-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  color: var(--text-muted);
+}
+
+.boot-status .spinner {
+  width: 12px;
+  height: 12px;
+  border-width: 1.5px;
+  color: var(--text-muted);
+}

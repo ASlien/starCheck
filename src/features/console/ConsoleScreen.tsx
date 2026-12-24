@@ -1,0 +1,379 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useAuth, useAutoSync, useRepoData, useSync } from '@/hooks';
+import type { SyncResult } from '@/lib/types';
+import { filterRows, sortRows } from '@/lib/selectors';
+import type { RepoFilter, RepoSort } from '@/lib/selectors';
+import { formatBeijingTime } from '@/lib/format';
+import { Banner } from '@/components/Banner';
+import type { BannerTone } from '@/components/Banner';
+import { Spinner } from '@/components/Spinner';
+import { useUi } from '@/components/UiContext';
+import { useMediaQuery } from '@/components/useMediaQuery';
+import { TopBar } from './TopBar';
+import { MetricsBar } from './MetricsBar';
+import { FilterBar } from './FilterBar';
+import type { ChangeTypeFilter, SortKey } from './FilterBar';
+import { RepoTable } from './RepoTable';
+import { RepoCards } from './RepoCards';
+import { CategoryEditor } from './CategoryEditor';
+import { BaselineEditor } from './BaselineEditor';
+import { EmptyFilterState, EmptyStarState, FirstSyncError, NotSyncedState, WaitingFirstSync } from './EmptyStates';
+import { CardsSkeleton, TableSkeleton } from './ListSkeleton';
+import { isFutureIso, isRateLimitCode, rateLimitMessage } from './syncText';
+
+interface EditorState {
+  kind: 'category' | 'baseline';
+  repoId: number;
+  anchor: HTMLElement;
+}
+
+interface BannerModel {
+  key: string;
+  tone: BannerTone;
+  message: string;
+  actions?: { label: string; onClick: () => void }[];
+  onDismiss?: () => void;
+  dismissLabel?: string;
+  role?: 'alert' | 'status';
+  testId?: string;
+}
+
+const SORT_MAP: Record<SortKey, RepoSort> = {
+  updatedAt: { key: 'updatedAt', dir: 'desc' },
+  starredAt: { key: 'starredAt', dir: 'desc' },
+  name: { key: 'name', dir: 'asc' },
+  stars: { key: 'stars', dir: 'desc' },
+};
+
+/**
+ * 主控制台（signed_in / offline_signed_in）：
+ * 顶栏 → 横幅 → 概览指标条 → 同步进度 → 筛选工具条 → 仓库列表（≥1024 表格 / <1024 卡片）→ 编辑浮层。
+ * useAutoSync() 在本分支顶层组件调用一次（INTERFACE §8.4 / §8.5）。
+ */
+export function ConsoleScreen() {
+  useAutoSync();
+  const auth = useAuth();
+  const sync = useSync();
+  const repoData = useRepoData();
+  const ui = useUi();
+  const { showToast } = ui;
+
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const isSheetEditor = useMediaQuery('(max-width: 639px)');
+
+  /* ---------------- 筛选 / 排序（会话内状态） ---------------- */
+  const [queryInput, setQueryInput] = useState('');
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<string>('all');
+  const [changeType, setChangeType] = useState<ChangeTypeFilter>('all');
+  const [sortKey, setSortKey] = useState<SortKey>('updatedAt');
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(queryInput), 150);
+    return () => window.clearTimeout(timer);
+  }, [queryInput]);
+
+  const handleClearFilters = useCallback(() => {
+    setQueryInput('');
+    setQuery('');
+    setCategory('all');
+    setChangeType('all');
+  }, []);
+
+  const filteredRows = useMemo(() => {
+    const filter: RepoFilter = {
+      query,
+      category,
+      changeType: changeType === 'all' ? 'all' : changeType,
+    };
+    return sortRows(filterRows(repoData.rows, filter), SORT_MAP[sortKey]);
+  }, [repoData.rows, query, category, changeType, sortKey]);
+
+  /* ---------------- 编辑浮层（分类 / 基线） ---------------- */
+  const [editor, setEditor] = useState<EditorState | null>(null);
+  const editingRow = editor ? (repoData.rows.find((row) => row.repoId === editor.repoId) ?? null) : null;
+
+  useEffect(() => {
+    if (editor && !editingRow) setEditor(null);
+  }, [editor, editingRow]);
+
+  useEffect(() => {
+    // 桌面 ↔ 移动切换时布局重排，关闭已锚定的浮层
+    setEditor(null);
+  }, [isDesktop]);
+
+  const handleCloseEditor = useCallback(() => setEditor(null), []);
+
+  const handleEditCategory = useCallback((repoId: number, anchor: HTMLElement) => {
+    setEditor((prev) =>
+      prev && prev.kind === 'category' && prev.repoId === repoId
+        ? null
+        : { kind: 'category', repoId, anchor },
+    );
+  }, []);
+
+  const handleEditBaseline = useCallback((repoId: number, anchor: HTMLElement) => {
+    setEditor((prev) =>
+      prev && prev.kind === 'baseline' && prev.repoId === repoId
+        ? null
+        : { kind: 'baseline', repoId, anchor },
+    );
+  }, []);
+
+  /* ---------------- 同步动作 ---------------- */
+  const handleRefresh = useCallback(() => {
+    void sync.syncNow('full');
+  }, [sync]);
+
+  /* ---------------- 同步结果 Toast（新结果对象触发一次） ---------------- */
+  const lastToastResultRef = useRef<SyncResult | null | undefined>(undefined);
+  useEffect(() => {
+    const result = sync.state.result;
+    if (lastToastResultRef.current === undefined) {
+      lastToastResultRef.current = result;
+      return;
+    }
+    if (!result || result === lastToastResultRef.current) return;
+    lastToastResultRef.current = result;
+
+    if (result.phase === 'success') {
+      showToast(
+        `同步完成：共 ${result.totalStarred} 个仓库，新增 ${result.added}、移除 ${result.removed}、更新 ${result.succeeded}`,
+        'success',
+      );
+    } else if (result.phase === 'partial') {
+      if (result.failed > 0) {
+        showToast(`部分仓库同步失败（${result.failed} 个），成功的数据已保存`, 'info');
+      } else {
+        showToast('同步因 GitHub API 限流提前结束，已保存已同步的数据', 'error');
+      }
+    } else if (result.phase === 'cancelled') {
+      showToast('已取消同步，本次改动未保存', 'info');
+    } else if (result.phase === 'error') {
+      const code = result.error?.code ?? null;
+      if (code !== 'UNAUTHORIZED' && code !== 'CANCELLED') {
+        showToast(result.error?.message ?? '同步失败，请稍后重试', 'error');
+      }
+    }
+  }, [sync.state.result, showToast]);
+
+  /* ---------------- 派生状态 ---------------- */
+  const offline = auth.status === 'offline_signed_in';
+  const syncing = sync.state.phase === 'syncing';
+  const rateLimited = isFutureIso(sync.state.rateLimitedUntil);
+  const lastSuccessAt = sync.state.lastSuccessAt;
+  const hasSyncedOnce =
+    lastSuccessAt !== null || sync.state.phase === 'success' || sync.state.phase === 'partial';
+  const rows = repoData.rows;
+
+  const total = sync.state.total;
+  const completed = sync.state.completed;
+  const progressPct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : null;
+
+  /* ---------------- 横幅 ---------------- */
+  const banners: BannerModel[] = [];
+  if (offline) {
+    const lastText = lastSuccessAt
+      ? `（最后成功：北京时间 ${formatBeijingTime(lastSuccessAt)}）`
+      : '';
+    banners.push({
+      key: 'offline',
+      tone: 'info',
+      role: 'status',
+      testId: 'banner-offline',
+      message: `当前处于离线状态，显示的是上次同步的数据${lastText}`,
+    });
+  }
+
+  if (!offline && !syncing) {
+    const err = sync.state.error ?? sync.state.result?.error ?? null;
+    const errCode = err?.code ?? null;
+    const partial = sync.state.phase === 'partial';
+    const failedCount = sync.state.result?.failed ?? sync.state.failed;
+
+    if (errCode && errCode !== 'CANCELLED' && errCode !== 'UNAUTHORIZED') {
+      if (isRateLimitCode(errCode)) {
+        banners.push({
+          key: 'rate-limit',
+          tone: 'warn',
+          testId: 'banner-rate-limit',
+          message: rateLimitMessage(errCode, err?.retryAfterAt ?? sync.state.rateLimitedUntil, partial),
+          actions: [{ label: '重试', onClick: handleRefresh }],
+        });
+      } else if (partial) {
+        banners.push({
+          key: 'partial',
+          tone: 'warn',
+          testId: 'banner-partial',
+          message: `部分仓库同步失败（${failedCount} 个），成功的数据已保存`,
+          actions: [{ label: '重试', onClick: handleRefresh }],
+        });
+      } else {
+        banners.push({
+          key: 'sync-error',
+          tone: 'danger',
+          testId: 'banner-sync-error',
+          message: err?.message ?? '同步失败，请稍后重试',
+          actions: [{ label: '重试', onClick: handleRefresh }],
+        });
+      }
+    } else if (partial) {
+      banners.push({
+        key: 'partial',
+        tone: 'warn',
+        testId: 'banner-partial',
+        message: `部分仓库同步失败（${failedCount} 个），成功的数据已保存`,
+        actions: [{ label: '重试', onClick: handleRefresh }],
+      });
+    } else if (rateLimited && sync.state.rateLimitedUntil) {
+      banners.push({
+        key: 'rate-limit',
+        tone: 'warn',
+        testId: 'banner-rate-limit',
+        message: rateLimitMessage('RATE_LIMITED', sync.state.rateLimitedUntil, false),
+        actions: [{ label: '重试', onClick: handleRefresh }],
+      });
+    }
+  }
+
+  if (repoData.dataError) {
+    banners.push({
+      key: 'data-error',
+      tone: 'danger',
+      testId: 'banner-data-error',
+      message: `本地保存失败：${repoData.dataError.message}`,
+      onDismiss: repoData.clearDataError,
+      dismissLabel: '关闭本地保存失败提示',
+    });
+  }
+
+  /* ---------------- 列表区（骨架 / 空态 / 筛选无结果 / 表格 / 卡片） ---------------- */
+  let listContent: ReactNode;
+  if (!repoData.ready) {
+    listContent = isDesktop ? <TableSkeleton /> : <CardsSkeleton />;
+  } else if (rows.length === 0) {
+    if (hasSyncedOnce) {
+      listContent = <EmptyStarState onSync={handleRefresh} busy={syncing} />;
+    } else if (sync.state.phase === 'error') {
+      const message =
+        sync.state.error?.message ?? sync.state.result?.error?.message ?? '首次同步没有成功，请稍后重试。';
+      listContent = <FirstSyncError message={message} onSync={handleRefresh} busy={syncing} />;
+    } else if (sync.state.phase === 'cancelled') {
+      listContent = <NotSyncedState onSync={handleRefresh} busy={syncing} />;
+    } else if (sync.state.phase === 'syncing' || sync.state.phase === 'idle') {
+      listContent = <WaitingFirstSync />;
+    } else {
+      listContent = <NotSyncedState onSync={handleRefresh} busy={syncing} />;
+    }
+  } else if (filteredRows.length === 0) {
+    listContent = <EmptyFilterState onClear={handleClearFilters} />;
+  } else if (isDesktop) {
+    listContent = (
+      <RepoTable
+        rows={filteredRows}
+        updatingIds={repoData.metaUpdatingRepoIds}
+        onEditCategory={handleEditCategory}
+        onEditBaseline={handleEditBaseline}
+      />
+    );
+  } else {
+    listContent = (
+      <RepoCards
+        rows={filteredRows}
+        updatingIds={repoData.metaUpdatingRepoIds}
+        onEditCategory={handleEditCategory}
+        onEditBaseline={handleEditBaseline}
+      />
+    );
+  }
+
+  return (
+    <div className="console-screen" data-testid="console-page">
+      <TopBar />
+
+      <main className="console-main">
+        <div className="shell-container">
+          {syncing ? (
+            <div className="mobile-sync-row" role="status" aria-live="polite">
+              <Spinner size={12} />
+              <span className="mobile-sync-text">
+                同步中 {completed}/{total}
+                {sync.state.currentRepo ? ` · ${sync.state.currentRepo}` : ''}
+              </span>
+              <button type="button" className="btn-banner" onClick={sync.cancelSync}>
+                取消同步
+              </button>
+            </div>
+          ) : null}
+
+          {banners.length > 0 ? (
+            <div className="banner-stack" data-testid="banner-stack">
+              {banners.map((banner) => (
+                <Banner
+                  key={banner.key}
+                  tone={banner.tone}
+                  message={banner.message}
+                  actions={banner.actions}
+                  onDismiss={banner.onDismiss}
+                  dismissLabel={banner.dismissLabel}
+                  role={banner.role}
+                  testId={banner.testId}
+                />
+              ))}
+            </div>
+          ) : null}
+
+          <MetricsBar />
+
+          {syncing ? (
+            <div
+              className="sync-progress"
+              role="progressbar"
+              aria-label="同步进度"
+              aria-valuemin={0}
+              aria-valuemax={total > 0 ? total : undefined}
+              aria-valuenow={total > 0 ? completed : undefined}
+              aria-valuetext={total > 0 ? `已处理 ${completed} / ${total}` : '正在准备同步'}
+            >
+              <div
+                className={`sync-progress-bar${progressPct === null ? ' is-indeterminate' : ''}`}
+                style={progressPct === null ? undefined : { width: `${progressPct}%` }}
+              />
+            </div>
+          ) : null}
+
+          <FilterBar
+            query={queryInput}
+            onQueryChange={setQueryInput}
+            category={category}
+            onCategoryChange={setCategory}
+            changeType={changeType}
+            onChangeTypeChange={setChangeType}
+            sortKey={sortKey}
+            onSortKeyChange={setSortKey}
+          />
+
+          {listContent}
+        </div>
+      </main>
+
+      {editor && editingRow && editor.kind === 'category' ? (
+        <CategoryEditor
+          row={editingRow}
+          anchorEl={editor.anchor}
+          sheet={isSheetEditor}
+          onClose={handleCloseEditor}
+        />
+      ) : null}
+      {editor && editingRow && editor.kind === 'baseline' ? (
+        <BaselineEditor
+          row={editingRow}
+          anchorEl={editor.anchor}
+          sheet={isSheetEditor}
+          onClose={handleCloseEditor}
+        />
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,843 @@
+/**
+ * 模块级控制器：把 lib 层（storage/auth/sync/meta）接到 React 外部 store。
+ * 全部对外方法不抛异常：失败写 authError / dataError / state.error 并返回 false/null。
+ */
+import * as authLib from '@/lib/auth';
+import { appError, isRateLimitError, type AppError, type AppErrorCode, type Result } from '@/lib/errors';
+import { getPlatform } from '@/lib/platform';
+import { buildRepoRows, summarizeRows } from '@/lib/selectors';
+import { clearAccountData, loadMetaMap, loadReleases, loadRepos, loadSettings, loadSyncSummary, sanitizeSettings, saveSettings } from '@/lib/storage';
+import { isSyncRunning, runSync } from '@/lib/sync';
+import * as metaLib from '@/lib/meta';
+import type { AppSettings, RepoMeta, SyncEvent, SyncMode, SyncResult, ThemePreference, RepoRow } from '@/lib/types';
+import {
+  getState,
+  initialDataSlice,
+  initialSyncSlice,
+  setAuthSlice,
+  setDataSlice,
+  setSettingsSlice,
+  setSyncSlice,
+} from './store';
+import type { DataSlice, SyncSlice } from './store';
+
+/* ------------------------------------------------------------------ *
+ * 模块级私有状态
+ * ------------------------------------------------------------------ */
+let bootstrapped = false;
+let deviceAbort: AbortController | null = null;
+let syncAbort: AbortController | null = null;
+let activeSyncPromise: Promise<SyncResult | null> | null = null;
+let lastRateLimitCode: AppErrorCode = 'RATE_LIMITED';
+let backoffUntil = 0;
+let themeMedia: MediaQueryList | null = null;
+let themeMediaHandler: (() => void) | null = null;
+let autoSyncRefs = 0;
+let autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let autoSyncUnsubs: Array<() => void> = [];
+
+const AUTO_SYNC_TICK_MS = 30_000;
+
+function warn(context: string, detail?: string): void {
+  try {
+    console.warn(`[starCheck][hooks] ${context}${detail ? `: ${detail}` : ''}`);
+  } catch {
+    /* ignore */
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 主题
+ * ------------------------------------------------------------------ */
+export function applyTheme(pref: ThemePreference): void {
+  if (typeof document === 'undefined') return;
+  let resolved: 'dark' | 'light';
+  if (pref === 'system') {
+    let dark = true;
+    try {
+      if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+        dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+    } catch {
+      dark = true;
+    }
+    resolved = dark ? 'dark' : 'light';
+  } else {
+    resolved = pref === 'light' ? 'light' : 'dark';
+  }
+  const root = document.documentElement;
+  root.setAttribute('data-theme', resolved);
+  root.style.colorScheme = resolved;
+}
+
+function setupThemeWatcher(): void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+  if (themeMedia) return;
+  try {
+    themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+    themeMediaHandler = () => {
+      if (getState().settings.theme === 'system') applyTheme('system');
+    };
+    if (typeof themeMedia.addEventListener === 'function') themeMedia.addEventListener('change', themeMediaHandler);
+    else if (typeof themeMedia.addListener === 'function') themeMedia.addListener(themeMediaHandler);
+  } catch {
+    /* ignore */
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 数据加载
+ * ------------------------------------------------------------------ */
+export async function reloadData(): Promise<void> {
+  try {
+    const [repos, releases, meta] = await Promise.all([loadRepos(), loadReleases(), loadMetaMap()]);
+    const rows = buildRepoRows({ repos, releases, meta });
+    const summary = summarizeRows(rows);
+    setDataSlice({ ready: true, repos, releases, meta, rows, summary });
+  } catch {
+    const rows: RepoRow[] = [];
+    const empty: DataSlice = { ...initialDataSlice(), ready: true };
+    setDataSlice({ ...empty, dataError: appError('STORAGE_ERROR') });
+  }
+}
+
+function resetSyncAfterAccountCleared(): void {
+  setSyncSlice({ ...initialSyncSlice() });
+  lastRateLimitCode = 'RATE_LIMITED';
+  backoffUntil = 0;
+}
+
+/* ------------------------------------------------------------------ *
+ * 认证
+ * ------------------------------------------------------------------ */
+export async function runRestore(autoInitialSync: boolean): Promise<void> {
+  let outcome: authLib.RestoreOutcome;
+  try {
+    outcome = await authLib.restoreSession();
+  } catch {
+    setAuthSlice({ status: 'signed_out', session: null, profile: null });
+    return;
+  }
+
+  if (outcome.state === 'signed_in') {
+    setAuthSlice({
+      status: 'signed_in',
+      session: outcome.session,
+      profile: outcome.profile,
+      deviceCode: null,
+      deviceExpiresAt: null,
+      authError: null,
+    });
+    await reloadData();
+    autoSyncRefresh();
+    if (autoInitialSync && getState().sync.lastSuccessAt === null) {
+      void syncNow('full');
+    }
+    return;
+  }
+  if (outcome.state === 'offline') {
+    setAuthSlice({
+      status: 'offline_signed_in',
+      session: outcome.session,
+      profile: outcome.profile,
+      deviceCode: null,
+      deviceExpiresAt: null,
+    });
+    await reloadData();
+    autoSyncRefresh();
+    return;
+  }
+  if (outcome.state === 'expired') {
+    resetSyncAfterAccountCleared();
+    await reloadData();
+    setAuthSlice({
+      status: 'signed_out',
+      session: null,
+      profile: null,
+      deviceCode: null,
+      deviceExpiresAt: null,
+      expiredNotice: true,
+    });
+    autoSyncRefresh();
+    return;
+  }
+  resetSyncAfterAccountCleared();
+  await reloadData();
+  setAuthSlice({ status: 'signed_out', session: null, profile: null, deviceCode: null, deviceExpiresAt: null });
+  autoSyncRefresh();
+}
+
+export async function bootstrap(): Promise<void> {
+  if (bootstrapped) return;
+  bootstrapped = true;
+  try {
+    const settings = await loadSettings();
+    setSettingsSlice(settings);
+    applyTheme(settings.theme);
+    setupThemeWatcher();
+    try {
+      if (typeof document !== 'undefined') document.documentElement.setAttribute('data-platform', getPlatform().kind);
+    } catch {
+      /* ignore */
+    }
+    const summary = await loadSyncSummary();
+    setSyncSlice({ lastSuccessAt: summary.lastSuccessAt, lastAttemptAt: summary.lastAttemptAt });
+    await runRestore(true);
+  } catch {
+    setAuthSlice({ status: 'signed_out' });
+  }
+}
+
+async function afterSignedIn(result: authLib.SignInResult): Promise<void> {
+  const summary = await loadSyncSummary();
+  setSyncSlice({
+    ...initialSyncSlice(),
+    lastSuccessAt: summary.lastSuccessAt,
+    lastAttemptAt: summary.lastAttemptAt,
+  });
+  lastRateLimitCode = 'RATE_LIMITED';
+  backoffUntil = 0;
+  setAuthSlice({
+    status: 'signed_in',
+    session: result.session,
+    profile: result.profile,
+    deviceCode: null,
+    deviceExpiresAt: null,
+    authError: null,
+    expiredNotice: false,
+  });
+  await reloadData();
+  // 首次登录自动触发一次全量同步（不阻塞 UI）
+  void syncNow('full');
+}
+
+export async function startDeviceFlow(): Promise<void> {
+  const st = getState().auth;
+  if (
+    st.status === 'device_pending' ||
+    st.status === 'pat_verifying' ||
+    st.status === 'signed_in' ||
+    st.status === 'offline_signed_in'
+  ) {
+    return;
+  }
+  const previous = deviceAbort;
+  const ac = new AbortController();
+  deviceAbort = ac;
+  if (previous) {
+    try {
+      previous.abort();
+    } catch {
+      /* ignore */
+    }
+  }
+  setAuthSlice({ status: 'device_pending', deviceCode: null, deviceExpiresAt: null, authError: null });
+  try {
+    const res = await authLib.signInWithDeviceFlow({
+      signal: ac.signal,
+      onCode: (code) => {
+        if (deviceAbort !== ac) return;
+        const expiresMs = (code.expiresIn > 0 ? code.expiresIn : 900) * 1000;
+        setAuthSlice({
+          status: 'device_pending',
+          deviceCode: code,
+          deviceExpiresAt: new Date(Date.now() + expiresMs).toISOString(),
+        });
+      },
+      onStatus: () => {
+        /* 状态行由前端按 deviceCode 展示 */
+      },
+    });
+    if (deviceAbort !== ac) return; // 已取消或被新流程替换
+    deviceAbort = null;
+    if (res.ok) {
+      await afterSignedIn(res.data);
+      return;
+    }
+    if (res.error.code === 'CANCELLED') {
+      setAuthSlice({ status: 'signed_out', deviceCode: null, deviceExpiresAt: null });
+      return;
+    }
+    setAuthSlice({ status: 'signed_out', deviceCode: null, deviceExpiresAt: null, authError: res.error });
+  } catch {
+    if (deviceAbort === ac) {
+      deviceAbort = null;
+      setAuthSlice({
+        status: 'signed_out',
+        deviceCode: null,
+        deviceExpiresAt: null,
+        authError: appError('UNKNOWN'),
+      });
+    }
+  }
+}
+
+export function cancelDeviceFlow(): void {
+  const ac = deviceAbort;
+  deviceAbort = null;
+  try {
+    ac?.abort();
+  } catch {
+    /* ignore */
+  }
+  const st = getState().auth;
+  if (st.status === 'device_pending') {
+    setAuthSlice({ status: 'signed_out', deviceCode: null, deviceExpiresAt: null, authError: null });
+  }
+}
+
+export async function signInWithPat(pat: string): Promise<boolean> {
+  const st = getState().auth;
+  if (
+    st.status === 'device_pending' ||
+    st.status === 'pat_verifying' ||
+    st.status === 'signed_in' ||
+    st.status === 'offline_signed_in'
+  ) {
+    return false;
+  }
+  const trimmed = typeof pat === 'string' ? pat.trim() : '';
+  if (!authLib.PAT_RE.test(trimmed)) {
+    setAuthSlice({
+      authError: appError('VALIDATION_ERROR', { message: 'Token 格式不正确，请检查后重试' }),
+    });
+    return false;
+  }
+  setAuthSlice({ status: 'pat_verifying', authError: null, deviceCode: null, deviceExpiresAt: null });
+  try {
+    const res = await authLib.signInWithPat(trimmed);
+    if (res.ok) {
+      await afterSignedIn(res.data);
+      return true;
+    }
+    setAuthSlice({ status: 'signed_out', authError: res.error });
+    return false;
+  } catch {
+    setAuthSlice({ status: 'signed_out', authError: appError('UNKNOWN') });
+    return false;
+  }
+}
+
+export async function signOut(): Promise<void> {
+  const ac = deviceAbort;
+  deviceAbort = null;
+  try {
+    ac?.abort();
+  } catch {
+    /* ignore */
+  }
+  // 取消进行中的同步并等待其收尾
+  if (getState().sync.phase === 'syncing' || isSyncRunning() || activeSyncPromise) {
+    syncAbort?.abort();
+    const p = activeSyncPromise;
+    if (p) {
+      try {
+        await p;
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+  await authLib.signOutAndClear();
+  resetSyncAfterAccountCleared();
+  await reloadData();
+  setAuthSlice({
+    status: 'signed_out',
+    session: null,
+    profile: null,
+    deviceCode: null,
+    deviceExpiresAt: null,
+    authError: null,
+    expiredNotice: false,
+  });
+  autoSyncRefresh();
+}
+
+export function clearAuthError(): void {
+  setAuthSlice({ authError: null });
+}
+
+export function dismissExpiredNotice(): void {
+  setAuthSlice({ expiredNotice: false });
+}
+
+export async function openVerificationPage(): Promise<void> {
+  const code = getState().auth.deviceCode;
+  const url = code?.verificationUri ?? 'https://github.com/login/device';
+  try {
+    await getPlatform().openExternal(url);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** 401 等导致的会话过期：清账号数据、回登录页、置过期提示。 */
+async function handleExpired(): Promise<void> {
+  try {
+    await clearAccountData();
+  } catch {
+    /* clearAccountData 不抛；兜底 */
+  }
+  resetSyncAfterAccountCleared();
+  await reloadData();
+  setAuthSlice({
+    status: 'signed_out',
+    session: null,
+    profile: null,
+    deviceCode: null,
+    deviceExpiresAt: null,
+    expiredNotice: true,
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * 同步
+ * ------------------------------------------------------------------ */
+function handleSyncEvent(event: SyncEvent): void {
+  switch (event.type) {
+    case 'sync:start':
+      setSyncSlice({
+        phase: 'syncing',
+        mode: event.mode,
+        startedAt: event.at,
+        finishedAt: null,
+        total: 0,
+        completed: 0,
+        failed: 0,
+        currentRepo: null,
+        error: null,
+        result: null,
+      });
+      break;
+    case 'sync:profile': {
+      const auth = getState().auth;
+      if (auth.status === 'signed_in' || auth.status === 'offline_signed_in') {
+        const cur = auth.profile;
+        const next = event.profile;
+        if (
+          !cur ||
+          cur.login !== next.login ||
+          cur.githubUserId !== next.githubUserId ||
+          cur.name !== next.name ||
+          cur.avatarUrl !== next.avatarUrl ||
+          cur.htmlUrl !== next.htmlUrl
+        ) {
+          setAuthSlice({ profile: next });
+        }
+      }
+      break;
+    }
+    case 'sync:reconcile':
+      setSyncSlice({ total: event.toFetch });
+      break;
+    case 'sync:progress':
+      setSyncSlice({ completed: event.completed, failed: event.failed, currentRepo: event.repoFullName });
+      break;
+    case 'sync:rate-limit':
+      lastRateLimitCode = event.error.code;
+      setSyncSlice({ rateLimitedUntil: event.retryAfterAt });
+      break;
+    case 'sync:done': {
+      const r = event.result;
+      const patch: Partial<SyncSlice> = {
+        phase: r.phase,
+        mode: r.mode,
+        startedAt: r.startedAt,
+        finishedAt: r.finishedAt,
+        error: r.error,
+        result: r,
+      };
+      if (r.error && isRateLimitError(r.error.code)) {
+        lastRateLimitCode = r.error.code;
+        patch.rateLimitedUntil = r.error.retryAfterAt ?? r.finishedAt;
+      }
+      setSyncSlice(patch);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+function scheduleBackoff(): void {
+  const { settings } = getState();
+  const intervalMs = settings.syncIntervalMinutes * 60_000;
+  backoffUntil = Date.now() + Math.max(5 * 60_000, intervalMs / 4);
+}
+
+async function afterSyncDone(result: SyncResult): Promise<void> {
+  if (result.phase === 'success') {
+    setSyncSlice({ lastSuccessAt: result.finishedAt, lastAttemptAt: result.finishedAt });
+    backoffUntil = 0;
+  } else if (result.phase === 'partial') {
+    setSyncSlice({ lastSuccessAt: result.finishedAt, lastAttemptAt: result.finishedAt });
+    if (result.error && isRateLimitError(result.error.code)) scheduleBackoff();
+    else backoffUntil = 0;
+  } else if (result.phase === 'error') {
+    setSyncSlice({ lastAttemptAt: result.finishedAt });
+    scheduleBackoff();
+  } else {
+    // cancelled：不当作成功；稍作退避避免自动同步立刻重试
+    scheduleBackoff();
+  }
+
+  if (result.error && isRateLimitError(result.error.code)) {
+    lastRateLimitCode = result.error.code;
+    setSyncSlice({ rateLimitedUntil: result.error.retryAfterAt ?? result.finishedAt });
+  }
+
+  if (result.error?.code === 'UNAUTHORIZED') {
+    await handleExpired();
+    return;
+  }
+  await reloadData();
+}
+
+export async function syncNow(mode: SyncMode = 'full'): Promise<SyncResult | null> {
+  const { auth, sync } = getState();
+  if (auth.status !== 'signed_in') return null;
+  if (sync.phase === 'syncing' || isSyncRunning() || activeSyncPromise) return null;
+
+  let online = true;
+  try {
+    online = getPlatform().isOnline();
+  } catch {
+    online = true;
+  }
+  if (!online) {
+    const e = appError('NETWORK_ERROR');
+    if (sync.lastSuccessAt === null) setSyncSlice({ phase: 'error', error: e });
+    else setSyncSlice({ error: e });
+    return null;
+  }
+
+  if (sync.rateLimitedUntil) {
+    const until = Date.parse(sync.rateLimitedUntil);
+    if (Number.isFinite(until) && until > Date.now()) {
+      setSyncSlice({ error: appError(lastRateLimitCode, { retryAfterAt: sync.rateLimitedUntil }) });
+      return null;
+    }
+  }
+
+  const ac = new AbortController();
+  syncAbort = ac;
+  const startedAtIso = new Date().toISOString();
+  setSyncSlice({
+    phase: 'syncing',
+    mode,
+    startedAt: startedAtIso,
+    finishedAt: null,
+    total: 0,
+    completed: 0,
+    failed: 0,
+    currentRepo: null,
+    error: null,
+    result: null,
+  });
+
+  const p = (async (): Promise<SyncResult | null> => {
+    try {
+      return await runSync({ mode, signal: ac.signal, onEvent: handleSyncEvent });
+    } catch {
+      return null;
+    }
+  })();
+  activeSyncPromise = p;
+  const result = await p;
+  if (activeSyncPromise === p) activeSyncPromise = null;
+  if (syncAbort === ac) syncAbort = null;
+  if (result) {
+    try {
+      await afterSyncDone(result);
+    } catch {
+      /* ignore */
+    }
+  }
+  autoSyncRefresh();
+  return result;
+}
+
+export function cancelSync(): void {
+  if (getState().sync.phase !== 'syncing') return;
+  try {
+    syncAbort?.abort();
+  } catch {
+    /* ignore */
+  }
+}
+
+export function clearSyncNotice(): void {
+  setSyncSlice({ error: null });
+}
+
+/* ------------------------------------------------------------------ *
+ * RepoData：分类 / 基线编辑
+ * ------------------------------------------------------------------ */
+async function runMetaEdit(repoId: number, fn: (id: number) => Promise<Result<RepoMeta>>): Promise<boolean> {
+  const cur = getState().data.metaUpdatingRepoIds;
+  if (cur.includes(repoId)) return false;
+  setDataSlice({ metaUpdatingRepoIds: [...cur, repoId], dataError: null });
+  try {
+    const r = await fn(repoId);
+    if (!r.ok) {
+      setDataSlice({ dataError: r.error });
+      return false;
+    }
+    await reloadData();
+    return true;
+  } catch {
+    setDataSlice({ dataError: appError('UNKNOWN') });
+    return false;
+  } finally {
+    const cur2 = getState().data.metaUpdatingRepoIds;
+    setDataSlice({ metaUpdatingRepoIds: cur2.filter((id) => id !== repoId) });
+  }
+}
+
+export async function setCategory(repoId: number, category: string): Promise<boolean> {
+  return runMetaEdit(repoId, (id) => metaLib.setRepoCategory(id, category));
+}
+
+export async function resetCategory(repoId: number): Promise<boolean> {
+  return runMetaEdit(repoId, (id) => metaLib.resetRepoCategory(id));
+}
+
+export async function setBaseline(repoId: number, version: string): Promise<boolean> {
+  const v = typeof version === 'string' ? version.trim() : '';
+  if (v === '') return resetBaseline(repoId);
+  return runMetaEdit(repoId, (id) => metaLib.setRepoBaseline(id, v));
+}
+
+export async function resetBaseline(repoId: number): Promise<boolean> {
+  return runMetaEdit(repoId, (id) => metaLib.resetRepoBaselineToLatest(id));
+}
+
+export function clearDataError(): void {
+  setDataSlice({ dataError: null });
+}
+
+/* ------------------------------------------------------------------ *
+ * 设置
+ * ------------------------------------------------------------------ */
+export async function updateSettings(patch: Partial<Omit<AppSettings, 'schemaVersion'>>): Promise<void> {
+  try {
+    const cur = getState().settings;
+    const merged = {
+      ...cur,
+      ...patch,
+      clientId: patch && patch.clientId !== undefined ? String(patch.clientId).trim() : cur.clientId,
+    };
+    const next = sanitizeSettings(merged);
+    const saved = await saveSettings(next);
+    if (!saved.ok) warn('saveSettings', saved.error.code);
+    setSettingsSlice(next);
+    applyTheme(next.theme);
+    setupThemeWatcher();
+    autoSyncRefresh();
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function resetClientIdOverride(): Promise<void> {
+  await updateSettings({ clientId: '' });
+}
+
+/* ------------------------------------------------------------------ *
+ * 自动同步调度（PRD §8.3 / INTERFACE §8.4）
+ * ------------------------------------------------------------------ */
+export function computeNextAutoSyncMs(now: number): number | null {
+  const { auth, settings, sync } = getState();
+  if (auth.status !== 'signed_in' || !settings.autoSync) return null;
+  const intervalMs = settings.syncIntervalMinutes * 60_000;
+  let due: number;
+  if (sync.lastSuccessAt) {
+    const t = Date.parse(sync.lastSuccessAt);
+    due = Number.isFinite(t) ? t + intervalMs : now;
+  } else {
+    due = now; // 尚无成功记录 → 视为立即到期（由退避/限流/忙状态拦截）
+  }
+  if (backoffUntil > due) due = backoffUntil;
+  if (sync.rateLimitedUntil) {
+    const rl = Date.parse(sync.rateLimitedUntil);
+    if (Number.isFinite(rl) && rl > due) due = rl;
+  }
+  return due;
+}
+
+function maybeAutoTrigger(): void {
+  const { auth, settings, sync } = getState();
+  if (auth.status !== 'signed_in' || !settings.autoSync) return;
+  if (sync.phase === 'syncing' || isSyncRunning() || activeSyncPromise) return;
+  let online = true;
+  try {
+    online = getPlatform().isOnline();
+  } catch {
+    online = true;
+  }
+  if (!online) return;
+  if (sync.rateLimitedUntil) {
+    const rl = Date.parse(sync.rateLimitedUntil);
+    if (Number.isFinite(rl) && rl > Date.now()) return;
+  }
+  void syncNow('incremental');
+}
+
+function clearAutoSyncTimer(): void {
+  if (autoSyncTimer !== null) {
+    clearTimeout(autoSyncTimer);
+    autoSyncTimer = null;
+  }
+}
+
+function autoSyncTick(): void {
+  clearAutoSyncTimer();
+  const now = Date.now();
+
+  // 限流恢复时刻到点后自动清空
+  const cur = getState().sync;
+  if (cur.rateLimitedUntil) {
+    const rl = Date.parse(cur.rateLimitedUntil);
+    if (Number.isFinite(rl) && rl <= now) setSyncSlice({ rateLimitedUntil: null });
+  }
+
+  const due = computeNextAutoSyncMs(now);
+  if (due === null) {
+    if (getState().sync.nextAutoSyncAt !== null) setSyncSlice({ nextAutoSyncAt: null });
+    return;
+  }
+  const dueIso = new Date(due).toISOString();
+  if (getState().sync.nextAutoSyncAt !== dueIso) setSyncSlice({ nextAutoSyncAt: dueIso });
+
+  if (due <= now) maybeAutoTrigger();
+
+  if (autoSyncRefs <= 0) return;
+  const nowAfter = Date.now();
+  const after = computeNextAutoSyncMs(nowAfter);
+  let delay = AUTO_SYNC_TICK_MS;
+  if (after !== null && after > nowAfter) delay = Math.min(AUTO_SYNC_TICK_MS, after - nowAfter);
+  autoSyncTimer = setTimeout(() => {
+    autoSyncTimer = null;
+    autoSyncTick();
+  }, Math.max(1000, delay));
+}
+
+/** 任一相关状态变化后重新评估（仅在 useAutoSync 挂载期间生效）。 */
+export function autoSyncRefresh(): void {
+  if (autoSyncRefs <= 0) return;
+  try {
+    autoSyncTick();
+  } catch {
+    /* ignore */
+  }
+}
+
+async function handleWake(): Promise<void> {
+  const auth = getState().auth;
+  if (auth.status === 'offline_signed_in') {
+    let outcome: authLib.RestoreOutcome;
+    try {
+      outcome = await authLib.restoreSession();
+    } catch {
+      autoSyncRefresh();
+      return;
+    }
+    if (outcome.state === 'signed_in') {
+      setAuthSlice({ status: 'signed_in', session: outcome.session, profile: outcome.profile, authError: null });
+      await reloadData();
+    } else if (outcome.state === 'expired') {
+      await handleExpired();
+      autoSyncRefresh();
+      return;
+    } else if (outcome.state === 'signed_out') {
+      resetSyncAfterAccountCleared();
+      await reloadData();
+      setAuthSlice({ status: 'signed_out', session: null, profile: null });
+      autoSyncRefresh();
+      return;
+    } else {
+      autoSyncRefresh();
+      return; // 仍离线
+    }
+  }
+  autoSyncRefresh();
+}
+
+export function mountAutoSync(): void {
+  autoSyncRefs += 1;
+  if (autoSyncUnsubs.length === 0) {
+    try {
+      const platform = getPlatform();
+      const onResume = platform.onResume(() => {
+        void handleWake();
+      });
+      if (typeof onResume === 'function') autoSyncUnsubs.push(onResume);
+      const onOnline = platform.onOnline(() => {
+        void handleWake();
+      });
+      if (typeof onOnline === 'function') autoSyncUnsubs.push(onOnline);
+    } catch {
+      /* ignore */
+    }
+  }
+  autoSyncTick();
+}
+
+export function unmountAutoSync(): void {
+  autoSyncRefs = Math.max(0, autoSyncRefs - 1);
+  if (autoSyncRefs > 0) return;
+  clearAutoSyncTimer();
+  for (const u of autoSyncUnsubs) {
+    try {
+      u();
+    } catch {
+      /* ignore */
+    }
+  }
+  autoSyncUnsubs = [];
+}
+
+/* ------------------------------------------------------------------ *
+ * 仅测试用
+ * ------------------------------------------------------------------ */
+export function __resetHooksForTests(): void {
+  autoSyncRefs = 0;
+  clearAutoSyncTimer();
+  for (const u of autoSyncUnsubs) {
+    try {
+      u();
+    } catch {
+      /* ignore */
+    }
+  }
+  autoSyncUnsubs = [];
+  bootstrapped = false;
+  try {
+    deviceAbort?.abort();
+  } catch {
+    /* ignore */
+  }
+  try {
+    syncAbort?.abort();
+  } catch {
+    /* ignore */
+  }
+  deviceAbort = null;
+  syncAbort = null;
+  activeSyncPromise = null;
+  lastRateLimitCode = 'RATE_LIMITED';
+  backoffUntil = 0;
+  if (themeMedia && themeMediaHandler) {
+    try {
+      if (typeof themeMedia.removeEventListener === 'function') {
+        themeMedia.removeEventListener('change', themeMediaHandler);
+      } else if (typeof themeMedia.removeListener === 'function') {
+        themeMedia.removeListener(themeMediaHandler);
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  themeMedia = null;
+  themeMediaHandler = null;
+}

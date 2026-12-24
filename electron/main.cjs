@@ -1,0 +1,453 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+/**
+ * starCheck · Electron 主进程（INTERFACE §7.1）
+ *
+ * 安全基线：
+ *  - contextIsolation: true / nodeIntegration: false / sandbox: true / webSecurity: true
+ *  - 单实例锁；禁止新窗口（setWindowOpenHandler → deny）；阻止非白名单导航
+ *  - 拒绝所有权限请求；不注册任何自定义协议
+ *  - 所有网络请求经 `starcheck:http` 代理：仅 https + API_HOST_ALLOWLIST，Node 22 内置 fetch
+ *  - 敏感数据经 `starcheck:secure-*` 使用 safeStorage 加密后落盘（不可用时拒绝，不落明文）
+ *
+ * 运行：`npm run dev:electron`（开发） / `npm run electron:build`（打包）。无第三方运行时依赖。
+ */
+'use strict';
+
+const { app, BrowserWindow, ipcMain, shell, safeStorage, session } = require('electron');
+const path = require('node:path');
+const fsp = require('node:fs/promises');
+
+/* ------------------------------------------------------------------ *
+ * 常量
+ * ------------------------------------------------------------------ */
+const EXTERNAL_HOST_ALLOWLIST = ['github.com', 'www.github.com', 'docs.github.com'];
+const API_HOST_ALLOWLIST = ['api.github.com', 'github.com'];
+
+const CH = {
+  appInfo: 'starcheck:app-info',
+  openExternal: 'starcheck:open-external',
+  http: 'starcheck:http',
+  httpAbort: 'starcheck:http-abort',
+  secureGet: 'starcheck:secure-get',
+  secureSet: 'starcheck:secure-set',
+  secureRemove: 'starcheck:secure-remove',
+};
+
+const WINDOW = {
+  width: 1320,
+  height: 860,
+  minWidth: 960,
+  minHeight: 640,
+  backgroundColor: '#070B14',
+  title: 'starCheck',
+};
+
+const SECURE_KEY_PREFIX = 'sc.v1.';
+const DEFAULT_TIMEOUT_MS = 30000;
+const MAX_TIMEOUT_MS = 120000;
+const MAX_RESPONSE_BYTES = 10 * 1024 * 1024; // 10 MB 防御上限
+const DEV_ORIGIN_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+/** @type {BrowserWindow | null} */
+let mainWindow = null;
+
+/* ------------------------------------------------------------------ *
+ * 通用：返回形状与 URL 校验
+ * ------------------------------------------------------------------ */
+function ok(data) {
+  return { ok: true, data };
+}
+
+function fail(code, message, extra) {
+  const error = { code: typeof code === 'string' ? code : 'UNKNOWN' };
+  if (typeof message === 'string' && message !== '') error.message = message;
+  if (extra && typeof extra === 'object') {
+    if (extra.status !== undefined) error.status = extra.status;
+    if (extra.retryAfterAt !== undefined) error.retryAfterAt = extra.retryAfterAt;
+  }
+  return { ok: false, error };
+}
+
+/**
+ * 校验 URL：必须 https、无内嵌凭证、hostname ∈ allowlist（大小写不敏感）。
+ * @returns {URL | null}
+ */
+function parseAllowedUrl(raw, allowlist) {
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > 4096) return null;
+  let u;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'https:') return null;
+  if (u.username !== '' || u.password !== '') return null;
+  if (u.port !== '' && u.port !== '443') return null;
+  const host = u.hostname.toLowerCase();
+  if (!allowlist.includes(host)) return null;
+  return u;
+}
+
+/* ------------------------------------------------------------------ *
+ * 安全存储：userData/secure-store.json（base64(safeStorage.encryptString(value))）
+ * ------------------------------------------------------------------ */
+function secureStorePath() {
+  return path.join(app.getPath('userData'), 'secure-store.json');
+}
+
+function isValidSecureKey(key) {
+  return typeof key === 'string' && key.startsWith(SECURE_KEY_PREFIX) && key.length <= 128 && !/[\s\u0000-\u001f]/.test(key);
+}
+
+/** 读取整表；文件缺失/损坏 → {}（损坏不致命，解密失败的单条按无值处理）。 */
+async function readSecureStore() {
+  try {
+    const raw = await fsp.readFile(secureStorePath(), 'utf8');
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      /** @type {Record<string, unknown>} */
+      const out = {};
+      for (const k of Object.keys(parsed)) {
+        if (typeof parsed[k] === 'string') out[k] = parsed[k];
+      }
+      return out;
+    }
+    return {};
+  } catch (e) {
+    if (e && e.code === 'ENOENT') return {};
+    return {};
+  }
+}
+
+/** 原子写：临时文件（0o600）→ rename 覆盖；目录不存在则先创建。 */
+async function writeSecureStore(map) {
+  const file = secureStorePath();
+  const dir = path.dirname(file);
+  await fsp.mkdir(dir, { recursive: true });
+  const tmp = path.join(dir, `.secure-store.${process.pid}.${Date.now().toString(36)}.${Math.random().toString(36).slice(2, 8)}.tmp`);
+  const body = JSON.stringify(map);
+  await fsp.writeFile(tmp, body, { encoding: 'utf8', mode: 0o600 });
+  try {
+    await fsp.rename(tmp, file);
+  } catch (e) {
+    try {
+      await fsp.unlink(tmp);
+    } catch {
+      /* ignore */
+    }
+    throw e;
+  }
+  // 某些平台 rename 后 mode 受 umask 影响，显式收紧（失败忽略）
+  try {
+    await fsp.chmod(file, 0o600);
+  } catch {
+    /* ignore */
+  }
+}
+
+function encryptionAvailable() {
+  try {
+    return safeStorage.isEncryptionAvailable() === true;
+  } catch {
+    return false;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * IPC 注册
+ * ------------------------------------------------------------------ */
+/** @type {Map<string, AbortController>} */
+const inflight = new Map();
+
+function registerIpc() {
+  ipcMain.handle(CH.appInfo, () => ({ version: app.getVersion(), platform: process.platform }));
+
+  ipcMain.handle(CH.openExternal, async (_event, rawUrl) => {
+    const u = parseAllowedUrl(rawUrl, EXTERNAL_HOST_ALLOWLIST);
+    if (!u) return fail('UNSAFE_URL', '仅允许打开 GitHub 官方页面（https）');
+    try {
+      await shell.openExternal(u.toString());
+      return ok(null);
+    } catch (e) {
+      return fail('PLATFORM_ERROR', e instanceof Error ? e.message : '无法打开外部浏览器');
+    }
+  });
+
+  ipcMain.handle(CH.http, async (_event, req) => {
+    if (!req || typeof req !== 'object') return fail('VALIDATION_ERROR', '请求参数无效');
+    const requestId = typeof req.requestId === 'string' ? req.requestId : '';
+    if (requestId === '' || requestId.length > 128) return fail('VALIDATION_ERROR', 'requestId 无效');
+    const u = parseAllowedUrl(req.url, API_HOST_ALLOWLIST);
+    if (!u) return fail('UNSAFE_URL', '仅允许访问 GitHub API 白名单地址（https）');
+    const method = req.method === 'POST' ? 'POST' : 'GET';
+    /** @type {Record<string, string>} */
+    const headers = {};
+    if (req.headers && typeof req.headers === 'object') {
+      for (const k of Object.keys(req.headers).slice(0, 64)) {
+        const v = req.headers[k];
+        if (typeof v === 'string') headers[k] = v;
+      }
+    }
+    if (typeof headers['User-Agent'] !== 'string' && typeof headers['user-agent'] !== 'string') {
+      headers['User-Agent'] = 'starCheck';
+    }
+    let body;
+    if (method === 'POST') {
+      body = typeof req.body === 'string' ? req.body : undefined;
+    }
+    const rawTimeout = Number(req.timeoutMs);
+    const timeoutMs =
+      Number.isFinite(rawTimeout) && rawTimeout > 0 ? Math.min(Math.floor(rawTimeout), MAX_TIMEOUT_MS) : DEFAULT_TIMEOUT_MS;
+
+    // 同一 requestId 重复发起：先取消旧的
+    const existing = inflight.get(requestId);
+    if (existing) {
+      try {
+        existing.abort();
+      } catch {
+        /* ignore */
+      }
+      inflight.delete(requestId);
+    }
+
+    const controller = new AbortController();
+    inflight.set(requestId, controller);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        controller.abort();
+      } catch {
+        /* ignore */
+      }
+    }, timeoutMs);
+    if (typeof timer.unref === 'function') timer.unref();
+
+    try {
+      const res = await fetch(u.toString(), { method, headers, body, signal: controller.signal, redirect: 'follow' });
+      const lenHeader = res.headers.get('content-length');
+      if (lenHeader !== null && Number(lenHeader) > MAX_RESPONSE_BYTES) {
+        try {
+          controller.abort();
+        } catch {
+          /* ignore */
+        }
+        return fail('UNKNOWN', '响应体过大，已中止');
+      }
+      const text = await res.text();
+      if (text.length > MAX_RESPONSE_BYTES) return fail('UNKNOWN', '响应体过大，已中止');
+      /** @type {Record<string, string>} */
+      const outHeaders = {};
+      res.headers.forEach((value, key) => {
+        outHeaders[key.toLowerCase()] = value;
+      });
+      return ok({ status: res.status, headers: outHeaders, body: text });
+    } catch (e) {
+      const name = e && typeof e === 'object' && 'name' in e ? String(e.name) : '';
+      if (timedOut) return fail('TIMEOUT', '请求超时，请稍后重试');
+      if (controller.signal.aborted || name === 'AbortError') return fail('CANCELLED', '请求已取消');
+      return fail('NETWORK_ERROR', e instanceof Error ? e.message : '网络请求失败');
+    } finally {
+      clearTimeout(timer);
+      if (inflight.get(requestId) === controller) inflight.delete(requestId);
+    }
+  });
+
+  ipcMain.on(CH.httpAbort, (_event, requestId) => {
+    if (typeof requestId !== 'string') return;
+    const controller = inflight.get(requestId);
+    if (!controller) return;
+    inflight.delete(requestId);
+    try {
+      controller.abort();
+    } catch {
+      /* ignore */
+    }
+  });
+
+  ipcMain.handle(CH.secureGet, async (_event, key) => {
+    if (!isValidSecureKey(key)) return fail('VALIDATION_ERROR', '存储键不合法（必须以 sc.v1. 开头）');
+    try {
+      const map = await readSecureStore();
+      const encoded = map[key];
+      if (typeof encoded !== 'string' || encoded === '') return ok(null);
+      if (!encryptionAvailable()) return ok(null);
+      const plain = safeStorage.decryptString(Buffer.from(encoded, 'base64'));
+      return ok(typeof plain === 'string' && plain !== '' ? plain : null);
+    } catch {
+      // 解密失败（换机器/换用户/数据损坏）→ 视作无值
+      return ok(null);
+    }
+  });
+
+  ipcMain.handle(CH.secureSet, async (_event, key, value) => {
+    if (!isValidSecureKey(key)) return fail('VALIDATION_ERROR', '存储键不合法（必须以 sc.v1. 开头）');
+    if (typeof value !== 'string') return fail('VALIDATION_ERROR', '值必须为字符串');
+    if (!encryptionAvailable()) {
+      return fail('PLATFORM_ERROR', '系统安全存储不可用，无法保存敏感信息（不会以明文保存）');
+    }
+    try {
+      const encrypted = safeStorage.encryptString(value).toString('base64');
+      const map = await readSecureStore();
+      map[key] = encrypted;
+      await writeSecureStore(map);
+      return ok(null);
+    } catch (e) {
+      return fail('PLATFORM_ERROR', e instanceof Error ? e.message : '安全存储写入失败');
+    }
+  });
+
+  ipcMain.handle(CH.secureRemove, async (_event, key) => {
+    if (!isValidSecureKey(key)) return fail('VALIDATION_ERROR', '存储键不合法（必须以 sc.v1. 开头）');
+    try {
+      const map = await readSecureStore();
+      if (!(key in map)) return ok(null);
+      delete map[key];
+      await writeSecureStore(map);
+      return ok(null);
+    } catch (e) {
+      return fail('PLATFORM_ERROR', e instanceof Error ? e.message : '安全存储写入失败');
+    }
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * 窗口
+ * ------------------------------------------------------------------ */
+function resolveDevServerUrl() {
+  const raw = process.env.VITE_DEV_SERVER_URL;
+  if (typeof raw !== 'string' || raw === '') return null;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'http:') return null;
+    if (!DEV_ORIGIN_HOSTS.includes(u.hostname)) return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+function isAllowedNavigation(target) {
+  if (typeof target !== 'string' || target === '') return false;
+  let u;
+  try {
+    u = new URL(target);
+  } catch {
+    return false;
+  }
+  if (u.protocol === 'file:') return true;
+  const dev = resolveDevServerUrl();
+  if (dev === null) return false;
+  try {
+    return new URL(dev).origin === u.origin;
+  } catch {
+    return false;
+  }
+}
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: WINDOW.width,
+    height: WINDOW.height,
+    minWidth: WINDOW.minWidth,
+    minHeight: WINDOW.minHeight,
+    backgroundColor: WINDOW.backgroundColor,
+    title: WINDOW.title,
+    show: false,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      spellcheck: false,
+      devTools: !app.isPackaged,
+    },
+  });
+
+  mainWindow.once('ready-to-show', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
+  });
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+
+  const wc = mainWindow.webContents;
+  // 禁止页面自行打开新窗口（外链统一由 IPC + 系统浏览器处理）
+  wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // 阻止导航离开应用页面
+  wc.on('will-navigate', (event, url) => {
+    const target = typeof url === 'string' && url !== '' ? url : event && typeof event.url === 'string' ? event.url : '';
+    if (!isAllowedNavigation(target)) event.preventDefault();
+  });
+
+  const devUrl = resolveDevServerUrl();
+  if (devUrl !== null) {
+    void mainWindow.loadURL(devUrl);
+  } else {
+    void mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 生命周期
+ * ------------------------------------------------------------------ */
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+
+  app.whenReady().then(() => {
+    try {
+      session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+    } catch {
+      /* ignore */
+    }
+    registerIpc();
+    createWindow();
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+  });
+
+  app.on('before-quit', () => {
+    for (const controller of Array.from(inflight.values())) {
+      try {
+        controller.abort();
+      } catch {
+        /* ignore */
+      }
+    }
+    inflight.clear();
+  });
+}
+
+// 主进程兜底：未捕获异常只记录，不让进程静默退出
+process.on('uncaughtException', (err) => {
+  try {
+    console.error('[starCheck][main] uncaughtException:', err && err.message ? err.message : err);
+  } catch {
+    /* ignore */
+  }
+});
+process.on('unhandledRejection', (reason) => {
+  try {
+    console.error('[starCheck][main] unhandledRejection:', reason);
+  } catch {
+    /* ignore */
+  }
+});
