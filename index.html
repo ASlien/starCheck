@@ -7,15 +7,37 @@
     <meta name="description" content="starCheck（观星台）：查看你已 Star 的仓库最新 Release、发布时间（北京时间）与版本基线。" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://avatars.githubusercontent.com; font-src 'self' data:; connect-src 'self' https://api.github.com https://github.com; object-src 'none'; base-uri 'none'; frame-src 'none'" />
     <title>starCheck · 观星台</title>
-    <!-- 首帧防白闪：默认深空底 + 深色 color-scheme；真实主题由 public/theme-init.js 与 AppStateProvider 接管 -->
+    <!-- 首帧防白闪：5 个主题 ID 各配底色 + color-scheme；真实主题由 public/theme-init.js 与 AppStateProvider 接管 -->
     <style>
       html {
         color-scheme: dark;
         background-color: #070b14;
+        color: #e9eef9;
+      }
+      html[data-theme='dark'] {
+        color-scheme: dark;
+        background-color: #070b14;
+        color: #e9eef9;
       }
       html[data-theme='light'] {
         color-scheme: light;
         background-color: #f3f5f9;
+        color: #0e1729;
+      }
+      html[data-theme='nebula'] {
+        color-scheme: dark;
+        background-color: #0b0716;
+        color: #f2ecff;
+      }
+      html[data-theme='aurora'] {
+        color-scheme: dark;
+        background-color: #061210;
+        color: #e6fff5;
+      }
+      html[data-theme='solar'] {
+        color-scheme: light;
+        background-color: #fbf7f0;
+        color: #241a12;
       }
       html,
       body {

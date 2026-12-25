@@ -1,7 +1,12 @@
-import { useAuth } from '@/hooks';
-import { AUTH_METHOD_LABELS, displayName } from '@/lib/format';
+import { t, useAuth, type LibI18nKey } from '@/hooks';
+import { displayName } from '@/lib/format';
 import { Avatar } from '@/components/Avatar';
 import { IconTrash } from '@/assets/icons';
+
+const AUTH_METHOD_KEYS: Record<'oauth' | 'pat', LibI18nKey> = {
+  oauth: 'common.authMethod.oauth',
+  pat: 'common.authMethod.pat',
+};
 
 /** 设置面板 · 账号（仅登录后显示）：头像/名称/@login/登录方式胶囊/退出并清除 */
 export function AccountSection({ onRequestLogout }: { onRequestLogout: () => void }) {
@@ -11,12 +16,12 @@ export function AccountSection({ onRequestLogout }: { onRequestLogout: () => voi
   if (!profile || !session) return null;
 
   const name = displayName(profile);
-  const method = AUTH_METHOD_LABELS[session.tokenType];
+  const method = t(AUTH_METHOD_KEYS[session.tokenType]);
 
   return (
     <section className="settings-section" id="settings-section-account" aria-labelledby="settings-account-title">
       <h3 className="settings-section-title" id="settings-account-title">
-        账号
+        {t('settings.account')}
       </h3>
       <div className="account-card">
         <Avatar src={profile.avatarUrl} login={profile.login} size={40} />
@@ -44,7 +49,7 @@ export function AccountSection({ onRequestLogout }: { onRequestLogout: () => voi
         onClick={onRequestLogout}
       >
         <IconTrash size={15} />
-        <span>退出登录并清除数据</span>
+        <span>{t('settings.logoutButton')}</span>
       </button>
     </section>
   );

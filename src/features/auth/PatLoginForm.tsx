@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useAuth } from '@/hooks';
+import { errorMessage, t, useAuth } from '@/hooks';
 import type { AuthController } from '@/hooks';
 import { IconExternal, IconEye, IconEyeOff } from '@/assets/icons';
 import { Spinner } from '@/components/Spinner';
@@ -19,6 +19,7 @@ export function PatLoginForm({ error, onBeforeSubmit }: PatLoginFormProps) {
   const ui = useUi();
   const [pat, setPat] = useState('');
   const [showPat, setShowPat] = useState(false);
+  const [formatInvalid, setFormatInvalid] = useState(false);
   const inputId = useId();
   const errorId = useId();
   const verifying = auth.status === 'pat_verifying';
@@ -27,6 +28,12 @@ export function PatLoginForm({ error, onBeforeSubmit }: PatLoginFormProps) {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canSubmit) return;
+    // 与 lib/auth PAT_RE 同规则；在 UI 层先给出具体格式提示，不覆盖 errorMessage 通用契约
+    if (!/^[A-Za-z0-9_]{20,255}$/.test(pat.trim())) {
+      setFormatInvalid(true);
+      return;
+    }
+    setFormatInvalid(false);
     onBeforeSubmit();
     await auth.signInWithPat(pat);
   };
@@ -46,21 +53,22 @@ export function PatLoginForm({ error, onBeforeSubmit }: PatLoginFormProps) {
             value={pat}
             onChange={(event) => {
               setPat(event.target.value);
+              if (formatInvalid) setFormatInvalid(false);
               if (error) auth.clearAuthError();
             }}
-            placeholder="ghp_… 或 github_pat_…"
+            placeholder={t('auth.patPlaceholder')}
             autoComplete="off"
             autoCapitalize="off"
             autoCorrect="off"
             spellCheck={false}
             disabled={verifying}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
+            aria-invalid={error || formatInvalid ? true : undefined}
+            aria-describedby={error || formatInvalid ? errorId : undefined}
           />
           <button
             type="button"
             className="icon-btn pat-toggle"
-            aria-label={showPat ? '隐藏 Token' : '显示 Token'}
+            aria-label={showPat ? t('auth.hideToken') : t('auth.showToken')}
             aria-pressed={showPat}
             onClick={() => setShowPat((prev) => !prev)}
             disabled={verifying}
@@ -68,20 +76,22 @@ export function PatLoginForm({ error, onBeforeSubmit }: PatLoginFormProps) {
             {showPat ? <IconEyeOff size={16} /> : <IconEye size={16} />}
           </button>
         </div>
-        {error ? (
+        {error || formatInvalid ? (
           <p id={errorId} className="field-error" role="alert" data-testid="pat-error">
-            {error.message}
+            {error ? errorMessage(error) : t('common.auth.invalidPatFormat')}
           </p>
         ) : null}
       </div>
       <p className="pat-hint">
-        推荐使用 classic token，仅需 <code>read:user</code>；公开仓库信息无需任何 scope 也可读取。
+        {t('auth.patHintPrefix')}
+        <code>read:user</code>
+        {t('auth.patHintSuffix')}
         <button
           type="button"
           className="link-btn"
           onClick={() => void ui.openExternal('https://github.com/settings/tokens')}
         >
-          生成 Token
+          {t('auth.generateToken')}
           <IconExternal size={11} />
         </button>
       </p>
@@ -95,10 +105,10 @@ export function PatLoginForm({ error, onBeforeSubmit }: PatLoginFormProps) {
         {verifying ? (
           <>
             <Spinner size={13} />
-            <span>校验中…</span>
+            <span>{t('auth.verifying')}</span>
           </>
         ) : (
-          '使用 Token 登录'
+          t('auth.signInWithToken')
         )}
       </button>
     </form>

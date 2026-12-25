@@ -102,10 +102,6 @@
   line-height: var(--text-xs-lh);
 }
 
-.btn--block {
-  width: 100%;
-}
-
 /* 行内文字链接按钮（带下划线，用于页脚 / 帮助 / 链接行） */
 .link-btn {
   display: inline-flex;
@@ -437,36 +433,6 @@
   border-radius: 50%;
   background: currentColor;
   flex: none;
-}
-
-.pill--ok {
-  border-color: transparent;
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-
-.pill--warn {
-  border-color: transparent;
-  background: var(--warn-soft);
-  color: var(--warn);
-}
-
-.pill--danger {
-  border-color: transparent;
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-.pill--info {
-  border-color: transparent;
-  background: var(--info-soft);
-  color: var(--info);
-}
-
-.pill--muted {
-  border-color: var(--border-subtle);
-  background: transparent;
-  color: var(--text-muted);
 }
 
 /* ------------------------------- 徽章 / 芯片 / 状态 ------------------------------- */
@@ -1078,30 +1044,4 @@
     order: 3;
     margin-right: 0;
   }
-}
-
-/* ------------------------------- 通用间距/布局工具 ------------------------------- */
-.stack-8 {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.stack-12 {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.stack-16 {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.row-8 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }

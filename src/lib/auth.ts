@@ -3,6 +3,7 @@
  * token 仅写入安全存储键 sc.v1.session；日志与返回值均不输出 token 明文。
  */
 import { appError, err, ok, type AppError, type Result } from './errors';
+import { tLib } from './i18n';
 import { fetchCurrentUser, fetchDeviceCode, pollAccessToken } from './github';
 import { ENV_CLIENT_ID } from './platform';
 import {
@@ -112,7 +113,7 @@ export async function signInWithDeviceFlow(handlers: DeviceFlowHandlers): Promis
     const settings = await loadSettings();
     const { clientId } = effectiveClientId(settings);
     if (clientId === '') {
-      return err(appError('NO_CLIENT_ID', { message: '尚未配置 OAuth Client ID，请先在设置中填写' }));
+      return err(appError('NO_CLIENT_ID', { message: tLib('common.auth.noClientIdInSettings') }));
     }
     const codeRes = await fetchDeviceCode(clientId, DEFAULT_SCOPE, signal);
     if (!codeRes.ok) return err(codeRes.error);
@@ -178,7 +179,7 @@ export async function signInWithDeviceFlow(handlers: DeviceFlowHandlers): Promis
       if (userRes.error.code === 'UNAUTHORIZED') {
         return err(
           appError('UNAUTHORIZED', {
-            message: '授权已通过但无法读取 GitHub 用户信息，请重试',
+            message: tLib('common.auth.userInfoFailed'),
             status: userRes.error.status,
           }),
         );
@@ -196,12 +197,14 @@ export async function signInWithPat(pat: string, signal?: AbortSignal): Promise<
   try {
     const trimmed = typeof pat === 'string' ? pat.trim() : '';
     if (!PAT_RE.test(trimmed)) {
-      return err(appError('VALIDATION_ERROR', { message: 'Token 格式不正确，请检查后重试' }));
+      return err(appError('VALIDATION_ERROR', { message: tLib('common.auth.invalidPatFormat') }));
     }
     const userRes = await fetchCurrentUser(trimmed, signal);
     if (!userRes.ok) {
       if (userRes.error.code === 'UNAUTHORIZED') {
-        return err(appError('UNAUTHORIZED', { message: 'Token 无效或已过期，请重新生成', status: userRes.error.status }));
+        return err(
+          appError('UNAUTHORIZED', { message: tLib('common.auth.invalidPat'), status: userRes.error.status }),
+        );
       }
       return err(userRes.error);
     }

@@ -1,9 +1,10 @@
-import { useUi } from '@/components/UiContext';
+import { t } from '@/hooks';
 import { Spinner } from '@/components/Spinner';
-import { BASELINE_STATUS_LABELS } from '@/lib/format';
-import type { RepoRow } from '@/lib/types';
+import { useUi } from '@/components/UiContext';
+import { categoryLabel } from '@/lib/format';
 import type { RepoListProps } from './RepoTable';
 import {
+  baselineStatusLabel,
   BaselineStatusLine,
   BaselineValue,
   CategoryChip,
@@ -34,14 +35,14 @@ export function RepoCards({ rows, updatingIds, onEditCategory, onEditBaseline }:
               <button
                 type="button"
                 className="repo-name-btn repo-name-btn--card"
-                title={`在系统浏览器中打开仓库主页：${row.fullName}`}
-                aria-label={`在系统浏览器中打开仓库 ${row.fullName} 的主页`}
+                title={t('tooltip.openRepoTitle', { fullName: row.fullName })}
+                aria-label={t('tooltip.openRepoAria', { fullName: row.fullName })}
                 onClick={() => void ui.openExternal(row.htmlUrl)}
               >
                 {row.name}
               </button>
               <div className="card-badges">
-                {row.archived ? <span className="tag-archived">已归档</span> : null}
+                {row.archived ? <span className="tag-archived">{t('common.archived')}</span> : null}
                 <ChangeBadge changeType={row.changeType} />
               </div>
             </div>
@@ -52,7 +53,7 @@ export function RepoCards({ rows, updatingIds, onEditCategory, onEditBaseline }:
 
             <dl className="card-grid">
               <div className="card-field">
-                <dt>分类</dt>
+                <dt>{t('common.category')}</dt>
                 <dd>
                   <button
                     type="button"
@@ -60,7 +61,10 @@ export function RepoCards({ rows, updatingIds, onEditCategory, onEditBaseline }:
                     data-testid="category-editor"
                     aria-haspopup="dialog"
                     aria-busy={updating || undefined}
-                    aria-label={`修改分类：当前为${manualCategory ? '手动' : '自动'}分类「${row.category}」`}
+                    aria-label={t('console.editCategoryAria', {
+                      kind: manualCategory ? t('common.manual') : t('common.auto'),
+                      category: categoryLabel(row.category),
+                    })}
                     onClick={(event) => onEditCategory(row.repoId, event.currentTarget)}
                   >
                     <span className="cell-btn-inline">
@@ -72,7 +76,7 @@ export function RepoCards({ rows, updatingIds, onEditCategory, onEditBaseline }:
               </div>
 
               <div className="card-field">
-                <dt>基线版本</dt>
+                <dt>{t('common.baselineVersion')}</dt>
                 <dd>
                   <button
                     type="button"
@@ -80,7 +84,10 @@ export function RepoCards({ rows, updatingIds, onEditCategory, onEditBaseline }:
                     data-testid="baseline-editor"
                     aria-haspopup="dialog"
                     aria-busy={updating || undefined}
-                    aria-label={`修改基线版本：当前 ${row.baselineVersion ?? '未设置'}，状态 ${BASELINE_STATUS_LABELS[row.baselineStatus]}`}
+                    aria-label={t('console.editBaselineAria', {
+                      baseline: row.baselineVersion ?? t('common.notSet'),
+                      status: baselineStatusLabel(row.baselineStatus),
+                    })}
                     onClick={(event) => onEditBaseline(row.repoId, event.currentTarget)}
                   >
                     <BaselineValue row={row} />
@@ -90,14 +97,14 @@ export function RepoCards({ rows, updatingIds, onEditCategory, onEditBaseline }:
               </div>
 
               <div className="card-field">
-                <dt>最新 Release</dt>
+                <dt>{t('common.latestRelease')}</dt>
                 <dd>
                   <ReleaseCellValue row={row} />
                 </dd>
               </div>
 
               <div className="card-field">
-                <dt>更新时间（北京时间）</dt>
+                <dt>{t('common.updatedAt')}</dt>
                 <dd>
                   <UpdatedText row={row} />
                 </dd>

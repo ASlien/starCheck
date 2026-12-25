@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useAuth, useSettings } from '@/hooks';
+import { errorMessage, t, useAuth, useSettings } from '@/hooks';
 import { OrbitMark } from '@/assets/brand';
 import { IconAlertCircle, IconChevronDown, IconExternal, IconGitHub, IconX } from '@/assets/icons';
 import { Spinner } from '@/components/Spinner';
@@ -65,7 +65,7 @@ export function LoginScreen() {
     if (savingClient) return;
     const trimmed = clientDraft.trim();
     if (trimmed === '') {
-      setClientError('请输入 OAuth App 的 Client ID');
+      setClientError(t('auth.clientIdRequired'));
       return;
     }
     setSavingClient(true);
@@ -74,7 +74,7 @@ export function LoginScreen() {
       await settings.updateSettings({ clientId: trimmed });
       setConfigOpen(false);
       setLastAttempt('oauth');
-      ui.showToast('Client ID 已保存', 'success');
+      ui.showToast(t('auth.clientIdSaved'), 'success');
       await auth.startDeviceFlow();
     } finally {
       setSavingClient(false);
@@ -100,10 +100,10 @@ export function LoginScreen() {
 
   const oauthLabel =
     oauthError?.code === 'AUTH_EXPIRED'
-      ? '重新获取授权码'
+      ? t('auth.oauthRestartCode')
       : oauthError?.code === 'AUTH_DENIED'
-        ? '重新发起授权登录'
-        : '使用 GitHub 授权登录';
+        ? t('auth.oauthRestartLogin')
+        : t('auth.oauthLogin');
 
   return (
     <div className="login-page" data-testid="login-page">
@@ -122,17 +122,17 @@ export function LoginScreen() {
             <OrbitMark size={38} />
           </div>
           <h1 className="login-brand-title">starCheck</h1>
-          <p className="login-brand-sub">观星台 · GitHub Star 仓库发布追踪</p>
+          <p className="login-brand-sub">{t('auth.brandSub')}</p>
         </header>
 
         {auth.expiredNotice ? (
           <div className="login-expired" role="alert" data-testid="expired-notice">
             <IconAlertCircle size={16} />
-            <span className="login-expired-text">登录已过期（Token 已失效或被撤销），请重新登录</span>
+            <span className="login-expired-text">{t('auth.expiredNotice')}</span>
             <button
               type="button"
               className="btn-banner-icon"
-              aria-label="关闭过期提示"
+              aria-label={t('auth.dismissExpired')}
               onClick={auth.dismissExpiredNotice}
             >
               <IconX size={14} />
@@ -141,12 +141,10 @@ export function LoginScreen() {
         ) : null}
 
         {AUTH_PAT_ONLY ? (
-          <section className="login-card" aria-label="登录" data-testid="login-card">
+          <section className="login-card" aria-label={t('common.login')} data-testid="login-card">
             <div className="login-card-head">
-              <h2 className="login-card-title">使用 Token 登录 starCheck</h2>
-              <p className="login-card-desc">
-                输入你的 GitHub Personal Access Token（授权码），仅用于读取公开资料与已 Star 仓库的 Release。
-              </p>
+              <h2 className="login-card-title">{t('auth.patOnlyTitle')}</h2>
+              <p className="login-card-desc">{t('auth.patOnlyDesc')}</p>
             </div>
             <PatLoginForm
               error={auth.authError}
@@ -157,22 +155,20 @@ export function LoginScreen() {
             />
           </section>
         ) : (
-        <section className="login-card" aria-label="登录" data-testid="login-card">
+        <section className="login-card" aria-label={t('common.login')} data-testid="login-card">
           {isPending ? (
             <>
               <div className="login-card-head">
-                <h2 className="login-card-title">GitHub 设备授权</h2>
-                <p className="login-card-desc">
-                  在 GitHub 输入授权码并批准访问；starCheck 只以只读方式读取你的公开信息与已 Star 仓库。
-                </p>
+                <h2 className="login-card-title">{t('auth.deviceTitle')}</h2>
+                <p className="login-card-desc">{t('auth.deviceDesc')}</p>
               </div>
               <DeviceCodePanel />
             </>
           ) : (
             <>
               <div className="login-card-head">
-                <h2 className="login-card-title">登录 starCheck</h2>
-                <p className="login-card-desc">使用 GitHub 账号登录，同步你已 Star 仓库的最新 Release。</p>
+                <h2 className="login-card-title">{t('auth.loginTitle')}</h2>
+                <p className="login-card-desc">{t('auth.loginDesc')}</p>
               </div>
 
               {!isPatVerifying ? (
@@ -183,16 +179,12 @@ export function LoginScreen() {
                         <IconAlertCircle size={16} />
                       </span>
                       <div className="login-alert-body">
-                        <p className="login-alert-message">{oauthError.message}</p>
+                        <p className="login-alert-message">{errorMessage(oauthError)}</p>
                         {oauthError.code === 'DEVICE_FLOW_DISABLED' ? (
-                          <p className="login-alert-hint">
-                            请打开该 OAuth App 的设置，勾选「Enable Device Flow」并保存后重试。
-                          </p>
+                          <p className="login-alert-hint">{t('auth.deviceFlowHint')}</p>
                         ) : null}
                         {oauthError.code === 'INVALID_CLIENT_ID' ? (
-                          <p className="login-alert-hint">
-                            请确认 Client ID 与 OAuth App 页面上的 Client ID 完全一致（不要填成 Client Secret）。
-                          </p>
+                          <p className="login-alert-hint">{t('auth.invalidClientHint')}</p>
                         ) : null}
                         {oauthError.code === 'NO_CLIENT_ID' || oauthError.code === 'INVALID_CLIENT_ID' || oauthError.code === 'DEVICE_FLOW_DISABLED' ? (
                           <div className="login-alert-actions">
@@ -201,7 +193,7 @@ export function LoginScreen() {
                               className="link-btn"
                               onClick={() => void ui.openExternal(GITHUB_OAUTH_APPS_URL)}
                             >
-                              打开 GitHub OAuth Apps
+                              {t('auth.openOAuthApps')}
                               <IconExternal size={12} />
                             </button>
                             <button
@@ -213,7 +205,7 @@ export function LoginScreen() {
                                 setConfigOpen(true);
                               }}
                             >
-                              修改 Client ID
+                              {t('auth.editClientId')}
                             </button>
                           </div>
                         ) : null}
@@ -223,10 +215,8 @@ export function LoginScreen() {
 
                   {configOpen ? (
                     <div className="client-config" data-testid="client-config">
-                      <p className="client-config-title">请先配置 OAuth App Client ID</p>
-                      <p className="client-config-desc">
-                        设备码登录需要一个启用了 Device Flow 的 OAuth App Client ID。按下面步骤创建后填入即可继续，也可以改用 Personal Access Token。
-                      </p>
+                      <p className="client-config-title">{t('auth.configTitle')}</p>
+                      <p className="client-config-desc">{t('auth.configDesc')}</p>
                       <form className="client-config-form" onSubmit={(event) => void handleSaveClient(event)} noValidate>
                         <div>
                           <label htmlFor="login-client-id" className="field-label">
@@ -241,7 +231,7 @@ export function LoginScreen() {
                               setClientDraft(event.target.value);
                               if (clientError) setClientError(null);
                             }}
-                            placeholder="例如 Iv1.0123456789abcdef"
+                            placeholder={t('auth.clientIdPlaceholder')}
                             autoComplete="off"
                             autoCapitalize="off"
                             spellCheck={false}
@@ -266,10 +256,10 @@ export function LoginScreen() {
                             {savingClient ? (
                               <>
                                 <Spinner size={12} />
-                                <span>保存中…</span>
+                                <span>{t('common.saving')}</span>
                               </>
                             ) : (
-                              '保存并继续'
+                              t('auth.saveAndContinue')
                             )}
                           </button>
                           <button
@@ -281,20 +271,19 @@ export function LoginScreen() {
                             }}
                             disabled={savingClient}
                           >
-                            返回
+                            {t('auth.back')}
                           </button>
                         </div>
                       </form>
                       <ol className="client-config-steps">
                         <li>
-                          在 GitHub 打开「Settings → Developer settings → OAuth Apps」，点击{' '}
-                          <strong>New OAuth App</strong> 新建应用（回调地址可留空）。
+                          {t('auth.configStep1', { link: t('auth.configStep1Link') })}
                         </li>
                         <li>
-                          进入该 OAuth App 的设置，勾选 <strong>Enable Device Flow</strong> 并保存。
+                          {t('auth.configStep2', { flag: 'Enable Device Flow' })}
                         </li>
                         <li>
-                          复制页面上的 <strong>Client ID</strong> 填入上方并保存，随后会自动发起设备授权。
+                          {t('auth.configStep3', { field: 'Client ID' })}
                         </li>
                       </ol>
                       <div className="client-config-links">
@@ -303,7 +292,7 @@ export function LoginScreen() {
                           className="link-btn"
                           onClick={() => void ui.openExternal(GITHUB_OAUTH_APPS_URL)}
                         >
-                          打开 GitHub OAuth Apps
+                          {t('auth.openOAuthApps')}
                           <IconExternal size={12} />
                         </button>
                         <button
@@ -311,11 +300,11 @@ export function LoginScreen() {
                           className="link-btn"
                           onClick={() => void ui.openExternal(DOCS_DEVICE_FLOW_URL)}
                         >
-                          Device Flow 官方说明
+                          {t('auth.docsDeviceFlow')}
                           <IconExternal size={12} />
                         </button>
                         <button type="button" className="link-btn" onClick={() => ui.openSettings('auth')}>
-                          在设置面板中配置
+                          {t('auth.configureInSettings')}
                         </button>
                       </div>
                     </div>
@@ -345,7 +334,9 @@ export function LoginScreen() {
                     size={14}
                     className={`disclosure-chevron${patOpen || isPatVerifying ? ' is-open' : ''}`}
                   />
-                  <span>{patOpen || isPatVerifying ? '收起 Personal Access Token' : '改用 Personal Access Token（备用）'}</span>
+                  <span>
+                    {patOpen || isPatVerifying ? t('auth.patToggleOpen') : t('auth.patToggleClosed')}
+                  </span>
                 </button>
                 {patOpen || isPatVerifying ? (
                   <div id="pat-panel">
@@ -361,29 +352,27 @@ export function LoginScreen() {
         </section>
         )}
 
-        <p className="login-note">
-          仅读取你的 GitHub 公开资料、已 Star 的仓库及其 Releases，不会修改你的任何数据。
-        </p>
+        <p className="login-note">{t('auth.note')}</p>
 
-        <nav className="login-footer" aria-label="环境与设置">
+        <nav className="login-footer" aria-label={t('auth.footerAria')}>
           {AUTH_PAT_ONLY ? (
             <button
               type="button"
               className="link-btn"
               onClick={() => void ui.openExternal('https://github.com/settings/tokens')}
             >
-              生成 Personal Access Token
+              {t('auth.generatePat')}
             </button>
           ) : (
             <button type="button" className="link-btn" onClick={() => ui.openSettings('auth')}>
-              配置 OAuth Client ID
+              {t('auth.configOAuthFooter')}
             </button>
           )}
           <button type="button" className="link-btn" onClick={() => ui.openSettings('appearance')}>
-            外观
+            {t('common.appearance')}
           </button>
           <button type="button" className="link-btn" onClick={() => ui.openSettings('about')}>
-            关于
+            {t('common.about')}
           </button>
         </nav>
       </div>

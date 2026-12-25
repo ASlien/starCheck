@@ -1,9 +1,11 @@
+import { t } from '@/hooks';
+
 /** 桌面表格骨架（6 行） */
 export function TableSkeleton({ rows = 6 }: { rows?: number }) {
   return (
     <>
       <div className="sr-only" role="status" aria-live="polite">
-        正在载入仓库列表…
+        {t('empty.loadingSkeleton')}
       </div>
       <div className="table-skeleton" aria-hidden="true" data-testid="repo-skeleton">
         <div className="table-skeleton-head">
@@ -50,7 +52,7 @@ export function CardsSkeleton({ cards = 4 }: { cards?: number }) {
   return (
     <>
       <div className="sr-only" role="status" aria-live="polite">
-        正在载入仓库列表…
+        {t('empty.loadingSkeleton')}
       </div>
       <ul className="repo-cards" aria-hidden="true" data-testid="repo-skeleton">
         {Array.from({ length: cards }, (_, index) => (

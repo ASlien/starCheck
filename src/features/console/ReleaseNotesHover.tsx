@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { t } from '@/hooks';
 import { formatBeijingTime, NO_VALUE } from '@/lib/format';
 import type { ReleaseSnapshot } from '@/lib/types';
 
@@ -151,11 +152,11 @@ export function ReleaseNotesHover({ version, snapshot, fallbackNotes, children }
             >
               <div className="notes-head">
                 <span className="notes-version mono">{version}</span>
-                {snapshot ? <span className={`notes-kind${snapshot.prerelease ? ' is-pre' : ''}`}>{snapshot.prerelease ? '测试版' : '正式版'}</span> : null}
+                {snapshot ? <span className={`notes-kind${snapshot.prerelease ? ' is-pre' : ''}`}>{snapshot.prerelease ? t('common.prerelease') : t('common.stable')}</span> : null}
               </div>
-              <div className="notes-meta">发布于北京时间 {publishedText}{snapshot?.title ? ` · ${snapshot.title}` : ''}</div>
+              <div className="notes-meta">{t('console.notesPublishedAt', { time: publishedText })}{snapshot?.title ? ` · ${snapshot.title}` : ''}</div>
               <div className="notes-body" data-testid="release-notes-body">
-                {notes && notes.trim() !== '' ? notes : '该版本暂无更新记录'}
+                {notes && notes.trim() !== '' ? notes : t('console.notesEmpty')}
               </div>
             </div>,
             document.body,

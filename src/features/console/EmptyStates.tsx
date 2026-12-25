@@ -1,3 +1,4 @@
+import { t } from '@/hooks';
 import { EmptyOrbit } from '@/assets/brand';
 import { IconRefresh } from '@/assets/icons';
 import { Spinner } from '@/components/Spinner';
@@ -20,12 +21,12 @@ function RetryButton({ onSync, busy }: RetryProps) {
       {busy ? (
         <>
           <Spinner size={13} />
-          <span>同步中…</span>
+          <span>{t('common.syncing')}</span>
         </>
       ) : (
         <>
           <IconRefresh size={15} />
-          <span>重新同步</span>
+          <span>{t('empty.resync')}</span>
         </>
       )}
     </button>
@@ -39,8 +40,8 @@ export function WaitingFirstSync() {
       <div className="empty-graphic">
         <EmptyOrbit size={104} />
       </div>
-      <h2 className="empty-title">正在等待首次同步</h2>
-      <p className="empty-desc">正在读取你已 Star 的仓库与最新 Release，请稍候…</p>
+      <h2 className="empty-title">{t('empty.waitingTitle')}</h2>
+      <p className="empty-desc">{t('empty.waitingDesc')}</p>
     </div>
   );
 }
@@ -52,8 +53,8 @@ export function EmptyStarState({ onSync, busy }: RetryProps) {
       <div className="empty-graphic">
         <EmptyOrbit size={112} />
       </div>
-      <h2 className="empty-title">还没有 Star 的仓库</h2>
-      <p className="empty-desc">在 GitHub 上 Star 仓库后再回来同步，它们会出现在这里。</p>
+      <h2 className="empty-title">{t('empty.starTitle')}</h2>
+      <p className="empty-desc">{t('empty.starDesc')}</p>
       <div className="empty-actions">
         <RetryButton onSync={onSync} busy={busy} />
       </div>
@@ -68,7 +69,7 @@ export function FirstSyncError({ message, onSync, busy }: RetryProps & { message
       <div className="empty-graphic">
         <EmptyOrbit size={112} />
       </div>
-      <h2 className="empty-title">首次同步未完成</h2>
+      <h2 className="empty-title">{t('empty.firstSyncTitle')}</h2>
       <p className="empty-desc">{message}</p>
       <div className="empty-actions">
         <RetryButton onSync={onSync} busy={busy} />
@@ -84,8 +85,8 @@ export function NotSyncedState({ onSync, busy }: RetryProps) {
       <div className="empty-graphic">
         <EmptyOrbit size={112} />
       </div>
-      <h2 className="empty-title">尚未完成同步</h2>
-      <p className="empty-desc">你已 Star 的仓库还没有同步到本机，重新同步即可开始。</p>
+      <h2 className="empty-title">{t('empty.notSyncedTitle')}</h2>
+      <p className="empty-desc">{t('empty.notSyncedDesc')}</p>
       <div className="empty-actions">
         <RetryButton onSync={onSync} busy={busy} />
       </div>
@@ -100,11 +101,11 @@ export function EmptyFilterState({ onClear }: { onClear: () => void }) {
       <div className="empty-graphic">
         <EmptyOrbit size={104} />
       </div>
-      <h2 className="empty-title">没有符合筛选条件的仓库</h2>
-      <p className="empty-desc">试试调整搜索关键词、分类或变更类型。</p>
+      <h2 className="empty-title">{t('empty.filterTitle')}</h2>
+      <p className="empty-desc">{t('empty.filterDesc')}</p>
       <div className="empty-actions">
         <button type="button" className="btn btn--secondary" data-testid="clear-filters" onClick={onClear}>
-          清除筛选
+          {t('empty.clearFilters')}
         </button>
       </div>
     </div>

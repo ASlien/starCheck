@@ -1,23 +1,26 @@
-import { useSettings } from '@/hooks';
+import { t, useSettings, type Locale, type UiKey } from '@/hooks';
 import type { ThemePreference } from '@/lib/types';
-import { IconMonitor, IconMoon, IconSun } from '@/assets/icons';
+import { IconCheck } from '@/assets/icons';
 
-const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = [
-  { value: 'dark', label: '深色' },
-  { value: 'light', label: '浅色' },
-  { value: 'system', label: '跟随系统' },
+const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; labelKey: UiKey }> = [
+  { value: 'dark', labelKey: 'settings.themeDark' },
+  { value: 'light', labelKey: 'settings.themeLight' },
+  { value: 'nebula', labelKey: 'settings.themeNebula' },
+  { value: 'aurora', labelKey: 'settings.themeAurora' },
+  { value: 'solar', labelKey: 'settings.themeSolar' },
+  { value: 'system', labelKey: 'settings.themeSystem' },
 ];
 
-const THEME_ICONS = {
-  dark: IconMoon,
-  light: IconSun,
-  system: IconMonitor,
-} as const;
+const LOCALE_OPTIONS: ReadonlyArray<{ value: Locale; labelKey: UiKey }> = [
+  { value: 'zh-CN', labelKey: 'settings.localeZhCN' },
+  { value: 'en-US', labelKey: 'settings.localeEnUS' },
+];
 
-/** 设置面板 · 外观：深色 / 浅色 / 跟随系统，即点即生效并持久化 */
+/** 设置面板 · 外观：语言 + 6 套主题卡片，即点即生效并持久化 */
 export function AppearanceSection() {
   const settings = useSettings();
-  const current = settings.settings.theme;
+  const currentTheme = settings.settings.theme;
+  const currentLocale = settings.settings.locale;
 
   return (
     <section
@@ -26,34 +29,62 @@ export function AppearanceSection() {
       aria-labelledby="settings-appearance-title"
     >
       <h3 className="settings-section-title" id="settings-appearance-title">
-        外观
+        {t('settings.appearance')}
       </h3>
+
       <div className="appearance-block">
-        <div className="segmented segmented--appearance" role="radiogroup" aria-label="界面主题">
-          {THEME_OPTIONS.map((option) => {
-            const Icon = THEME_ICONS[option.value];
-            const checked = current === option.value;
+        <div className="appearance-subtitle">{t('settings.language')}</div>
+        <div className="segmented segmented--locale" role="radiogroup" aria-label={t('settings.languageAria')}>
+          {LOCALE_OPTIONS.map((option) => {
+            const checked = currentLocale === option.value;
             return (
               <button
                 key={option.value}
                 type="button"
                 role="radio"
                 aria-checked={checked}
-                className="segmented-item"
+                aria-pressed={checked}
+                className={`segmented-item${checked ? ' is-active' : ''}`}
+                data-testid={`locale-${option.value}`}
+                onClick={() => {
+                  if (!checked) void settings.updateSettings({ locale: option.value });
+                }}
+              >
+                {t(option.labelKey)}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="appearance-subtitle">{t('settings.themeAria')}</div>
+        <div className="theme-grid" role="radiogroup" aria-label={t('settings.themeAria')}>
+          {THEME_OPTIONS.map((option) => {
+            const checked = currentTheme === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={checked}
+                aria-pressed={checked}
+                className={`theme-card${checked ? ' is-selected' : ''}`}
                 data-testid={`theme-${option.value}`}
                 onClick={() => {
                   if (!checked) void settings.updateSettings({ theme: option.value });
                 }}
               >
-                <Icon size={14} />
-                <span>{option.label}</span>
+                <span className="theme-card-swatch" data-palette={option.value} aria-hidden="true">
+                  <span className="theme-swatch-color theme-swatch-color--bg" />
+                  <span className="theme-swatch-color theme-swatch-color--surface" />
+                  <span className="theme-swatch-color theme-swatch-color--accent" />
+                </span>
+                <span className="theme-card-label">{t(option.labelKey)}</span>
+                {checked ? <IconCheck size={13} className="theme-card-check" /> : null}
               </button>
             );
           })}
         </div>
-        <p className="setting-row-desc appearance-desc">
-          即时生效并保存在本机；「跟随系统」会随操作系统的深色 / 浅色外观自动切换。
-        </p>
+        <p className="setting-row-desc appearance-desc">{t('settings.themeDesc')}</p>
       </div>
     </section>
   );

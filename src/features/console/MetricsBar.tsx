@@ -1,4 +1,4 @@
-import { useRepoData } from '@/hooks';
+import { t, useRepoData } from '@/hooks';
 import { formatCount } from '@/lib/format';
 import type { MetricFilterKey } from '@/lib/selectors';
 
@@ -21,11 +21,11 @@ interface MetricItem {
 export function MetricsBar({ active, onSelect }: MetricsBarProps) {
   const { summary } = useRepoData();
   const items: MetricItem[] = [
-    { key: 'all', label: '已 Star', value: summary.total },
-    { key: 'stable', label: '正式版', value: summary.stable },
-    { key: 'prerelease', label: '测试版', value: summary.prerelease },
-    { key: 'noRelease', label: '无 Release', value: summary.noRelease },
-    { key: 'attention', label: '有更新', value: summary.needsAttention, attention: true },
+    { key: 'all', label: t('console.metricAll'), value: summary.total },
+    { key: 'stable', label: t('common.stable'), value: summary.stable },
+    { key: 'prerelease', label: t('common.prerelease'), value: summary.prerelease },
+    { key: 'noRelease', label: t('console.metricNoRelease'), value: summary.noRelease },
+    { key: 'attention', label: t('console.metricAttention'), value: summary.needsAttention, attention: true },
   ];
 
   return (
@@ -33,7 +33,7 @@ export function MetricsBar({ active, onSelect }: MetricsBarProps) {
       className="metrics-bar"
       data-testid="metrics-bar"
       role="group"
-      aria-label="全部已 Star 仓库的概览指标（数字不随筛选变化，点击可按该项筛选列表）"
+      aria-label={t('console.metricsAria')}
     >
       {items.map((item) => {
         const selected = active === item.key;
@@ -47,8 +47,8 @@ export function MetricsBar({ active, onSelect }: MetricsBarProps) {
             aria-pressed={selected}
             title={
               item.key === 'all'
-                ? '显示全部已 Star 仓库'
-                : `仅显示「${item.label}」仓库（${formatCount(item.value)} 个），再次点击恢复全部`
+                ? t('console.metricAllTitle')
+                : t('console.metricTitle', { label: item.label, count: formatCount(item.value) })
             }
             onClick={() => onSelect(item.key)}
           >

@@ -1,3 +1,4 @@
+import { t } from '@/hooks';
 import { APP_VERSION } from '@/lib/format';
 import { OrbitMark } from '@/assets/brand';
 import { IconExternal } from '@/assets/icons';
@@ -12,7 +13,7 @@ export function AboutSection() {
   return (
     <section className="settings-section" id="settings-section-about" aria-labelledby="settings-about-title">
       <h3 className="settings-section-title" id="settings-about-title">
-        关于
+        {t('about.title')}
       </h3>
 
       <div className="about-brand">
@@ -20,24 +21,22 @@ export function AboutSection() {
           <OrbitMark size={34} />
         </span>
         <div className="about-brand-text">
-          <div className="about-name">starCheck · 观星台</div>
+          <div className="about-name">{t('about.brand')}</div>
           <div className="about-version mono" data-testid="app-version">
             v{APP_VERSION}
           </div>
         </div>
       </div>
 
-      <p className="about-desc">
-        观星台：查看你已 Star 的仓库发布了哪些新版本，区分正式版与测试版，并与你的基线版本对账。
-      </p>
+      <p className="about-desc">{t('about.desc')}</p>
 
       <dl className="about-list">
         <div className="about-row">
-          <dt>开源许可</dt>
+          <dt>{t('about.license')}</dt>
           <dd>MIT License</dd>
         </div>
         <div className="about-row">
-          <dt>代码仓库</dt>
+          <dt>{t('about.repo')}</dt>
           <dd>
             <button type="button" className="link-btn" onClick={() => void ui.openExternal(REPO_URL)}>
               ASlien/starCheck
@@ -46,12 +45,12 @@ export function AboutSection() {
           </dd>
         </div>
         <div className="about-row">
-          <dt>数据存储</dt>
-          <dd>仓库缓存、基线、分类与登录凭据仅保存在本机，不上传任何服务器。</dd>
+          <dt>{t('about.storage')}</dt>
+          <dd>{t('about.storageDesc')}</dd>
         </div>
         <div className="about-row">
-          <dt>网络访问</dt>
-          <dd>仅访问 GitHub 白名单只读端点（当前用户、已 Star 仓库与 Releases）；不搜索、不写入。</dd>
+          <dt>{t('about.network')}</dt>
+          <dd>{t('about.networkDesc')}</dd>
         </div>
       </dl>
     </section>

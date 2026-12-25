@@ -1,3 +1,4 @@
+import { t } from '@/hooks';
 import { formatBeijingClock } from '@/lib/format';
 
 export function isFutureIso(iso: string | null | undefined, nowMs: number = Date.now()): boolean {
@@ -21,13 +22,13 @@ export function rateLimitMessage(
   partial: boolean = false,
 ): string {
   const clock = untilIso ? formatBeijingClock(untilIso) : null;
-  const saved = partial ? '；已成功同步的数据已保存' : '';
+  const saved = partial ? t('console.rateLimitSaved') : '';
   if (code === 'SECONDARY_RATE_LIMITED') {
     return clock
-      ? `请求过于频繁，请稍后重试（北京时间 ${clock} 后恢复）${saved}`
-      : `请求过于频繁，请稍后重试${saved}`;
+      ? t('console.rateLimitSecondary', { clock }) + saved
+      : t('console.rateLimitSecondaryNoClock') + saved;
   }
   return clock
-    ? `GitHub API 请求已达上限，将于北京时间 ${clock} 后恢复，可稍后重试${saved}`
-    : `GitHub API 请求已达上限，请稍后重试${saved}`;
+    ? t('console.rateLimitPrimary', { clock }) + saved
+    : t('console.rateLimitPrimaryNoClock') + saved;
 }

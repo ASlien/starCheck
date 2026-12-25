@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useRepoData } from '@/hooks';
+import { t, useRepoData } from '@/hooks';
 import { CATEGORY_NAMES } from '@/lib/classify';
+import { categoryLabel } from '@/lib/format';
 import type { RepoRow } from '@/lib/types';
 import { FloatingPanel } from '@/components/FloatingPanel';
 import { Spinner } from '@/components/Spinner';
@@ -31,6 +32,7 @@ export function CategoryEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
   const rowBusy = repoData.metaUpdatingRepoIds.includes(row.repoId);
   const busy = pending !== null || rowBusy;
   const autoMode = row.categorySource === 'auto';
+  const autoLabel = categoryLabel(row.autoCategory);
 
   const handleSelect = async (category: string) => {
     if (busy) return;
@@ -43,10 +45,10 @@ export function CategoryEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
     try {
       const ok = await repoData.setCategory(row.repoId, category);
       if (ok) {
-        ui.showToast(`分类已更新为「${category}」`, 'success');
+        ui.showToast(t('console.categoryUpdatedToast', { category: categoryLabel(category) }), 'success');
         onClose();
       } else {
-        setError('保存失败，请重试');
+        setError(t('console.saveFailed'));
       }
     } finally {
       setPending(null);
@@ -60,10 +62,10 @@ export function CategoryEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
     try {
       const ok = await repoData.resetCategory(row.repoId);
       if (ok) {
-        ui.showToast(`已恢复自动分类「${row.autoCategory}」`, 'success');
+        ui.showToast(t('console.autoCategoryRestoredToast', { category: autoLabel }), 'success');
         onClose();
       } else {
-        setError('保存失败，请重试');
+        setError(t('console.saveFailed'));
       }
     } finally {
       setPending(null);
@@ -74,17 +76,19 @@ export function CategoryEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
     <FloatingPanel
       anchorEl={anchorEl}
       sheet={sheet}
-      title="修改分类"
+      title={t('console.editCategoryTitle')}
       testId={sheet ? 'category-sheet' : 'category-popover'}
       busy={busy}
       onClose={onClose}
     >
       <div className="editor-head">
-        <span className="editor-title">修改分类</span>
-        <span className="editor-note">{autoMode ? `当前：自动（${row.autoCategory}）` : '当前：手动分类'}</span>
+        <span className="editor-title">{t('console.editCategory')}</span>
+        <span className="editor-note">
+          {autoMode ? t('console.editCategoryAuto', { category: autoLabel }) : t('console.editCategoryManual')}
+        </span>
       </div>
 
-      <div className="cat-list" role="menu" aria-label="选择分类">
+      <div className="cat-list" role="menu" aria-label={t('console.selectCategory')}>
         {CATEGORY_NAMES.map((name) => {
           const selected = row.category === name;
           const itemPending = pending === name;
@@ -99,7 +103,7 @@ export function CategoryEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
               onClick={() => void handleSelect(name)}
             >
               <span className="cat-item-dot" aria-hidden="true" />
-              <span className="cat-item-label">{name}</span>
+              <span className="cat-item-label">{categoryLabel(name)}</span>
               {itemPending ? (
                 <Spinner size={12} />
               ) : selected ? (
@@ -121,7 +125,8 @@ export function CategoryEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
       >
         {pending === AUTO_PENDING ? <Spinner size={14} /> : <IconRefresh size={14} />}
         <span className="cat-item-label">
-          恢复自动分类<span className="cat-item-sub">（{row.autoCategory}）</span>
+          {t('console.resetAutoCategory')}
+          <span className="cat-item-sub">{t('console.autoCategorySuffix', { category: autoLabel })}</span>
         </span>
       </button>
 

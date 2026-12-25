@@ -1,13 +1,28 @@
-import { useAuth, useSync } from '@/hooks';
+import { t, useAuth, useSync } from '@/hooks';
 import { OrbitMark } from '@/assets/brand';
 import { IconGear, IconRefresh } from '@/assets/icons';
 import { Avatar } from '@/components/Avatar';
 import { Spinner } from '@/components/Spinner';
 import { useUi } from '@/components/UiContext';
-import { displayName, formatLastSyncLabel, truncate } from '@/lib/format';
+import { displayName, formatBeijingTime, NO_VALUE, truncate } from '@/lib/format';
 import { isFutureIso } from './syncText';
 
 type PillTone = 'muted' | 'ok' | 'accent' | 'warn' | 'danger' | 'info';
+
+function lastSyncLabel(iso: string | null): string {
+  if (!iso) return t('common.neverSynced');
+  const formatted = formatBeijingTime(iso);
+  if (formatted === NO_VALUE) return t('common.neverSynced');
+  const [datePart, timePart] = formatted.split(' ');
+  const [month, day] = (datePart ?? '').split('-');
+  const [hour, minute] = (timePart ?? '').split(':');
+  return t('common.lastSync', {
+    month: month ?? '',
+    day: day ?? '',
+    hour: hour ?? '',
+    minute: minute ?? '',
+  });
+}
 
 /**
  * 粘性顶栏（PRD §9.5）：
@@ -30,35 +45,37 @@ export function TopBar() {
   const lastSuccessAt = sync.state.lastSuccessAt;
 
   let pillTone: PillTone = 'muted';
-  let pillText = formatLastSyncLabel(lastSuccessAt);
+  let pillText = lastSyncLabel(lastSuccessAt);
   if (offline) {
     pillTone = 'info';
-    pillText = '离线 · 显示缓存';
+    pillText = t('console.syncPillOffline');
   } else if (syncing) {
     pillTone = 'accent';
-    pillText = `同步中 ${sync.state.completed}/${sync.state.total}`;
+    pillText = t('common.syncingProgress', { completed: sync.state.completed, total: sync.state.total });
   } else if (rateLimited) {
     pillTone = 'warn';
-    pillText = '限流中 · 稍后重试';
+    pillText = t('console.syncPillRateLimited');
   } else if (sync.state.phase === 'error') {
     pillTone = 'danger';
-    pillText = '同步有误';
+    pillText = t('console.syncPillError');
   } else if (sync.state.phase === 'partial') {
     pillTone = 'warn';
-    pillText = '部分完成';
+    pillText = t('console.syncPillPartial');
   } else if (lastSuccessAt) {
     pillTone = 'ok';
-    pillText = formatLastSyncLabel(lastSuccessAt);
+    pillText = lastSyncLabel(lastSuccessAt);
   }
 
-  const refreshLabel = syncing ? `同步中 ${sync.state.completed}/${sync.state.total}` : '刷新同步';
+  const refreshLabel = syncing
+    ? t('common.syncingProgress', { completed: sync.state.completed, total: sync.state.total })
+    : t('console.syncNow');
   const refreshTitle = offline
-    ? '当前离线，恢复联网后才能同步'
+    ? t('console.refreshTitleOffline')
     : syncing
-      ? '同步进行中，可在右侧取消'
+      ? t('console.refreshTitleSyncing')
       : rateLimited
-        ? 'GitHub API 限流中，点击会提示恢复时间'
-        : '重新拉取全部仓库的最新 Release（全量同步）';
+        ? t('console.refreshTitleRateLimited')
+        : t('console.refreshTitleNormal');
 
   return (
     <header className="topbar" data-testid="topbar">
@@ -66,7 +83,7 @@ export function TopBar() {
         <div className="topbar-brand">
           <OrbitMark size={20} className="topbar-brand-mark" />
           <span className="topbar-wordmark">starCheck</span>
-          <span className="topbar-sub">观星台</span>
+          <span className="topbar-sub">{t('console.subBrand')}</span>
         </div>
 
         <div className="topbar-actions">
@@ -100,7 +117,7 @@ export function TopBar() {
               data-testid="cancel-sync-button"
               onClick={sync.cancelSync}
             >
-              取消
+              {t('common.cancel')}
             </button>
           ) : null}
 
@@ -108,7 +125,7 @@ export function TopBar() {
             type="button"
             className="icon-btn topbar-settings-btn"
             data-testid="settings-button"
-            aria-label="打开设置"
+            aria-label={t('console.openSettings')}
             onClick={() => ui.openSettings()}
           >
             <IconGear size={18} />
@@ -120,7 +137,7 @@ export function TopBar() {
             type="button"
             className="user-btn"
             data-testid="user-menu"
-            aria-label={`打开设置面板（当前账号 ${name}）`}
+            aria-label={t('console.openSettingsAccount', { name })}
             onClick={() => ui.openSettings('account')}
           >
             <Avatar src={profile?.avatarUrl} login={login} size={28} />
@@ -138,7 +155,7 @@ export function TopBar() {
             type="button"
             className="mobile-avatar-btn"
             data-testid="user-avatar-button"
-            aria-label={`打开设置面板（当前账号 ${name}）`}
+            aria-label={t('console.openSettingsAccount', { name })}
             onClick={() => ui.openSettings('account')}
           >
             <Avatar src={profile?.avatarUrl} login={login} size={32} />

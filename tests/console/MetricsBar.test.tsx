@@ -4,11 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MetricsBar } from '@/features/console/MetricsBar';
 import type { MetricFilterKey } from '@/lib/selectors';
 
-vi.mock('@/hooks', () => ({
-  useRepoData: () => ({
-    summary: { total: 8, stable: 3, prerelease: 2, noRelease: 3, failed: 1, needsAttention: 2 },
-  }),
-}));
+vi.mock('@/hooks', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks')>();
+  return {
+    ...actual,
+    useRepoData: () => ({
+      summary: { total: 8, stable: 3, prerelease: 2, noRelease: 3, failed: 1, needsAttention: 2 },
+    }),
+  };
+});
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useAuth, useAutoSync, useRepoData, useSync } from '@/hooks';
+import { errorMessage, t, useAuth, useAutoSync, useRepoData, useSync } from '@/hooks';
 import type { SyncResult } from '@/lib/types';
 import { filterByMetric, filterRows, sortRows } from '@/lib/selectors';
 import type { MetricFilterKey, RepoFilter, RepoSort } from '@/lib/selectors';
@@ -47,13 +47,20 @@ const SORT_MAP: Record<SortKey, RepoSort> = {
   stars: { key: 'stars', dir: 'desc' },
 };
 
-const METRIC_LABELS: Record<MetricFilterKey, string> = {
-  all: '全部',
-  stable: '正式版',
-  prerelease: '测试版',
-  noRelease: '无 Release',
-  attention: '有更新',
-};
+function metricLabel(key: MetricFilterKey): string {
+  switch (key) {
+    case 'all':
+      return t('console.metricAll');
+    case 'stable':
+      return t('common.stable');
+    case 'prerelease':
+      return t('common.prerelease');
+    case 'noRelease':
+      return t('console.metricNoRelease');
+    case 'attention':
+      return t('console.metricAttention');
+  }
+}
 
 /**
  * 主控制台（signed_in / offline_signed_in）：
@@ -173,21 +180,26 @@ export function ConsoleScreen() {
 
     if (result.phase === 'success') {
       showToast(
-        `同步完成：共 ${result.totalStarred} 个仓库，新增 ${result.added}、移除 ${result.removed}、更新 ${result.succeeded}`,
+        t('console.syncCompleteToast', {
+          totalStarred: result.totalStarred,
+          added: result.added,
+          removed: result.removed,
+          succeeded: result.succeeded,
+        }),
         'success',
       );
     } else if (result.phase === 'partial') {
       if (result.failed > 0) {
-        showToast(`部分仓库同步失败（${result.failed} 个），成功的数据已保存`, 'info');
+        showToast(t('console.partialToast', { failed: result.failed }), 'info');
       } else {
-        showToast('同步因 GitHub API 限流提前结束，已保存已同步的数据', 'error');
+        showToast(t('console.rateLimitStoppedToast'), 'error');
       }
     } else if (result.phase === 'cancelled') {
-      showToast('已取消同步，本次改动未保存', 'info');
+      showToast(t('console.cancelledToast'), 'info');
     } else if (result.phase === 'error') {
       const code = result.error?.code ?? null;
       if (code !== 'UNAUTHORIZED' && code !== 'CANCELLED') {
-        showToast(result.error?.message ?? '同步失败，请稍后重试', 'error');
+        showToast(errorMessage(result.error) || t('console.syncFailedFallback'), 'error');
       }
     }
   }, [sync.state.result, showToast]);
@@ -209,14 +221,14 @@ export function ConsoleScreen() {
   const banners: BannerModel[] = [];
   if (offline) {
     const lastText = lastSuccessAt
-      ? `（最后成功：北京时间 ${formatBeijingTime(lastSuccessAt)}）`
+      ? t('console.offlineBannerLast', { time: formatBeijingTime(lastSuccessAt) })
       : '';
     banners.push({
       key: 'offline',
       tone: 'info',
       role: 'status',
       testId: 'banner-offline',
-      message: `当前处于离线状态，显示的是上次同步的数据${lastText}`,
+      message: t('console.offlineBanner', { lastText }),
     });
   }
 
@@ -233,23 +245,23 @@ export function ConsoleScreen() {
           tone: 'warn',
           testId: 'banner-rate-limit',
           message: rateLimitMessage(errCode, err?.retryAfterAt ?? sync.state.rateLimitedUntil, partial),
-          actions: [{ label: '重试', onClick: handleRefresh }],
+          actions: [{ label: t('common.retry'), onClick: handleRefresh }],
         });
       } else if (partial) {
         banners.push({
           key: 'partial',
           tone: 'warn',
           testId: 'banner-partial',
-          message: `部分仓库同步失败（${failedCount} 个），成功的数据已保存`,
-          actions: [{ label: '重试', onClick: handleRefresh }],
+          message: t('console.partialToast', { failed: failedCount }),
+          actions: [{ label: t('common.retry'), onClick: handleRefresh }],
         });
       } else {
         banners.push({
           key: 'sync-error',
           tone: 'danger',
           testId: 'banner-sync-error',
-          message: err?.message ?? '同步失败，请稍后重试',
-          actions: [{ label: '重试', onClick: handleRefresh }],
+          message: errorMessage(err) || t('console.syncFailedFallback'),
+          actions: [{ label: t('common.retry'), onClick: handleRefresh }],
         });
       }
     } else if (partial) {
@@ -257,8 +269,8 @@ export function ConsoleScreen() {
         key: 'partial',
         tone: 'warn',
         testId: 'banner-partial',
-        message: `部分仓库同步失败（${failedCount} 个），成功的数据已保存`,
-        actions: [{ label: '重试', onClick: handleRefresh }],
+        message: t('console.partialToast', { failed: failedCount }),
+        actions: [{ label: t('common.retry'), onClick: handleRefresh }],
       });
     } else if (rateLimited && sync.state.rateLimitedUntil) {
       banners.push({
@@ -266,7 +278,7 @@ export function ConsoleScreen() {
         tone: 'warn',
         testId: 'banner-rate-limit',
         message: rateLimitMessage('RATE_LIMITED', sync.state.rateLimitedUntil, false),
-        actions: [{ label: '重试', onClick: handleRefresh }],
+        actions: [{ label: t('common.retry'), onClick: handleRefresh }],
       });
     }
   }
@@ -276,9 +288,9 @@ export function ConsoleScreen() {
       key: 'data-error',
       tone: 'danger',
       testId: 'banner-data-error',
-      message: `本地保存失败：${repoData.dataError.message}`,
+      message: t('console.dataErrorBanner', { message: errorMessage(repoData.dataError) }),
       onDismiss: repoData.clearDataError,
-      dismissLabel: '关闭本地保存失败提示',
+      dismissLabel: t('console.dismissDataError'),
     });
   }
 
@@ -291,7 +303,9 @@ export function ConsoleScreen() {
       listContent = <EmptyStarState onSync={handleRefresh} busy={syncing} />;
     } else if (sync.state.phase === 'error') {
       const message =
-        sync.state.error?.message ?? sync.state.result?.error?.message ?? '首次同步没有成功，请稍后重试。';
+        errorMessage(sync.state.error) ||
+        errorMessage(sync.state.result?.error) ||
+        t('console.firstSyncFailedFallback');
       listContent = <FirstSyncError message={message} onSync={handleRefresh} busy={syncing} />;
     } else if (sync.state.phase === 'cancelled') {
       listContent = <NotSyncedState onSync={handleRefresh} busy={syncing} />;
@@ -332,11 +346,11 @@ export function ConsoleScreen() {
             <div className="mobile-sync-row" role="status" aria-live="polite">
               <Spinner size={12} />
               <span className="mobile-sync-text">
-                同步中 {completed}/{total}
+                {t('common.syncingProgress', { completed, total })}
                 {sync.state.currentRepo ? ` · ${sync.state.currentRepo}` : ''}
               </span>
               <button type="button" className="btn-banner" onClick={sync.cancelSync}>
-                取消同步
+                {t('console.syncCancel')}
               </button>
             </div>
           ) : null}
@@ -364,11 +378,13 @@ export function ConsoleScreen() {
             <div
               className="sync-progress"
               role="progressbar"
-              aria-label="同步进度"
+              aria-label={t('console.syncProgressAria')}
               aria-valuemin={0}
               aria-valuemax={total > 0 ? total : undefined}
               aria-valuenow={total > 0 ? completed : undefined}
-              aria-valuetext={total > 0 ? `已处理 ${completed} / ${total}` : '正在准备同步'}
+              aria-valuetext={
+                total > 0 ? t('console.syncProgressText', { completed, total }) : t('console.syncPreparing')
+              }
             >
               <div
                 className={`sync-progress-bar${progressPct === null ? ' is-indeterminate' : ''}`}
@@ -391,14 +407,17 @@ export function ConsoleScreen() {
           {metricFilter !== 'all' ? (
             <div className="metric-filter-hint" data-testid="metric-filter-hint" role="status">
               <span>
-                当前筛选：<strong>{METRIC_LABELS[metricFilter]}</strong> · 显示 {filteredRows.length} 个仓库（上方数字为全量统计）
+                {t('console.metricFilterHint', {
+                  label: metricLabel(metricFilter),
+                  count: filteredRows.length,
+                })}
               </span>
               <button
                 type="button"
                 data-testid="metric-filter-clear"
                 onClick={() => setMetricFilter('all')}
               >
-                恢复全部
+                {t('console.restoreAll')}
               </button>
             </div>
           ) : null}

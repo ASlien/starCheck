@@ -1255,23 +1255,6 @@
 }
 
 /* ------------------------------- 空态 / 等待态 ------------------------------- */
-.waiting-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  font-size: var(--text-sm);
-  line-height: var(--text-sm-lh);
-  color: var(--text-secondary);
-}
-
-.waiting-note .spinner {
-  width: 13px;
-  height: 13px;
-  border-width: 1.5px;
-  color: var(--accent);
-}
-
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -1372,10 +1355,6 @@
 
 .sk-line {
   height: 10px;
-}
-
-.sk-w30 {
-  width: 30%;
 }
 
 .sk-w40 {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRepoData } from '@/hooks';
+import { t, useRepoData } from '@/hooks';
 import { FloatingPanel } from '@/components/FloatingPanel';
 import { Spinner } from '@/components/Spinner';
 import { useUi } from '@/components/UiContext';
@@ -50,7 +50,7 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
       if (cancelled) return;
       setLoading(false);
       if (res.ok) setReleases(res.data);
-      else setLoadError('获取已发布版本失败，请检查网络后重试');
+      else setLoadError(t('console.loadReleasesError'));
     });
     return () => {
       cancelled = true;
@@ -70,10 +70,10 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
     try {
       const ok = await repoData.setBaseline(row.repoId, selected.tagName, selected.body ?? null);
       if (ok) {
-        ui.showToast(`基线版本已保存为 ${selected.tagName}`, 'success');
+        ui.showToast(t('console.baselineSavedToast', { tag: selected.tagName }), 'success');
         onClose();
       } else {
-        setError('保存失败，请重试');
+        setError(t('console.saveFailed'));
       }
     } finally {
       setPending(null);
@@ -87,10 +87,10 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
     try {
       const ok = await repoData.resetBaseline(row.repoId);
       if (ok) {
-        ui.showToast('基线已重置为最新版本', 'success');
+        ui.showToast(t('console.baselineResetToast'), 'success');
         onClose();
       } else {
-        setError('保存失败，请重试');
+        setError(t('console.saveFailed'));
       }
     } finally {
       setPending(null);
@@ -102,7 +102,7 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
       anchorEl={anchorEl}
       sheet={sheet}
       width={340}
-      title="修改基线版本"
+      title={t('console.editBaseline')}
       testId={sheet ? 'baseline-sheet' : 'baseline-popover'}
       busy={busy}
       initialFocusRef={searchRef}
@@ -110,16 +110,16 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
     >
       <div className="baseline-form">
         <div className="editor-head">
-          <span className="editor-title">选择已发布版本</span>
+          <span className="editor-title">{t('console.selectPublishedVersion')}</span>
           {latestTag ? (
-            <span className="editor-note mono" title={`最新 Release：${latestTag}`}>
-              最新 {latestTag}
+            <span className="editor-note mono" title={t('console.latestReleaseTag', { tag: latestTag })}>
+              {t('common.latest')} {latestTag}
             </span>
           ) : (
-            <span className="editor-note">暂无 Release</span>
+            <span className="editor-note">{t('common.noRelease')}</span>
           )}
         </div>
-        <p className="editor-desc">检索并选择该仓库已发布的版本作为基线，不支持手动输入。</p>
+        <p className="editor-desc">{t('console.baselineDesc')}</p>
 
         <div className="baseline-search-wrap">
           <input
@@ -130,30 +130,30 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
             data-testid="baseline-search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="检索版本号、标题或日期…"
+            placeholder={t('console.baselineSearchPlaceholder')}
             autoComplete="off"
             spellCheck={false}
             disabled={busy}
-            aria-label="检索已发布版本"
+            aria-label={t('console.baselineSearchAria')}
           />
         </div>
 
         {loading ? (
           <div className="baseline-status" role="status">
             <Spinner size={13} />
-            <span>正在获取已发布版本…</span>
+            <span>{t('console.loadingReleases')}</span>
           </div>
         ) : null}
         {loadError ? (
           <div className="baseline-status is-error" role="alert" data-testid="baseline-load-error">
             <span>{loadError}</span>
             <button type="button" className="link-btn" onClick={() => setReloadKey((k) => k + 1)}>
-              重试
+              {t('common.retry')}
             </button>
           </div>
         ) : null}
 
-        <ul className="baseline-version-list" data-testid="baseline-version-list" aria-label="已发布版本">
+        <ul className="baseline-version-list" data-testid="baseline-version-list" aria-label={t('console.publishedVersionsAria')}>
           {options.map((item) => {
             const isSelected = item.tagName === selectedTag;
             const isCurrent = item.tagName === row.baselineVersion;
@@ -175,13 +175,15 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
                   <span className="baseline-option-top">
                     <span className="baseline-option-tag mono">{item.tagName}</span>
                     <span className="baseline-option-flags">
-                      {isCurrent ? <span className="baseline-flag">当前</span> : null}
-                      {isLatest ? <span className="baseline-flag is-latest">最新</span> : null}
-                      {item.prerelease ? <span className="baseline-flag is-pre">测试</span> : null}
+                      {isCurrent ? <span className="baseline-flag">{t('common.current')}</span> : null}
+                      {isLatest ? <span className="baseline-flag is-latest">{t('common.latest')}</span> : null}
+                      {item.prerelease ? <span className="baseline-flag is-pre">{t('common.pre')}</span> : null}
                     </span>
                   </span>
                   {item.title ? <span className="baseline-option-title">{item.title}</span> : null}
-                  <span className="baseline-option-date">北京时间 {formatBeijingTime(item.publishedAt)}</span>
+                  <span className="baseline-option-date">
+                    {t('common.beijingTime')} {formatBeijingTime(item.publishedAt)}
+                  </span>
                 </button>
               </li>
             );
@@ -189,7 +191,7 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
         </ul>
 
         {!loading && options.length === 0 ? (
-          <p className="baseline-empty">没有匹配的已发布版本</p>
+          <p className="baseline-empty">{t('console.noMatchingVersions')}</p>
         ) : null}
         {error ? (
           <p className="field-error" role="alert" data-testid="baseline-save-error">
@@ -208,18 +210,18 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
             {pending === 'reset' ? (
               <>
                 <Spinner size={12} />
-                <span>重置中…</span>
+                <span>{t('console.resetting')}</span>
               </>
             ) : (
               <>
                 <IconRotateCcw size={13} />
-                <span>重置为最新</span>
+                <span>{t('console.resetToLatest')}</span>
               </>
             )}
           </button>
           <div className="editor-actions-right">
             <button type="button" className="btn btn--secondary" disabled={busy} onClick={onClose}>
-              取消
+              {t('common.cancel')}
             </button>
             <button
               type="button"
@@ -232,10 +234,10 @@ export function BaselineEditor({ row, anchorEl, sheet, onClose }: EditorProps) {
               {pending === 'save' ? (
                 <>
                   <Spinner size={12} />
-                  <span>保存中…</span>
+                  <span>{t('common.saving')}</span>
                 </>
               ) : (
-                '保存'
+                t('common.save')
               )}
             </button>
           </div>

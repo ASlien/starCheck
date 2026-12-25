@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useAuth } from '@/hooks';
+import { t, useAuth } from '@/hooks';
 import { IconX } from '@/assets/icons';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useFocusTrap, useOverlayLayer, useScrollLock } from '@/components/overlay';
@@ -65,7 +65,7 @@ export function SettingsPanel() {
       await auth.signOut();
       setConfirmOpen(false);
       closeSettings();
-      ui.showToast('已退出登录并清除本机账号数据', 'success');
+      ui.showToast(t('settings.signedOutToast'), 'success');
     } finally {
       setSigningOut(false);
     }
@@ -94,13 +94,13 @@ export function SettingsPanel() {
         {isMobile ? <div className="sheet-handle" aria-hidden="true" /> : null}
         <div className="settings-header">
           <h2 id="settings-title" className="settings-title">
-            设置
+            {t('settings.title')}
           </h2>
           <button
             ref={closeBtnRef}
             type="button"
             className="icon-btn settings-close"
-            aria-label="关闭设置"
+            aria-label={t('settings.close')}
             data-testid="settings-close"
             onClick={closeSettings}
           >
@@ -123,16 +123,17 @@ export function SettingsPanel() {
       {settingsOpen ? createPortal(drawer, document.body) : null}
       <ConfirmDialog
         open={confirmOpen}
-        title="退出登录并清除数据？"
+        title={t('settings.logoutTitle')}
         description={
           <>
-            将退出 <strong className="mono">@{login}</strong>{' '}
-            并清除本机保存的仓库列表、版本基线与分类修改、登录凭据。设备级设置（主题、同步间隔、包含测试版{AUTH_PAT_ONLY ? '' : '、Client ID'}）会保留。
+            {t('settings.logoutDescPrefix')}
+            <strong className="mono">@{login}</strong>{' '}
+            {t('settings.logoutDescMiddle', { extra: AUTH_PAT_ONLY ? '' : t('settings.logoutDescExtra') })}
           </>
         }
-        confirmLabel="退出并清除"
-        cancelLabel="取消"
-        busyLabel="退出中…"
+        confirmLabel={t('settings.logoutConfirm')}
+        cancelLabel={t('common.cancel')}
+        busyLabel={t('settings.loggingOut')}
         tone="danger"
         testId="logout-confirm"
         onCancel={() => setConfirmOpen(false)}

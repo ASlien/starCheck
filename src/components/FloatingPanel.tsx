@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
+import { t } from '@/hooks';
 import { useFocusTrap, useOverlayLayer, useScrollLock } from './overlay';
 import { IconX } from '@/assets/icons';
 
@@ -123,7 +124,7 @@ export function FloatingPanel({
           <div className="sheet-handle" aria-hidden="true" />
           <div className="sheet-head">
             <h2 className="sheet-title">{title}</h2>
-            <button type="button" className="icon-btn" aria-label="关闭" onClick={onClose}>
+            <button type="button" className="icon-btn" aria-label={t('common.close')} onClick={onClose}>
               <IconX size={18} />
             </button>
           </div>

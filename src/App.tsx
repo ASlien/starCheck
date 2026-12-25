@@ -1,4 +1,6 @@
+import { useSyncExternalStore } from 'react';
 import { AppStateProvider, useAuth } from '@/hooks';
+import { getState, subscribe } from '@/hooks/store';
 import { UiProvider } from '@/components/UiContext';
 import { BootScreen } from '@/features/auth/BootScreen';
 import { LoginScreen } from '@/features/auth/LoginScreen';
@@ -14,6 +16,13 @@ import { SettingsPanel } from '@/features/settings/SettingsPanel';
  */
 function Root() {
   const auth = useAuth();
+  // 订阅 settings.locale 字符串快照（原值、不新建对象）：语言切换时整棵子树即时重渲染以重新读取 t()，
+  // 不 remount、不丢筛选/滚动态，也不改动 store 状态。
+  useSyncExternalStore(
+    subscribe,
+    () => getState().settings.locale,
+    () => getState().settings.locale,
+  );
 
   if (auth.status === 'bootstrapping') {
     return <BootScreen />;

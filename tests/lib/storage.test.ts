@@ -65,6 +65,7 @@ describe('storage.STORAGE_KEYS / DEFAULT_SETTINGS', () => {
       autoSync: true,
       syncIntervalMinutes: 60,
       theme: 'dark',
+      locale: 'zh-CN',
       clientId: '',
     });
   });
@@ -92,6 +93,7 @@ describe('storage.sanitizeSettings', () => {
       autoSync: false,
       syncIntervalMinutes: 180,
       theme: 'light',
+      locale: 'zh-CN',
       clientId: 'my-client-id',
     });
   });
@@ -116,6 +118,27 @@ describe('storage.sanitizeSettings', () => {
 
   it('schemaVersion 始终归一为 1', () => {
     expect(sanitizeSettings({ schemaVersion: 9, theme: 'light' }).schemaVersion).toBe(1);
+  });
+
+  it('v1.3：6 套主题白名单与双语 locale 白名单，非法分别回退 dark / zh-CN', () => {
+    for (const theme of ['dark', 'light', 'system', 'nebula', 'aurora', 'solar'] as const) {
+      expect(sanitizeSettings({ theme }).theme).toBe(theme);
+    }
+    expect(sanitizeSettings({ theme: 'nebula', locale: 'en-US' })).toEqual({
+      ...DEFAULT_SETTINGS,
+      theme: 'nebula',
+      locale: 'en-US',
+    });
+    expect(sanitizeSettings({ theme: 'invalid', locale: 'fr-FR' })).toEqual({
+      ...DEFAULT_SETTINGS,
+      theme: 'dark',
+      locale: 'zh-CN',
+    });
+    // 旧数据缺 locale 自动回退默认，不升 schemaVersion
+    expect(sanitizeSettings({ schemaVersion: 1, theme: 'light' })).toEqual({
+      ...DEFAULT_SETTINGS,
+      theme: 'light',
+    });
   });
 });
 

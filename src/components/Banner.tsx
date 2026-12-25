@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '@/hooks';
 import { IconAlertCircle, IconAlertTriangle, IconInfo, IconX } from '@/assets/icons';
 
 export type BannerTone = 'info' | 'warn' | 'danger';
@@ -27,7 +28,7 @@ const TONE_ICON = {
 } as const;
 
 /** 常驻横幅（PRD §9.5）：整宽、高自适应 40、圆角 8、语义色软底 + 同色文字。 */
-export function Banner({ tone, message, actions, onDismiss, dismissLabel = '关闭提示', role, testId }: BannerProps) {
+export function Banner({ tone, message, actions, onDismiss, dismissLabel = t('common.dismissHint'), role, testId }: BannerProps) {
   const Icon = TONE_ICON[tone];
   const ariaRole = role ?? (tone === 'info' ? 'status' : 'alert');
   return (

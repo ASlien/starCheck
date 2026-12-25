@@ -5,6 +5,16 @@
 import type { BaselineStatus, ChangeType, ReleaseStatus, TokenType, UserProfile } from './types';
 
 export { APP_VERSION, APP_NAME } from './platform';
+export {
+  DEFAULT_LOCALE,
+  SUPPORTED_LOCALES,
+  categoryLabel,
+  getLocale,
+  setLocale,
+  tLib,
+  type LibI18nKey,
+  type Locale,
+} from './i18n';
 
 export const SHANGHAI_TIME_ZONE = 'Asia/Shanghai';
 export const NO_VALUE = '—'; // U+2014

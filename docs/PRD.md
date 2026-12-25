@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 产品名称 | `starCheck`（小写 s、大写 C，全文/三端统一）；GitHub 仓库 `ASlien/starCheck`；应用 ID `io.github.aslien.starcheck` |
-| 文档版本 | v1.2（v1.1：主理人裁决回填——品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`copyText` 钩子、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` 导出的单一事实源、Android 返回键 `starcheck:back` 事件约定） |
+| 文档版本 | v1.3（v1.1：主理人裁决回填——品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`copyText` 钩子、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` 导出的单一事实源、Android 返回键 `starcheck:back` 事件约定；**v1.3 增量：中英双语引擎、6 套主题（新增 nebula/aurora/solar）、Electron locales 裁剪与历史产物清理脚本；业务语义、分类存储值、UTC+8 规则、错误码、存储 key 与安全基线不变**） |
 | 定稿日期 | 2026-12-24 |
 | 负责人 | 产品设计师 蓝本清 |
 | 配套契约 | [`docs/INTERFACE.md`](./INTERFACE.md)（所有类型、函数签名、存储 key、IPC 以该文档为准） |
@@ -55,7 +55,7 @@
 | S8 | 基线版本 | 首次观察到 Release 时自动初始化为当时最新 tag；可手动编辑；与最新版比较得出状态；可重置为最新 |
 | S9 | 同步设置 | 是否包含测试版、自动同步开关、同步间隔（15/30/60/180/360/720/1440 分钟）、立即全量同步、上次成功时间 |
 | S10 | 设置面板 | 账号（当前用户、退出登录并清除数据）、授权（Client ID、设备码说明、重新授权）、同步、外观（深/浅/跟随系统）、关于 |
-| S11 | 主题 | 深色（默认）+ 浅色 + 跟随系统；token 见 §9.2 |
+| S11 | 主题 | 深色（默认）+ 浅色 + 跟随系统 + 星云紫 `nebula` + 极光绿 `aurora` + 日珥琥珀 `solar`（v1.3 增量）；token 见 §9.2 |
 | S12 | 三端壳 | Electron（Windows/macOS）：系统浏览器打开外链、安全存储（safeStorage）、原生 HTTP 通道；Capacitor（Android）：系统浏览器打开外链、Preferences 存储、原生 HTTP、返回键 |
 | S13 | 可维护交付 | 文档（README、PRD、INTERFACE）、单元测试（版本比较/时间/分类/错误映射/对账）、GitHub Actions CI 与三端构建产物 |
 
@@ -74,7 +74,7 @@
 | N9 | 多账号并存、多账号切换列表、团队/组织共享配置 | 单账号单会话；切换账号 = 退出并清除后重新登录 |
 | N10 | 云同步 / 账号数据上云 / 跨设备同步设置 | 全部本地存储 |
 | N11 | 自动更新器（Electron autoUpdater）、应用商店上架、签名与公证 | 产物为可运行构建；代码签名/公证列为发布方可选操作 |
-| N12 | 国际化（i18n） | 仅简体中文界面 |
+| N12 | 国际化（i18n） | v1.2 基线：仅简体中文界面；**v1.3 增量：中英双语引擎（`zh-CN` 默认 / `en-US`）与 6 套主题底层支持**，但不引入第三方 i18n 库、不做自动语言检测、不做语言包懒加载；GitHub 数据、分类存储值 `CATEGORY_NAMES`、北京时间 UTC+8 规则与错误码枚举不变 |
 | N13 | 仓库主页跳转、列表内搜索 GitHub、导出 CSV | 仅 Release 链接可外跳；搜索只作用于本地已同步数据 |
 | N14 | 通知已读/忽略某版本、"不再提示该仓库" | 无 |
 | N15 | 富文本/图片头像兜底绘制 | 头像加载失败用首字母占位圆 |
@@ -348,7 +348,8 @@
 | 包含测试版 | `includePrerelease` | `true` | 开关 | 下次抓取 Release 时；修改后增量同步自动重取所有仓库（因 `includePrerelease` 不一致） |
 | 自动同步 | `autoSync` | `true` | 开关 | 定时器：`lastSuccessAt + syncIntervalMinutes` 到期时触发增量同步；仅 `signed_in` 且在线时 |
 | 同步间隔 | `syncIntervalMinutes` | `60` | `15/30/60/180/360/720/1440`（15 分钟 / 30 分钟 / 1 小时 / 3 小时 / 6 小时 / 12 小时 / 24 小时） | 同上；改小后若已到期立即触发一次增量同步 |
-| 主题 | `theme` | `dark` | `dark` / `light` / `system` | 立即写入 `html[data-theme]`（`system` 时按 `prefers-color-scheme` 解析为 dark/light） |
+| 主题（v1.3 增量） | `theme` | `dark` | `dark` / `light` / `system` / `nebula` / `aurora` / `solar` | 立即写入 `html[data-theme]`（`system` 按 `prefers-color-scheme` 解析为 dark/light，其余 5 值原样写入）；`color-scheme` 由 `dark`/`nebula`/`aurora` 决定 |
+| 界面语言（v1.3 增量） | `locale` | `zh-CN` | `zh-CN` / `en-US` | 同步 lib 双语引擎并写 `html[lang]`；旧数据缺字段自动回退 `zh-CN`，`schemaVersion` 保持 `1` |
 | OAuth Client ID（覆盖值） | `clientId` | `''` | 字符串（trim 后保存；空=使用构建注入 `VITE_GITHUB_CLIENT_ID`） | 下一次发起设备码登录时 |
 | 数据版本 | `schemaVersion` | `1` | 常量 | 迁移预留（非 1 时回退默认值并备份原值到 `sc.v1.settings.bak`） |
 
@@ -395,7 +396,14 @@
 - **数据即仪表**：版本号、时间、计数一律等宽数字（`font-variant-numeric: tabular-nums`），列对齐；状态用"色点 + 文本"双编码，不只靠颜色。
 - **留白与密度**：桌面信息密度中高（行高 72px 双行），移动端卡片呼吸感（间距 12px、内边距 14/16px）。
 
-### 9.2 色彩 Token（`src/styles/tokens.css`，`html[data-theme="dark"|"light"]`）
+### 9.2 色彩 Token（`src/styles/tokens.css`，`html[data-theme="dark"|"light"|"nebula"|"aurora"|"solar"]`）
+
+> **v1.3 增量**：`dark` 与 `light` 色值一字不改；删除 `html[data-theme="system"]` 的重复色板（`system` 已解析）；新增 3 套完整语义色块（沿用全部 40 个语义 CSS 变量，组件样式零改动），均满足 WCAG AA 对比度：
+> - `nebula`（星云紫·暗）：底 `#0B0716`，accent `#B98CFF`，辅色 `#F07AB8`
+> - `aurora`（极光绿·暗）：底 `#061210`，accent `#5EE6A8`，辅色 `#7AD7F0`
+> - `solar`（日珥琥珀·浅）：底 `#FBF7F0`，accent `#B85D16`，辅色 `#8A4B8C`
+>
+> `:root` 另增 18 个主题预览色板变量 `--palette-{dark,light,system,nebula,aurora,solar}-{bg,surface,accent}`，取各主题既有语义色，避免设置面板硬编码色值；`system` 预览取 `dark` 基线。
 
 | Token | Dark（默认） | Light | 用途 |
 | --- | --- | --- | --- |

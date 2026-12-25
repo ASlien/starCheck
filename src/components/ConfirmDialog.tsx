@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { t } from '@/hooks';
 import { useFocusTrap, useOverlayLayer, useScrollLock } from './overlay';
 import { Spinner } from './Spinner';
 
@@ -26,8 +27,8 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  cancelLabel = '取消',
-  busyLabel = '处理中…',
+  cancelLabel = t('common.cancel'),
+  busyLabel = t('common.processing'),
   tone = 'primary',
   onCancel,
   onConfirm,

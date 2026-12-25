@@ -1,7 +1,9 @@
 /**
  * 错误模型（INTERFACE §4）。
  * 注意：本文件不得 import `./types`（避免循环），`types.ts` 只以 `import type` 引用这里的 `AppErrorCode`。
+ * v1.3：默认文案改由 `./i18n` 的 `tLib` 提供；`i18n` 仅以 `import type` 引用本文件，无运行时环。
  */
+import { tLib } from './i18n';
 
 export type AppErrorCode =
   | 'NETWORK_ERROR' // transport 失败（离线/DNS/连接中断）
@@ -39,32 +41,32 @@ export const ok = <T>(data: T): Result<T> => ({ ok: true, data });
 
 export const err = <T = never>(error: AppError): Result<T> => ({ ok: false, error });
 
-const DEFAULT_MESSAGES: Record<AppErrorCode, string> = {
-  NETWORK_ERROR: '网络连接失败，请检查网络后重试',
-  TIMEOUT: '请求超时，请稍后重试',
-  SERVER_ERROR: 'GitHub 服务暂时不可用，请稍后重试',
-  UNAUTHORIZED: '登录凭据无效或已过期，请重新登录',
-  FORBIDDEN: 'GitHub 拒绝了该请求（权限不足或访问受限）',
-  NOT_FOUND: '请求的资源不存在',
-  RATE_LIMITED: 'GitHub API 请求已达上限，请稍后重试',
-  SECONDARY_RATE_LIMITED: '请求过于频繁，请稍后重试',
-  VALIDATION_ERROR: '输入内容不合法',
-  NO_CLIENT_ID: '尚未配置 OAuth Client ID',
-  INVALID_CLIENT_ID: 'OAuth Client ID 无效，请检查后重试',
-  DEVICE_FLOW_DISABLED: '该 OAuth App 未启用 Device Flow，请在 GitHub 应用设置中开启',
-  AUTH_EXPIRED: '授权码已过期，请重新获取',
-  AUTH_DENIED: '你拒绝了授权，未完成登录',
-  CANCELLED: '操作已取消',
-  UNSAFE_URL: '链接不在允许的外部域名白名单内，已阻止打开',
-  STORAGE_ERROR: '本地存储读写失败',
-  PLATFORM_ERROR: '平台能力不可用',
-  SYNC_BUSY: '已有同步正在进行',
-  INVALID_RESPONSE: 'GitHub 返回了无法识别的数据',
-  UNKNOWN: '发生未知错误',
-};
+const ALL_CODES: readonly AppErrorCode[] = [
+  'NETWORK_ERROR',
+  'TIMEOUT',
+  'SERVER_ERROR',
+  'UNAUTHORIZED',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'RATE_LIMITED',
+  'SECONDARY_RATE_LIMITED',
+  'VALIDATION_ERROR',
+  'NO_CLIENT_ID',
+  'INVALID_CLIENT_ID',
+  'DEVICE_FLOW_DISABLED',
+  'AUTH_EXPIRED',
+  'AUTH_DENIED',
+  'CANCELLED',
+  'UNSAFE_URL',
+  'STORAGE_ERROR',
+  'PLATFORM_ERROR',
+  'SYNC_BUSY',
+  'INVALID_RESPONSE',
+  'UNKNOWN',
+];
 
 export function defaultErrorMessage(code: AppErrorCode): string {
-  return DEFAULT_MESSAGES[code] ?? DEFAULT_MESSAGES.UNKNOWN;
+  return tLib(`errors.${code}`);
 }
 
 export function appError(
@@ -92,8 +94,6 @@ export function isFatalSyncError(code: AppErrorCode): boolean {
 export function isRateLimitError(code: AppErrorCode): boolean {
   return code === 'RATE_LIMITED' || code === 'SECONDARY_RATE_LIMITED';
 }
-
-const ALL_CODES: readonly AppErrorCode[] = Object.keys(DEFAULT_MESSAGES) as AppErrorCode[];
 
 /** 把原生桥/未知来源的字符串错误码收敛为合法的 `AppErrorCode`（未知 → fallback）。 */
 export function normalizeErrorCode(raw: unknown, fallback: AppErrorCode = 'UNKNOWN'): AppErrorCode {

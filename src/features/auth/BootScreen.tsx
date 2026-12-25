@@ -1,3 +1,4 @@
+import { t } from '@/hooks';
 import { OrbitMark } from '@/assets/brand';
 import { Spinner } from '@/components/Spinner';
 
@@ -10,11 +11,11 @@ export function BootScreen() {
       </div>
       <div className="boot-wordmark" aria-hidden="true">
         starCheck
-        <span className="boot-cn-name">观星台</span>
+        <span className="boot-cn-name">{t('auth.brandCnName')}</span>
       </div>
       <div className="boot-status" role="status" aria-live="polite">
         <Spinner size={12} />
-        <span>正在恢复会话…</span>
+        <span>{t('auth.bootRestoring')}</span>
       </div>
     </div>
   );

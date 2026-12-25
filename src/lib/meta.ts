@@ -4,6 +4,7 @@
  */
 import { classifyRepo, isCategoryName, type CategoryName } from './classify';
 import { appError, err, ok, type Result } from './errors';
+import { tLib } from './i18n';
 import { loadMetaMap, loadReleases, loadRepos, saveMetaMap } from './storage';
 import type { RepoMeta, StarredRepo } from './types';
 
@@ -37,7 +38,7 @@ async function loadContext(repoId: number): Promise<Result<MetaContext>> {
   try {
     const repos = await loadRepos();
     const repo = repos.find((r) => r.repoId === repoId);
-    if (!repo) return err(appError('NOT_FOUND', { message: '仓库不存在，请先同步' }));
+    if (!repo) return err(appError('NOT_FOUND', { message: tLib('common.meta.repoNotFound') }));
     const metaMap = await loadMetaMap();
     return ok({ repo, metaMap, now: new Date().toISOString() });
   } catch {
@@ -66,7 +67,7 @@ export async function setRepoCategory(repoId: number, category: string): Promise
     if (!ctxR.ok) return ctxR;
     const ctx = ctxR.data;
     if (typeof category !== 'string' || !isCategoryName(category)) {
-      return err(appError('VALIDATION_ERROR', { message: '分类不在预置范围内' }));
+      return err(appError('VALIDATION_ERROR', { message: tLib('common.meta.categoryOutOfRange') }));
     }
     const meta = ensureMeta(ctx);
     meta.category = category;
@@ -107,11 +108,11 @@ export async function setRepoBaseline(
     if (v === '') return resetRepoBaselineToLatest(repoId);
     if (v.length > MAX_BASELINE_LENGTH || INVALID_BASELINE_CHARS.test(v)) {
       return err(
-        appError('VALIDATION_ERROR', { message: '版本号只能包含字母、数字与 . _ - + /，且不超过 64 个字符' }),
+        appError('VALIDATION_ERROR', { message: tLib('common.meta.invalidBaseline') }),
       );
     }
     if (typeof notes === 'string' && notes.length > MAX_BASELINE_NOTES_LENGTH) {
-      return err(appError('VALIDATION_ERROR', { message: '更新记录过长，无法保存' }));
+      return err(appError('VALIDATION_ERROR', { message: tLib('common.meta.notesTooLong') }));
     }
     const ctx = ctxR.data;
     const meta = ensureMeta(ctx);

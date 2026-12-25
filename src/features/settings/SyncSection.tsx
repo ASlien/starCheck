@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useAuth, useRepoData, useSettings, useSync } from '@/hooks';
+import { t, useAuth, useRepoData, useSettings, useSync, type UiKey } from '@/hooks';
 import { SYNC_INTERVAL_OPTIONS } from '@/lib/types';
 import type { SyncIntervalMinutes } from '@/lib/types';
 import { formatBeijingTime } from '@/lib/format';
@@ -8,14 +8,14 @@ import { Spinner } from '@/components/Spinner';
 import { useUi } from '@/components/UiContext';
 import { isFutureIso, rateLimitMessage } from '@/features/console/syncText';
 
-const INTERVAL_LABELS: Record<SyncIntervalMinutes, string> = {
-  15: '每 15 分钟',
-  30: '每 30 分钟',
-  60: '每 1 小时',
-  180: '每 3 小时',
-  360: '每 6 小时',
-  720: '每 12 小时',
-  1440: '每 24 小时',
+const INTERVAL_KEYS: Record<SyncIntervalMinutes, UiKey> = {
+  15: 'settings.interval15',
+  30: 'settings.interval30',
+  60: 'settings.interval60',
+  180: 'settings.interval180',
+  360: 'settings.interval360',
+  720: 'settings.interval720',
+  1440: 'settings.interval1440',
 };
 
 function SwitchButton({
@@ -66,29 +66,26 @@ export function SyncSection() {
   const handleToggleInclude = async () => {
     const next = !s.includePrerelease;
     await settings.updateSettings({ includePrerelease: next });
-    ui.showToast(
-      next ? '已开启包含测试版，将在下次同步后生效' : '已关闭包含测试版，将在下次同步后生效',
-      'info',
-    );
+    ui.showToast(next ? t('settings.includeOnToast') : t('settings.includeOffToast'), 'info');
   };
 
   const handleToggleAuto = async () => {
     const next = !s.autoSync;
     await settings.updateSettings({ autoSync: next });
-    ui.showToast(next ? '已开启自动同步' : '已关闭自动同步', 'info');
+    ui.showToast(next ? t('settings.autoOnToast') : t('settings.autoOffToast'), 'info');
   };
 
   const handleIntervalChange = async (raw: string) => {
     const minutes = Number(raw) as SyncIntervalMinutes;
     if (!SYNC_INTERVAL_OPTIONS.includes(minutes)) return;
     await settings.updateSettings({ syncIntervalMinutes: minutes });
-    ui.showToast(`同步间隔已设为${INTERVAL_LABELS[minutes]}`, 'info');
+    ui.showToast(t('settings.intervalToast', { label: t(INTERVAL_KEYS[minutes]) }), 'info');
   };
 
   const handleSyncNow = async () => {
     if (syncing) return;
     if (offline) {
-      ui.showToast('当前处于离线状态，无法发起同步', 'error');
+      ui.showToast(t('settings.offlineCannotSync'), 'error');
       return;
     }
     if (rateLimited && sync.state.rateLimitedUntil) {
@@ -100,32 +97,30 @@ export function SyncSection() {
 
   let nextAutoText: ReactNode;
   if (!s.autoSync) {
-    nextAutoText = '已关闭';
+    nextAutoText = t('settings.autoOff');
   } else if (offline) {
-    nextAutoText = '离线中，联网后重新安排';
+    nextAutoText = t('settings.offlineReschedule');
   } else if (nextAutoSyncAt) {
-    nextAutoText = `约 ${formatBeijingTime(nextAutoSyncAt)}（北京时间）`;
+    nextAutoText = t('settings.nextAutoAt', { time: formatBeijingTime(nextAutoSyncAt) });
   } else {
-    nextAutoText = '尚未安排';
+    nextAutoText = t('settings.notScheduled');
   }
 
   return (
     <section className="settings-section" id="settings-section-sync" aria-labelledby="settings-sync-title">
       <h3 className="settings-section-title" id="settings-sync-title">
-        同步
+        {t('settings.sync')}
       </h3>
 
       <div className="setting-row">
         <div className="setting-row-main">
-          <div className="setting-row-label">包含测试版</div>
-          <div className="setting-row-desc">
-            开启后「最新 Release」可能是预发布版本（测试版）；修改在下次同步后生效。
-          </div>
+          <div className="setting-row-label">{t('settings.includePrerelease')}</div>
+          <div className="setting-row-desc">{t('settings.includePrereleaseDesc')}</div>
         </div>
         <div className="setting-row-control">
           <SwitchButton
             checked={s.includePrerelease}
-            label="包含测试版"
+            label={t('settings.includePrerelease')}
             testId="switch-include-prerelease"
             onToggle={() => void handleToggleInclude()}
           />
@@ -134,13 +129,13 @@ export function SyncSection() {
 
       <div className="setting-row">
         <div className="setting-row-main">
-          <div className="setting-row-label">自动同步</div>
-          <div className="setting-row-desc">按间隔在前台自动做增量同步；仅在已登录且在线时触发。</div>
+          <div className="setting-row-label">{t('settings.autoSync')}</div>
+          <div className="setting-row-desc">{t('settings.autoSyncDesc')}</div>
         </div>
         <div className="setting-row-control">
           <SwitchButton
             checked={s.autoSync}
-            label="自动同步"
+            label={t('settings.autoSync')}
             testId="switch-auto-sync"
             onToggle={() => void handleToggleAuto()}
           />
@@ -149,13 +144,13 @@ export function SyncSection() {
 
       <div className="setting-row">
         <div className="setting-row-main">
-          <div className="setting-row-label">同步间隔</div>
-          <div className="setting-row-desc">自动同步的触发间隔；手动「刷新同步」始终为全量同步。</div>
+          <div className="setting-row-label">{t('settings.syncInterval')}</div>
+          <div className="setting-row-desc">{t('settings.syncIntervalDesc')}</div>
         </div>
         <div className="setting-row-control">
           <span className="select-wrap">
             <label htmlFor="settings-interval" className="sr-only">
-              同步间隔
+              {t('settings.syncInterval')}
             </label>
             <select
               id="settings-interval"
@@ -166,7 +161,7 @@ export function SyncSection() {
             >
               {SYNC_INTERVAL_OPTIONS.map((minutes) => (
                 <option key={minutes} value={minutes}>
-                  {INTERVAL_LABELS[minutes]}
+                  {t(INTERVAL_KEYS[minutes])}
                 </option>
               ))}
             </select>
@@ -177,25 +172,30 @@ export function SyncSection() {
 
       <dl className="sync-info">
         <div className="sync-info-row">
-          <dt>上次成功同步</dt>
+          <dt>{t('settings.lastSuccess')}</dt>
           <dd className="mono">
-            {lastSuccessAt ? `${formatBeijingTime(lastSuccessAt)}（北京时间）` : '尚未成功同步'}
+            {lastSuccessAt
+              ? t('settings.lastSuccessAt', { time: formatBeijingTime(lastSuccessAt) })
+              : t('settings.neverSynced')}
           </dd>
         </div>
         <div className="sync-info-row">
-          <dt>下次自动同步</dt>
+          <dt>{t('settings.nextAuto')}</dt>
           <dd>{nextAutoText}</dd>
         </div>
         <div className="sync-info-row">
-          <dt>数据缓存</dt>
+          <dt>{t('settings.cache')}</dt>
           <dd>
-            {repoData.summary.total} 个仓库 · {cachedReleaseCount} 条 Release 记录
+            {t('settings.cacheValue', {
+              repos: repoData.summary.total,
+              releases: cachedReleaseCount,
+            })}
           </dd>
         </div>
         {rateLimited && sync.state.rateLimitedUntil ? (
           <div className="sync-info-row sync-info-row--warn">
-            <dt>API 限流</dt>
-            <dd>将于 {formatBeijingTime(sync.state.rateLimitedUntil)}（北京时间）后恢复</dd>
+            <dt>{t('settings.apiRateLimit')}</dt>
+            <dd>{t('settings.rateLimitRecovers', { time: formatBeijingTime(sync.state.rateLimitedUntil) })}</dd>
           </div>
         ) : null}
       </dl>
@@ -212,17 +212,17 @@ export function SyncSection() {
           <>
             <Spinner size={14} />
             <span>
-              同步中 {sync.state.completed}/{sync.state.total}
+              {t('common.syncingProgress', { completed: sync.state.completed, total: sync.state.total })}
             </span>
           </>
         ) : (
           <>
             <IconRefresh size={15} />
-            <span>立即全量同步</span>
+            <span>{t('settings.syncNowFull')}</span>
           </>
         )}
       </button>
-      {offline ? <p className="setting-hint">当前处于离线状态，无法发起同步。</p> : null}
+      {offline ? <p className="setting-hint">{t('settings.offlineCannotSync')}</p> : null}
     </section>
   );
 }

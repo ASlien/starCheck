@@ -10,11 +10,13 @@ import {
   type AuthSession,
   type IsoDateTime,
   type KVAdapter,
+  type Locale,
   type ReleaseInfo,
   type ReleaseSnapshot,
   type RepoMeta,
   type StarredRepo,
   type SyncSummary,
+  type ThemePreference,
   type UserProfile,
 } from './types';
 
@@ -37,8 +39,12 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
   autoSync: true,
   syncIntervalMinutes: 60,
   theme: 'dark',
+  locale: 'zh-CN',
   clientId: '',
 });
+
+const THEME_OPTIONS: readonly ThemePreference[] = ['dark', 'light', 'system', 'nebula', 'aurora', 'solar'];
+const LOCALE_OPTIONS: readonly Locale[] = ['zh-CN', 'en-US'];
 
 function warn(context: string, detail?: string): void {
   try {
@@ -73,13 +79,15 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     typeof r.syncIntervalMinutes === 'number' && intervals.includes(r.syncIntervalMinutes)
       ? (r.syncIntervalMinutes as AppSettings['syncIntervalMinutes'])
       : base.syncIntervalMinutes;
-  const theme = r.theme === 'dark' || r.theme === 'light' || r.theme === 'system' ? r.theme : 'dark';
+  const theme = THEME_OPTIONS.includes(r.theme as ThemePreference) ? (r.theme as ThemePreference) : 'dark';
+  const locale = LOCALE_OPTIONS.includes(r.locale as Locale) ? (r.locale as Locale) : 'zh-CN';
   return {
     schemaVersion: 1,
     includePrerelease: typeof r.includePrerelease === 'boolean' ? r.includePrerelease : base.includePrerelease,
     autoSync: typeof r.autoSync === 'boolean' ? r.autoSync : base.autoSync,
     syncIntervalMinutes: interval,
     theme,
+    locale,
     clientId: typeof r.clientId === 'string' ? r.clientId.trim() : '',
   };
 }

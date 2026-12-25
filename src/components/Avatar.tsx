@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { avatarInitial } from '@/lib/format';
+import { t } from '@/hooks';
 
 export interface AvatarProps {
   src?: string | null;
@@ -28,7 +29,7 @@ export function Avatar({ src, login, size = 28, className }: AvatarProps) {
         <img
           className="avatar-img"
           src={src ?? ''}
-          alt={`@${login} 的头像`}
+          alt={t('tooltip.avatarAlt', { login })}
           width={size}
           height={size}
           draggable={false}

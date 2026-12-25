@@ -1,5 +1,7 @@
 import { useId } from 'react';
+import { t } from '@/hooks';
 import { CATEGORY_NAMES } from '@/lib/classify';
+import { categoryLabel } from '@/lib/format';
 import { IconChevronDown, IconSearch, IconX } from '@/assets/icons';
 
 export type ChangeTypeFilter = 'all' | 'stable' | 'prerelease';
@@ -10,18 +12,22 @@ export interface SortOption {
   label: string;
 }
 
-export const SORT_OPTIONS: readonly SortOption[] = [
-  { value: 'updatedAt', label: '最近更新' },
-  { value: 'starredAt', label: '最近 Star' },
-  { value: 'name', label: '名称 A→Z' },
-  { value: 'stars', label: 'Star 数最多' },
-];
+export function getSortOptions(): readonly SortOption[] {
+  return [
+    { value: 'updatedAt', label: t('console.sortUpdatedAt') },
+    { value: 'starredAt', label: t('console.sortStarredAt') },
+    { value: 'name', label: t('console.sortName') },
+    { value: 'stars', label: t('console.sortStars') },
+  ];
+}
 
-const CHANGE_TYPE_OPTIONS: ReadonlyArray<{ value: ChangeTypeFilter; label: string }> = [
-  { value: 'all', label: '全部' },
-  { value: 'stable', label: '正式版' },
-  { value: 'prerelease', label: '测试版' },
-];
+function getChangeTypeOptions(): ReadonlyArray<{ value: ChangeTypeFilter; label: string }> {
+  return [
+    { value: 'all', label: t('common.all') },
+    { value: 'stable', label: t('common.stable') },
+    { value: 'prerelease', label: t('common.prerelease') },
+  ];
+}
 
 export interface FilterBarProps {
   query: string;
@@ -50,6 +56,8 @@ export function FilterBar({
 }: FilterBarProps) {
   const categoryId = useId();
   const sortId = useId();
+  const sortOptions = getSortOptions();
+  const changeTypeOptions = getChangeTypeOptions();
 
   return (
     <div className="filterbar" data-testid="filter-bar">
@@ -63,8 +71,8 @@ export function FilterBar({
           inputMode="search"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="搜索仓库名、描述、topic、语言…"
-          aria-label="搜索仓库名、描述、topic、语言"
+          placeholder={t('console.searchPlaceholder')}
+          aria-label={t('console.searchAria')}
           data-testid="search-input"
           autoComplete="off"
           autoCapitalize="off"
@@ -74,7 +82,7 @@ export function FilterBar({
           <button
             type="button"
             className="filter-search-clear"
-            aria-label="清除搜索关键词"
+            aria-label={t('console.clearSearch')}
             data-testid="search-clear"
             onClick={() => onQueryChange('')}
           >
@@ -86,7 +94,7 @@ export function FilterBar({
       <div className="filter-controls">
         <span className="select-wrap">
           <label htmlFor={categoryId} className="sr-only">
-            按分类筛选
+            {t('console.filterByCategory')}
           </label>
           <select
             id={categoryId}
@@ -95,18 +103,18 @@ export function FilterBar({
             onChange={(event) => onCategoryChange(event.target.value)}
             data-testid="category-filter"
           >
-            <option value="all">全部分类</option>
+            <option value="all">{t('console.allCategories')}</option>
             {CATEGORY_NAMES.map((name) => (
               <option key={name} value={name}>
-                {name}
+                {categoryLabel(name)}
               </option>
             ))}
           </select>
           <IconChevronDown size={14} className="select-chevron" />
         </span>
 
-        <div className="segmented" role="group" aria-label="按变更类型筛选">
-          {CHANGE_TYPE_OPTIONS.map((option) => (
+        <div className="segmented" role="group" aria-label={t('console.filterByChangeType')}>
+          {changeTypeOptions.map((option) => (
             <button
               key={option.value}
               type="button"
@@ -122,7 +130,7 @@ export function FilterBar({
 
         <span className="select-wrap">
           <label htmlFor={sortId} className="sr-only">
-            排序方式
+            {t('console.sortBy')}
           </label>
           <select
             id={sortId}
@@ -131,7 +139,7 @@ export function FilterBar({
             onChange={(event) => onSortKeyChange(event.target.value as SortKey)}
             data-testid="sort-select"
           >
-            {SORT_OPTIONS.map((option) => (
+            {sortOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>

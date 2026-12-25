@@ -130,7 +130,8 @@ export interface RepoRow {
 }
 
 /* ---------- 设置 ---------- */
-export type ThemePreference = 'dark' | 'light' | 'system';
+export type Locale = 'zh-CN' | 'en-US';
+export type ThemePreference = 'dark' | 'light' | 'system' | 'nebula' | 'aurora' | 'solar';
 export const SYNC_INTERVAL_OPTIONS = [15, 30, 60, 180, 360, 720, 1440] as const;
 export type SyncIntervalMinutes = (typeof SYNC_INTERVAL_OPTIONS)[number];
 
@@ -140,6 +141,7 @@ export interface AppSettings {
   autoSync: boolean; // 默认 true
   syncIntervalMinutes: SyncIntervalMinutes; // 默认 60
   theme: ThemePreference; // 默认 'dark'
+  locale: Locale; // 默认 'zh-CN'（v1.3 增量；旧数据缺该字段自动回退默认，不升 schemaVersion）
   clientId: string; // 默认 ''；'' = 使用构建注入 VITE_GITHUB_CLIENT_ID
 }
 

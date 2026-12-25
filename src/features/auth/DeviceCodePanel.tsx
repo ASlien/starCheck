@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { copyText, useAuth } from '@/hooks';
+import { copyText, t, useAuth } from '@/hooks';
 import { formatCountdown } from '@/lib/format';
 import { IconAlertCircle, IconCopy, IconExternal } from '@/assets/icons';
 import { Spinner } from '@/components/Spinner';
@@ -33,8 +33,8 @@ export function DeviceCodePanel() {
 
   const handleCopy = async () => {
     const ok = await copyText(code.userCode);
-    if (ok) ui.showToast('授权码已复制', 'success');
-    else ui.showToast('复制失败，请手动选择授权码复制', 'error');
+    if (ok) ui.showToast(t('auth.codeCopied'), 'success');
+    else ui.showToast(t('auth.copyFailed'), 'error');
   };
 
   const handleRestart = async () => {
@@ -45,13 +45,13 @@ export function DeviceCodePanel() {
 
   return (
     <div className="device-panel" data-testid="device-panel">
-      <p className="device-label">在 GitHub 输入以下授权码</p>
+      <p className="device-label">{t('auth.enterCode')}</p>
       <button
         type="button"
         className="device-code-btn"
         data-testid="device-code"
-        title="点击复制授权码"
-        aria-label={`授权码 ${code.userCode}，点击复制`}
+        title={t('auth.copyCodeTitle')}
+        aria-label={t('auth.copyCodeAria', { code: code.userCode })}
         onClick={() => void handleCopy()}
       >
         <span className="device-code-text">{code.userCode}</span>
@@ -59,7 +59,7 @@ export function DeviceCodePanel() {
       <div className="device-copy-row">
         <button type="button" className="btn btn--secondary device-copy" onClick={() => void handleCopy()}>
           <IconCopy size={15} />
-          <span>复制授权码</span>
+          <span>{t('auth.copyCode')}</span>
         </button>
       </div>
       <button
@@ -68,41 +68,41 @@ export function DeviceCodePanel() {
         data-testid="open-verification-button"
         onClick={() => void auth.openVerificationPage()}
       >
-        <span>打开 GitHub 授权页</span>
+        <span>{t('auth.openVerification')}</span>
         <IconExternal size={15} />
       </button>
       <div className="device-status">
         {expiredLocally ? (
           <span className="device-status-expired">
             <IconAlertCircle size={13} />
-            <span>授权码已过期，请重新获取</span>
+            <span>{t('auth.codeExpired')}</span>
           </span>
         ) : (
           <span className="device-status-waiting">
             <Spinner size={12} />
-            <span>等待授权确认…</span>
+            <span>{t('auth.waiting')}</span>
           </span>
         )}
         {hasExpiry ? (
           <span
             className={`device-countdown${expiredLocally ? ' is-expired' : ''}`}
-            aria-label={`授权码 ${remaining} 秒后失效`}
+            aria-label={t('auth.expiresInAria', { seconds: remaining })}
           >
-            {formatCountdown(remaining)} 后失效
+            {t('auth.expiresIn', { time: formatCountdown(remaining) })}
           </span>
         ) : null}
       </div>
       <div className="device-footer">
         {expiredLocally ? (
           <button type="button" className="btn btn--text" onClick={() => void handleRestart()}>
-            重新获取授权码
+            {t('auth.restartCode')}
           </button>
         ) : null}
         <button type="button" className="btn btn--text" data-testid="cancel-device-flow" onClick={auth.cancelDeviceFlow}>
-          取消
+          {t('common.cancel')}
         </button>
       </div>
-      <p className="device-hint">授权页由系统浏览器打开；授权完成后会自动进入控制台，无需手动刷新。</p>
+      <p className="device-hint">{t('auth.deviceHint')}</p>
     </div>
   );
 }

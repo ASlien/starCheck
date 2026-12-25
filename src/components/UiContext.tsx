@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { openExternalUrl } from '@/hooks';
+import { openExternalUrl, t } from '@/hooks';
 import { ToastHost } from './ToastHost';
 import type { ToastData, ToastKind } from './ToastHost';
 
@@ -23,7 +23,7 @@ const TOAST_ERROR_DURATION_MS = 5000;
 
 export function useUi(): UiContextValue {
   const ctx = useContext(UiContext);
-  if (!ctx) throw new Error('useUi 必须在 UiProvider 内使用');
+  if (!ctx) throw new Error('useUi must be used within UiProvider');
   return ctx;
 }
 
@@ -73,7 +73,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     async (url: string | null | undefined) => {
       if (!url) return;
       const ok = await openExternalUrl(url);
-      if (!ok) showToast('链接不在允许的外部域名白名单内，已阻止打开', 'error');
+      if (!ok) showToast(t('tooltip.externalBlocked'), 'error');
     },
     [showToast],
   );

@@ -62,7 +62,6 @@ const WINDOW = {
   minWidth: 960,
   minHeight: 640,
   backgroundColor: '#070B14',
-  title: 'starCheck · 观星台',
 };
 
 const SECURE_KEY_PREFIX = 'sc.v1.';
@@ -457,7 +456,6 @@ function createWindow() {
     minWidth: WINDOW.minWidth,
     minHeight: WINDOW.minHeight,
     backgroundColor: WINDOW.backgroundColor,
-    title: WINDOW.title,
     show: false,
     autoHideMenuBar: true,
     webPreferences: {

@@ -1,8 +1,9 @@
 /* ==========================================================================
    starCheck — Design Tokens（夜间天文台 / 轨道仪表）
-   唯一色彩来源：PRD §9.2；禁止在组件样式里散落硬编码色值。
-   主题由 provider 写入 html[data-theme="dark"|"light"]（system 已解析）；
-   同时保留 html[data-theme="system"] 的 prefers-color-scheme 兜底。
+   唯一色彩来源：PRD §9.2（v1.3 增量：新增 nebula / aurora / solar 三套完整语义色板）；
+   禁止在组件样式里散落硬编码色值。
+   主题由 provider 写入 html[data-theme="dark"|"light"|"nebula"|"aurora"|"solar"]；
+   "system" 已在 provider / theme-init.js 解析为 dark 或 light，不再保留重复色板。
    ========================================================================== */
 
 :root {
@@ -72,6 +73,31 @@
   --control-h: 36px;
   --row-h: 72px;
   --thead-h: 40px;
+
+  /* 主题卡片迷你色板预览（v1.3 增量；取各主题既有语义色，避免组件硬编码色值） */
+  --palette-dark-bg: #070b14;
+  --palette-dark-surface: #0e1728;
+  --palette-dark-accent: #5ad8e8;
+
+  --palette-light-bg: #f3f5f9;
+  --palette-light-surface: #ffffff;
+  --palette-light-accent: #0a7f94;
+
+  --palette-system-bg: #070b14;
+  --palette-system-surface: #0e1728;
+  --palette-system-accent: #5ad8e8;
+
+  --palette-nebula-bg: #0b0716;
+  --palette-nebula-surface: #180f2e;
+  --palette-nebula-accent: #b98cff;
+
+  --palette-aurora-bg: #061210;
+  --palette-aurora-surface: #0d221d;
+  --palette-aurora-accent: #5ee6a8;
+
+  --palette-solar-bg: #fbf7f0;
+  --palette-solar-surface: #ffffff;
+  --palette-solar-accent: #b85d16;
 }
 
 /* ---------------------------- Dark（默认主角） ---------------------------- */
@@ -185,59 +211,167 @@ html[data-theme='light'] {
   --skeleton-shine: rgba(14, 23, 41, 0.05);
 }
 
-/* 若 provider 写入 data-theme="system"（未解析），按系统偏好兜底 */
-@media (prefers-color-scheme: light) {
-  html[data-theme='system'] {
-    color-scheme: light;
+/* --------------------------- Nebula（星云紫·暗） --------------------------- */
+html[data-theme='nebula'] {
+  color-scheme: dark;
 
-    --bg-base: #f3f5f9;
-    --bg-elevated: #ffffff;
-    --bg-surface: #ffffff;
-    --bg-surface-hover: #f0f4fa;
-    --bg-inset: #e9eef6;
-    --bg-topbar: rgba(255, 255, 255, 0.92);
+  --bg-base: #0b0716;
+  --bg-elevated: #130c26;
+  --bg-surface: #180f2e;
+  --bg-surface-hover: #23163f;
+  --bg-inset: #080512;
+  --bg-topbar: rgba(19, 12, 38, 0.92);
 
-    --border-subtle: #dfe6f0;
-    --border-strong: #c3cfdf;
+  --border-subtle: #2e204b;
+  --border-strong: #48346e;
 
-    --text-primary: #0e1729;
-    --text-secondary: #414f66;
-    --text-muted: #62708a;
-    --text-inverse: #ffffff;
+  --text-primary: #f2ecff;
+  --text-secondary: #c4b6de;
+  --text-muted: #9c8cbf;
+  --text-inverse: #140b26;
 
-    --accent: #0a7f94;
-    --accent-hover: #086c7e;
-    --accent-pressed: #065c6c;
-    --accent-soft: rgba(10, 127, 148, 0.1);
-    --accent-contrast: #ffffff;
-    --accent-border: rgba(10, 127, 148, 0.42);
+  --accent: #b98cff;
+  --accent-hover: #cba6ff;
+  --accent-pressed: #9d6be8;
+  --accent-soft: rgba(185, 140, 255, 0.16);
+  --accent-contrast: #1a0b2e;
+  --accent-border: rgba(185, 140, 255, 0.48);
 
-    --ok: #0c7f5b;
-    --ok-soft: rgba(12, 127, 91, 0.1);
-    --ok-border: rgba(12, 127, 91, 0.36);
+  --ok: #6de3b0;
+  --ok-soft: rgba(109, 227, 176, 0.14);
+  --ok-border: rgba(109, 227, 176, 0.42);
 
-    --warn: #99600a;
-    --warn-soft: rgba(153, 96, 10, 0.12);
-    --warn-border: rgba(153, 96, 10, 0.36);
+  --warn: #f07ab8;
+  --warn-soft: rgba(240, 122, 184, 0.14);
+  --warn-border: rgba(240, 122, 184, 0.42);
 
-    --danger: #c2334b;
-    --danger-soft: rgba(194, 51, 75, 0.1);
-    --danger-border: rgba(194, 51, 75, 0.38);
-    --danger-contrast: #ffffff;
+  --danger: #ff7a93;
+  --danger-soft: rgba(255, 122, 147, 0.14);
+  --danger-border: rgba(255, 122, 147, 0.45);
+  --danger-contrast: #2a0710;
 
-    --info: #2559c4;
-    --info-soft: rgba(37, 89, 196, 0.1);
-    --info-border: rgba(37, 89, 196, 0.36);
+  --info: #8fb8ff;
+  --info-soft: rgba(143, 184, 255, 0.14);
+  --info-border: rgba(143, 184, 255, 0.4);
 
-    --focus-ring: rgba(10, 127, 148, 0.45);
-    --overlay: rgba(14, 23, 41, 0.42);
-    --orbit-line: rgba(10, 127, 148, 0.1);
-    --shadow-pop: 0 16px 40px rgba(16, 30, 54, 0.16);
-    --shadow-card: 0 1px 2px rgba(16, 30, 54, 0.06);
-    --star-glow: rgba(14, 23, 41, 0.35);
+  --focus-ring: rgba(185, 140, 255, 0.6);
+  --overlay: rgba(5, 2, 12, 0.72);
+  --orbit-line: rgba(185, 140, 255, 0.12);
+  --shadow-pop: 0 18px 48px rgba(2, 0, 8, 0.62);
+  --shadow-card: none;
+  --star-glow: rgba(242, 236, 255, 0.68);
 
-    --login-glow-a: rgba(10, 127, 148, 0.08);
-    --login-glow-b: rgba(37, 89, 196, 0.06);
-    --skeleton-shine: rgba(14, 23, 41, 0.05);
-  }
+  --login-glow-a: rgba(185, 140, 255, 0.11);
+  --login-glow-b: rgba(240, 122, 184, 0.08);
+  --skeleton-shine: rgba(242, 236, 255, 0.06);
+}
+
+/* --------------------------- Aurora（极光绿·暗） --------------------------- */
+html[data-theme='aurora'] {
+  color-scheme: dark;
+
+  --bg-base: #061210;
+  --bg-elevated: #0a1c18;
+  --bg-surface: #0d221d;
+  --bg-surface-hover: #143329;
+  --bg-inset: #040c0a;
+  --bg-topbar: rgba(10, 28, 24, 0.92);
+
+  --border-subtle: #1a3a31;
+  --border-strong: #2a5a4a;
+
+  --text-primary: #e6fff5;
+  --text-secondary: #a9d6c6;
+  --text-muted: #84b5a6;
+  --text-inverse: #051713;
+
+  --accent: #5ee6a8;
+  --accent-hover: #82f0be;
+  --accent-pressed: #3ecb8e;
+  --accent-soft: rgba(94, 230, 168, 0.14);
+  --accent-contrast: #042015;
+  --accent-border: rgba(94, 230, 168, 0.45);
+
+  --ok: #5ee6a8;
+  --ok-soft: rgba(94, 230, 168, 0.14);
+  --ok-border: rgba(94, 230, 168, 0.4);
+
+  --warn: #f2c05a;
+  --warn-soft: rgba(242, 192, 90, 0.14);
+  --warn-border: rgba(242, 192, 90, 0.42);
+
+  --danger: #ff7b8f;
+  --danger-soft: rgba(255, 123, 143, 0.14);
+  --danger-border: rgba(255, 123, 143, 0.45);
+  --danger-contrast: #26070c;
+
+  --info: #7ad7f0;
+  --info-soft: rgba(122, 215, 240, 0.14);
+  --info-border: rgba(122, 215, 240, 0.4);
+
+  --focus-ring: rgba(94, 230, 168, 0.55);
+  --overlay: rgba(2, 8, 7, 0.7);
+  --orbit-line: rgba(122, 215, 240, 0.1);
+  --shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.58);
+  --shadow-card: none;
+  --star-glow: rgba(230, 255, 245, 0.65);
+
+  --login-glow-a: rgba(94, 230, 168, 0.09);
+  --login-glow-b: rgba(122, 215, 240, 0.08);
+  --skeleton-shine: rgba(230, 255, 245, 0.06);
+}
+
+/* --------------------------- Solar（日珥琥珀·浅） --------------------------- */
+html[data-theme='solar'] {
+  color-scheme: light;
+
+  --bg-base: #fbf7f0;
+  --bg-elevated: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #fffefb;
+  --bg-inset: #f0e7d9;
+  --bg-topbar: rgba(255, 255, 255, 0.92);
+
+  --border-subtle: #e6dbca;
+  --border-strong: #cdbca5;
+
+  --text-primary: #241a12;
+  --text-secondary: #574437;
+  --text-muted: #6e5848;
+  --text-inverse: #ffffff;
+
+  --accent: #b85d16;
+  --accent-hover: #9b4c0f;
+  --accent-pressed: #7f3d0b;
+  --accent-soft: rgba(184, 93, 22, 0.1);
+  --accent-contrast: #ffffff;
+  --accent-border: rgba(184, 93, 22, 0.42);
+
+  --ok: #146b4c;
+  --ok-soft: rgba(20, 107, 76, 0.1);
+  --ok-border: rgba(20, 107, 76, 0.36);
+
+  --warn: #9a5b09;
+  --warn-soft: rgba(154, 91, 9, 0.12);
+  --warn-border: rgba(154, 91, 9, 0.36);
+
+  --danger: #b32b3e;
+  --danger-soft: rgba(179, 43, 62, 0.1);
+  --danger-border: rgba(179, 43, 62, 0.38);
+  --danger-contrast: #ffffff;
+
+  --info: #8a4b8c;
+  --info-soft: rgba(138, 75, 140, 0.1);
+  --info-border: rgba(138, 75, 140, 0.36);
+
+  --focus-ring: rgba(184, 93, 22, 0.45);
+  --overlay: rgba(36, 26, 18, 0.42);
+  --orbit-line: rgba(184, 93, 22, 0.1);
+  --shadow-pop: 0 16px 40px rgba(54, 38, 22, 0.16);
+  --shadow-card: 0 1px 2px rgba(54, 38, 22, 0.06);
+  --star-glow: rgba(36, 26, 18, 0.35);
+
+  --login-glow-a: rgba(184, 93, 22, 0.08);
+  --login-glow-b: rgba(138, 75, 140, 0.06);
+  --skeleton-shine: rgba(36, 26, 18, 0.05);
 }

@@ -1,7 +1,7 @@
 {
   "name": "starcheck",
   "productName": "starCheck",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "description": "starCheck（观星台）：只扫描当前账号已 Star 的仓库，对账最新 Release、北京时间与版本基线。",
   "author": {
     "name": "ASlien"
@@ -69,6 +69,7 @@
       "output": "release",
       "buildResources": "build"
     },
+    "afterPack": "scripts/after-pack.cjs",
     "files": [
       "dist/**/*",
       "electron/**/*",

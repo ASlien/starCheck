@@ -5,12 +5,13 @@
 import * as authLib from '@/lib/auth';
 import { appError, err, isRateLimitError, type AppError, type AppErrorCode, type Result } from '@/lib/errors';
 import { fetchAllReleases } from '@/lib/github';
+import { getLocale, setLocale, tLib } from '@/lib/i18n';
 import { getPlatform } from '@/lib/platform';
 import { buildRepoRows, summarizeRows } from '@/lib/selectors';
 import { clearAccountData, loadMetaMap, loadReleases, loadRepos, loadSession, loadSettings, loadSyncSummary, sanitizeSettings, saveReleases, saveSettings } from '@/lib/storage';
 import { isSyncRunning, runSync } from '@/lib/sync';
 import * as metaLib from '@/lib/meta';
-import type { AppSettings, ReleaseSnapshot, RepoMeta, SyncEvent, SyncMode, SyncResult, ThemePreference, RepoRow } from '@/lib/types';
+import type { AppSettings, Locale, ReleaseSnapshot, RepoMeta, SyncEvent, SyncMode, SyncResult, ThemePreference, RepoRow } from '@/lib/types';
 import {
   getState,
   initialDataSlice,
@@ -50,9 +51,13 @@ function warn(context: string, detail?: string): void {
 /* ------------------------------------------------------------------ *
  * 主题
  * ------------------------------------------------------------------ */
+/** 决定原生控件 color-scheme 的暗色主题集合（v1.3：新增 nebula / aurora）。 */
+const DARK_THEMES: readonly ThemePreference[] = ['dark', 'nebula', 'aurora'];
+const ALL_THEMES: readonly ThemePreference[] = ['dark', 'light', 'system', 'nebula', 'aurora', 'solar'];
+
 export function applyTheme(pref: ThemePreference): void {
   if (typeof document === 'undefined') return;
-  let resolved: 'dark' | 'light';
+  let resolved: Exclude<ThemePreference, 'system'>;
   if (pref === 'system') {
     let dark = true;
     try {
@@ -64,11 +69,24 @@ export function applyTheme(pref: ThemePreference): void {
     }
     resolved = dark ? 'dark' : 'light';
   } else {
-    resolved = pref === 'light' ? 'light' : 'dark';
+    resolved = ALL_THEMES.includes(pref) ? pref : 'dark';
   }
   const root = document.documentElement;
   root.setAttribute('data-theme', resolved);
-  root.style.colorScheme = resolved;
+  root.style.colorScheme = DARK_THEMES.includes(resolved) ? 'dark' : 'light';
+}
+
+/** 同步双语引擎、html[lang] 与 document.title（v1.3 增量；非法 locale 由 setLocale 回退默认）。 */
+export function applyLocale(locale: Locale): void {
+  setLocale(locale);
+  try {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = getLocale();
+      document.title = tLib('common.appTitle');
+    }
+  } catch {
+    /* ignore */
+  }
 }
 
 function setupThemeWatcher(): void {
@@ -175,6 +193,7 @@ export async function bootstrap(): Promise<void> {
     const settings = await loadSettings();
     setSettingsSlice(settings);
     applyTheme(settings.theme);
+    applyLocale(settings.locale);
     setupThemeWatcher();
     try {
       if (typeof document !== 'undefined') document.documentElement.setAttribute('data-platform', getPlatform().kind);
@@ -300,7 +319,7 @@ export async function signInWithPat(pat: string): Promise<boolean> {
   const trimmed = typeof pat === 'string' ? pat.trim() : '';
   if (!authLib.PAT_RE.test(trimmed)) {
     setAuthSlice({
-      authError: appError('VALIDATION_ERROR', { message: 'Token 格式不正确，请检查后重试' }),
+      authError: appError('VALIDATION_ERROR', { message: tLib('common.auth.invalidPatFormat') }),
     });
     return false;
   }
@@ -625,7 +644,7 @@ export async function loadRepoReleases(repoId: number): Promise<Result<ReleaseSn
     const repos = await loadRepos();
     const repo = repos.find((r) => r.repoId === repoId);
     const fullName = row?.fullName ?? repo?.fullName;
-    if (!fullName) return err(appError('NOT_FOUND', { message: '仓库不存在，请先同步' }));
+    if (!fullName) return err(appError('NOT_FOUND', { message: tLib('common.meta.repoNotFound') }));
     const res = await fetchAllReleases(session.token, fullName);
     if (!res.ok) return res;
     const releases = await loadReleases();
@@ -675,6 +694,7 @@ export async function updateSettings(patch: Partial<Omit<AppSettings, 'schemaVer
     if (!saved.ok) warn('saveSettings', saved.error.code);
     setSettingsSlice(next);
     applyTheme(next.theme);
+    applyLocale(next.locale);
     setupThemeWatcher();
     autoSyncRefresh();
   } catch {

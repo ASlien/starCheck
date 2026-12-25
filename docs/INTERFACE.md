@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 版本 | v1.2（v1.0 定稿；v1.1：品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`@/hooks` 新增 `copyText`、macOS CI 必含且失败即失败；**v1.2：`APP_VERSION` 经 `@/lib/format` re-export 的单一事实源约定、Android 返回键 `starcheck:back` 事件机制**） |
+| 版本 | v1.3（v1.0 定稿；v1.1：品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`@/hooks` 新增 `copyText`、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` re-export 的单一事实源约定、Android 返回键 `starcheck:back` 事件机制；**v1.3 增量：`AppSettings` 增 `locale: Locale`、`ThemePreference` 扩为 6 值、`src/lib/i18n.ts` 与 `@/lib/format` re-export、Electron `afterPack` locales 裁剪；其余数据结构、错误码枚举、GitHub 白名单、UTC+8 规则、分类存储值、时间格式、存储 key 与安全基线均未改动**） |
 | 定稿日期 | 2026-12-24 |
 | 负责人 | 产品设计师 蓝本清 |
 | 配套文档 | [`docs/PRD.md`](./PRD.md)（产品语义、视觉 token、验收清单以 PRD 为准；本文档定义"怎么做、签名是什么"） |
@@ -195,17 +195,19 @@ export interface RepoRow {
   releaseUrl: string | null;        // releaseStatus==='ok' && latest ? latest.htmlUrl : null
 }
 
-/* ---------- 设置 ---------- */
-export type ThemePreference = 'dark' | 'light' | 'system';
+/* ---------- 设置（v1.3 增量） ---------- */
+export type Locale = 'zh-CN' | 'en-US';
+export type ThemePreference = 'dark' | 'light' | 'system' | 'nebula' | 'aurora' | 'solar';
 export const SYNC_INTERVAL_OPTIONS = [15, 30, 60, 180, 360, 720, 1440] as const;
 export type SyncIntervalMinutes = (typeof SYNC_INTERVAL_OPTIONS)[number];
 
 export interface AppSettings {
-  schemaVersion: 1;
+  schemaVersion: 1;                      // 保持 1，不升版
   includePrerelease: boolean;            // 默认 true
   autoSync: boolean;                     // 默认 true
   syncIntervalMinutes: SyncIntervalMinutes; // 默认 60
   theme: ThemePreference;                // 默认 'dark'
+  locale: Locale;                        // 默认 'zh-CN'；旧数据缺该字段自动回退默认
   clientId: string;                      // 默认 ''；'' = 使用构建注入 VITE_GITHUB_CLIENT_ID
 }
 
@@ -347,6 +349,8 @@ export function isFatalSyncError(code: AppErrorCode): boolean; // UNAUTHORIZED |
 | `INVALID_RESPONSE` | `GitHub 返回了无法识别的数据` |
 | `UNKNOWN` | `发生未知错误` |
 
+> **v1.3 增量**：上表为 `zh-CN`（默认 locale）下的默认文案，21 条错误码枚举与顺序均未改动；`defaultErrorMessage(code)` 改经 `tLib('errors.<code>')` 取当前 locale 文案，`appError()` 纯函数签名不变。`en-US` 译文定义在 `src/lib/i18n.ts` 的 `enUS`，编译期 `Record<LibI18nKey, string>` 强制 100% 对齐。
+
 所有 `src/lib/**` 导出函数**不得抛出异常**给调用方（除开发期断言）：可预期的失败一律以 `Result` 返回 `ok:false`；内部 `try/catch` 兜底为 `UNKNOWN`。
 
 ---
@@ -435,9 +439,9 @@ export const STORAGE_KEYS = {
   sync: 'sc.v1.sync',
 } as const;
 
-export const DEFAULT_SETTINGS: Readonly<AppSettings>; // { schemaVersion:1, includePrerelease:true, autoSync:true, syncIntervalMinutes:60, theme:'dark', clientId:'' }
+export const DEFAULT_SETTINGS: Readonly<AppSettings>; // { schemaVersion:1, includePrerelease:true, autoSync:true, syncIntervalMinutes:60, theme:'dark', locale:'zh-CN', clientId:'' }
 
-export function sanitizeSettings(raw: unknown): AppSettings; // 非法/缺失字段回退默认；syncIntervalMinutes 不在枚举内取 60；theme 非法取 'dark'
+export function sanitizeSettings(raw: unknown): AppSettings; // 非法/缺失字段回退默认；syncIntervalMinutes 不在枚举内取 60；theme 非法取 'dark'；locale 非法取 'zh-CN'（v1.3）
 
 export async function loadSettings(): Promise<AppSettings>;                  // 读失败/JSON 损坏 → DEFAULT_SETTINGS（不抛）
 export async function saveSettings(next: AppSettings): Promise<Result<void>>;
@@ -804,6 +808,20 @@ export function formatLastSyncLabel(iso: string | null | undefined, nowIso?: str
 ```
 
 > **`APP_VERSION` 单一事实源（v1.2）**：定义于 `platform.ts`（§6.1）；`format.ts` 原样 re-export；`@/hooks` 再 re-export。前端（如设置「关于」区展示版本号）**只从 `@/lib/format` 导入**（或经 `@/hooks`），不得直接 import `@/lib/platform`，不得自行读取 `package.json` 或 `import.meta.env`。
+
+> **lib 级双语引擎（v1.3 增量）**：实现于 `src/lib/i18n.ts`（零第三方依赖，后端所有），`format.ts` 按白名单 re-export：
+>
+> ```ts
+> export const SUPPORTED_LOCALES = ['zh-CN', 'en-US'] as const;
+> export const DEFAULT_LOCALE: Locale = 'zh-CN';
+> export function getLocale(): Locale;
+> export function setLocale(locale: Locale): void;      // 同步、不抛、非法回退默认
+> export type LibI18nKey = keyof typeof zhCN;          // 含 errors.*(21)、label.changeType.*、label.baselineStatus.*、common.*、category.*
+> export function tLib(key: LibI18nKey, vars?: Record<string, string | number>): string; // {name} 插值；缺失回退 zh-CN 再回退 key，绝不抛
+> export function categoryLabel(canonical: string, locale?: Locale): string; // 仅显示层映射 9 个 CATEGORY_NAMES，不改存储值
+> ```
+>
+> `zhCN` / `enUS` 编译期 100% 对齐；`bootstrap()` 与 `updateSettings(patch)` 同步 `setLocale(settings.locale)` 与 `document.documentElement.lang`；`public/theme-init.js` 首帧从 `sc.v1.settings.locale` 恢复 `html[lang]`。主题 `system` 仍解析为 `dark`/`light`，其余 5 个 ID 原样写 `html[data-theme]`；`color-scheme` 由 `DARK_THEMES`（`dark`/`nebula`/`aurora`）决定。
 
 时间实现要求：使用 `Intl.DateTimeFormat('en-CA', { timeZone: SHANGHAI_TIME_ZONE, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' })` 的 `formatToParts` 组装，或用固定偏移实现（`new Date(ms + 8*3600*1000)` 后取 UTC 字段；中国无夏令时，二者等价）。禁止使用 `toLocaleString()` 默认时区。用例见 §12。
 
@@ -1342,5 +1360,5 @@ export default function App() { return <AppStateProvider><Root /></AppStateProvi
 
 ## 14. 变更管理
 
-- 本文档为 v1.2（v1.0 定稿，v1.1 按主理人裁决回填，v1.2 补记 `APP_VERSION` re-export 与 Android 返回键 `starcheck:back` 机制）；字段、签名、存储 key、IPC 通道、错误码、默认文案的任何改动必须：① 经主理人确认；② 先改 `docs/INTERFACE.md`（必要时同步 `docs/PRD.md`）；③ 通过 SendMessage 同时通知前端与后端工程师。
+- 本文档为 v1.3（v1.0 定稿，v1.1 按主理人裁决回填，v1.2 补记 `APP_VERSION` re-export 与 Android 返回键 `starcheck:back` 机制，v1.3 仅增量 `AppSettings.locale`、`ThemePreference` 6 值、lib 级双语引擎与 Electron afterPack locales 裁剪，不改动冻结契约）；字段、签名、存储 key、IPC 通道、错误码、默认文案的任何改动必须：① 经主理人确认；② 先改 `docs/INTERFACE.md`（必要时同步 `docs/PRD.md`）；③ 通过 SendMessage 同时通知前端与后端工程师。
 - 未经契约的"顺手优化"（如改 key 名、改错误码、改 hook 名）视为破坏性变更，禁止。
