@@ -211,51 +211,6 @@ function applyTrayState(enabled) {
   return true;
 }
 
-/**
- * D5：electron-builder portable(NSIS) 包装器把 7z 解包到固定的
- * `%TEMP%\<archive-root>` 目录；第一实例运行时其 DLL/资源被映射锁定，
- * 第二实例的 NSIS 包装器会卡在 `extractUsing7za` 的静默重试循环，
- * 永远不会启动第二个 Electron 进程，因此 `second-instance` 不会触发。
- *
- * 本观察器仅在本应用便携版（PORTABLE_EXECUTABLE_DIR 存在）启用：
- * 轮询 %TEMP% 中新建的 NSIS $PLUGINSDIR，凭本应用专属的 app-64.7z/app-64.zip
- * 标记识别「同一便携版再次启动」，直接调用 restoreWindow() 恢复隐藏窗口。
- * 不依赖第二实例 IPC、不改 userData、不改安全基线。
- */
-function startPortableLaunchWatcher() {
-  if (process.platform !== 'win32' || !process.env.PORTABLE_EXECUTABLE_DIR) return;
-  const tmp = os.tmpdir();
-  const markerName =
-    process.arch === 'arm64' ? 'app-arm64.7z' : process.arch === 'ia32' ? 'app-32.7z' : 'app-64.7z';
-  const zipName = markerName.replace(/\.7z$/, '.zip');
-  const listPluginDirs = () =>
-    fs.readdirSync(tmp).filter((d) => /^ns[0-9A-Z]{4,8}\.tmp$/i.test(d));
-  const hasMarker = (d) =>
-    fs.existsSync(path.join(tmp, d, markerName)) || fs.existsSync(path.join(tmp, d, zipName));
-  let known;
-  try {
-    // 只把「已含标记文件」的目录视为已知，避免空目录先被登记后再写标记导致漏检
-    known = new Set(listPluginDirs().filter(hasMarker));
-  } catch {
-    return;
-  }
-  const timer = setInterval(() => {
-    try {
-      const marked = listPluginDirs().filter(hasMarker);
-      const fresh = marked.filter((d) => !known.has(d));
-      known = new Set(marked);
-      for (const d of fresh) {
-        debugLog('portable:launch-detected', { pluginDir: d, execPath: process.execPath });
-        restoreWindow();
-      }
-    } catch {
-      /* ignore */
-    }
-  }, 250);
-  if (typeof timer.unref === 'function') timer.unref();
-  app.on('will-quit', () => clearInterval(timer));
-}
-
 function restoreWindow() {
   debugLog('restoreWindow:enter', {
     argv: process.argv,
@@ -815,7 +770,6 @@ if (!gotLock) {
     }
     registerIpc();
     createWindow();
-    startPortableLaunchWatcher();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

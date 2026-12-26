@@ -29,8 +29,8 @@ PASS [E06] registerSchemesAsPrivileged 注册 app 协议（standard/secure/suppo
 PASS [E07] protocol.handle(APP_SCHEME, …) 自定义协议服务生产构建
 PASS [E08] 生产窗口使用 loadURL(APP_INDEX_URL) 且不存在可执行的 loadFile( 调用
      loadFile 出现于 main.cjs:9 → *  - 生产页面经自定义安全协议 `app://starcheck/…` 从 dist/ 提供（不得用 loadFile：
-     loadFile 出现于 main.cjs:619 → * 生产静态资源：自定义安全协议 app://starcheck/…（替代 loadFile，规避 file:// 的 ESM CORS 拦截）
-     loadFile 出现于 main.cjs:772 → // 生产：自定义安全协议（不得改用 loadFile：file:// 下 ESM 会被 CORS 拦截导致白屏）
+     loadFile 出现于 main.cjs:574 → * 生产静态资源：自定义安全协议 app://starcheck/…（替代 loadFile，规避 file:// 的 ESM CORS 拦截）
+     loadFile 出现于 main.cjs:727 → // 生产：自定义安全协议（不得改用 loadFile：file:// 下 ESM 会被 CORS 拦截导致白屏）
 PASS [E09] setWindowOpenHandler 默认 deny；外链仅经 openExternal 的 EXTERNAL_HOST_ALLOWLIST 白名单（main.cjs 自带 host 解析）
 PASS [E10] will-navigate 仅放行应用自身来源（app://starcheck 与 dev server）
 PASS [E11] 权限请求处理器默认拒绝（setPermissionRequestHandler）

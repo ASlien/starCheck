@@ -528,21 +528,39 @@ describe('v1.4 托盘 A 生命周期与降级', () => {
   });
 });
 
-describe('v1.4 D5：便携版包装器二次启动恢复隐藏窗口', () => {
-  const saved = { temp: process.env.TEMP, tmp: process.env.TMP, portable: process.env.PORTABLE_EXECUTABLE_DIR };
+describe('D5/D9 回归：移除便携版轮询观察器，仅标准 second-instance 恢复', () => {
+  const saved = {
+    temp: process.env.TEMP,
+    tmp: process.env.TMP,
+    portable: process.env.PORTABLE_EXECUTABLE_DIR,
+    debug: process.env.STARCHECK_DEBUG,
+    debugOut: process.env.STARCHECK_DEBUG_OUT,
+  };
   let fakeTmp = '';
+  let debugFile = '';
+  let intervalSpy: { mockRestore: () => void; mock: { calls: unknown[][] } } | undefined;
 
   beforeEach(() => {
-    fakeTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'starcheck-portable-watch-'));
+    fakeTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'starcheck-portable-nowatch-'));
+    debugFile = path.join(fakeTmp, 'starcheck-debug.log');
     process.env.TEMP = fakeTmp;
     process.env.TMP = fakeTmp;
+    process.env.STARCHECK_DEBUG = '1';
+    process.env.STARCHECK_DEBUG_OUT = debugFile;
+    intervalSpy = vi.spyOn(globalThis, 'setInterval');
   });
 
   afterEach(() => {
+    intervalSpy?.mockRestore();
+    intervalSpy = undefined;
     process.env.TEMP = saved.temp;
     process.env.TMP = saved.tmp;
     if (saved.portable === undefined) delete process.env.PORTABLE_EXECUTABLE_DIR;
     else process.env.PORTABLE_EXECUTABLE_DIR = saved.portable;
+    if (saved.debug === undefined) delete process.env.STARCHECK_DEBUG;
+    else process.env.STARCHECK_DEBUG = saved.debug;
+    if (saved.debugOut === undefined) delete process.env.STARCHECK_DEBUG_OUT;
+    else process.env.STARCHECK_DEBUG_OUT = saved.debugOut;
     try {
       fs.rmSync(fakeTmp, { recursive: true, force: true });
     } catch {
@@ -550,11 +568,13 @@ describe('v1.4 D5：便携版包装器二次启动恢复隐藏窗口', () => {
     }
   });
 
-  it('便携版隐藏态下检测到新 NSIS $PLUGINSDIR/app-64.7z 时恢复窗口（无 second-instance IPC）', async () => {
+  it('便携版隐藏态下不轮询 %TEMP%\\ns*.tmp、不产生 portable:launch-detected，仅标准 second-instance 恢复', async () => {
     process.env.PORTABLE_EXECUTABLE_DIR = 'C:\\fake\\portable-dir';
     const h = createHarness();
     await loadMain(h);
     expect(h.appListeners.has('second-instance')).toBe(true);
+    // 主进程不得启动 250ms 轮询观察器
+    expect(intervalSpy?.mock.calls.some((c) => c[1] === 250)).toBe(false);
     await call(h, 'starcheck:tray-set', { enabled: true, locale: 'zh-CN' });
     const win = h.windows[0]!;
     const preventDefault = vi.fn();
@@ -562,28 +582,28 @@ describe('v1.4 D5：便携版包装器二次启动恢复隐藏窗口', () => {
     expect(preventDefault).toHaveBeenCalledTimes(1);
     expect(win.hidden).toBe(true);
 
-    // 模拟便携版包装器二次启动：先创建空 NSIS 插件目录，跨过多个轮询周期后再写 app-64.7z
-    // （覆盖「空目录先被登记为已知、标记晚到」的竞态）
+    // 模拟第二包装器解包出 app-64.7z 标记：在标准 second-instance 到达前不得提前恢复窗口
     const pluginDir = path.join(fakeTmp, 'nsA1B2.tmp');
     fs.mkdirSync(pluginDir, { recursive: true });
+    fs.writeFileSync(path.join(pluginDir, 'app-64.7z'), 'fake');
     await new Promise((r) => setTimeout(r, 600));
     expect(win.hidden).toBe(true);
-    fs.writeFileSync(path.join(pluginDir, 'app-64.7z'), 'fake');
-    for (let i = 0; i < 20 && win.hidden; i++) {
-      await new Promise((r) => setTimeout(r, 50));
-    }
+    const debugText = fs.existsSync(debugFile) ? fs.readFileSync(debugFile, 'utf8') : '';
+    expect(debugText).not.toContain('portable:launch-detected');
+
+    // 第二实例真正启动后，标准 second-instance 恢复隐藏窗口
+    h.appListeners.get('second-instance')![0]!({}, [], '');
     expect(win.hidden).toBe(false);
     expect(win.focused).toBe(true);
     expect(h.trays.length).toBe(1);
-
-    // will-quit 清理观察器定时器
-    h.appListeners.get('will-quit')![0]!();
+    expect(fs.readFileSync(debugFile, 'utf8')).toContain('restoreWindow:enter');
   });
 
-  it('非便携版（无 PORTABLE_EXECUTABLE_DIR）不触发文件轮询观察器', async () => {
+  it('非便携版（无 PORTABLE_EXECUTABLE_DIR）同样不启动文件轮询观察器，second-instance 恢复路径受保护', async () => {
     delete process.env.PORTABLE_EXECUTABLE_DIR;
     const h = createHarness();
     await loadMain(h);
+    expect(intervalSpy?.mock.calls.length ?? 0).toBe(0);
     await call(h, 'starcheck:tray-set', { enabled: true });
     const win = h.windows[0]!;
     win.listeners.get('close')![0]!({ preventDefault: vi.fn() });
@@ -593,7 +613,8 @@ describe('v1.4 D5：便携版包装器二次启动恢复隐藏窗口', () => {
     fs.writeFileSync(path.join(pluginDir, 'app-64.7z'), 'fake');
     await new Promise((r) => setTimeout(r, 400));
     expect(win.hidden).toBe(true);
-    // 正常 second-instance 仍可恢复
+    const debugText = fs.existsSync(debugFile) ? fs.readFileSync(debugFile, 'utf8') : '';
+    expect(debugText).not.toContain('portable:launch-detected');
     h.appListeners.get('second-instance')![0]!({}, [], '');
     expect(win.hidden).toBe(false);
   });
