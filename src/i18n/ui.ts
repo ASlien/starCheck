@@ -283,6 +283,22 @@ export const uiZhCN = {
   'settings.languageAria': '界面语言',
   'settings.localeZhCN': '简体中文',
   'settings.localeEnUS': 'English',
+  'settings.startup': '启动与退出',
+  'settings.exitBehavior': '关闭窗口时',
+  'settings.exitBehaviorAria': '关闭窗口时的行为',
+  'settings.exitQuit': '退出程序',
+  'settings.exitTray': '隐藏到系统托盘',
+  'settings.exitBehaviorDesc':
+    '选择「隐藏到系统托盘」后，点击窗口关闭按钮不会退出程序，窗口将隐藏并在右下角通知区域保留程序图标；单击托盘图标可恢复主窗口，右键菜单可恢复或退出。',
+  'settings.trayUnavailable': '系统托盘不可用，关闭窗口将直接退出程序。',
+  'settings.autoLaunch': '开机自启动',
+  'settings.autoLaunchDesc':
+    '开启后随系统登录自动启动 starCheck（默认关闭，仅对当前用户生效）。便携版程序移动或重命名后自启会失效，需重新开启。',
+  'settings.autoLaunchOnToast': '已开启开机自启动',
+  'settings.autoLaunchOffToast': '已关闭开机自启动',
+  'settings.autoLaunchFailedToast': '设置开机自启动失败，请检查系统权限或程序路径。',
+  'settings.autoLaunchReadFailed': '无法读取系统启动项状态。',
+  'settings.autoLaunchSynced': '系统启动项状态与应用设置不一致，已按系统实际状态同步。',
 
   /* -------------------------------- about.* ------------------------------ */
   'about.title': '关于',
@@ -596,6 +612,22 @@ export const uiEnUS: Record<UiKey, string> = {
   'settings.languageAria': 'Interface language',
   'settings.localeZhCN': '简体中文',
   'settings.localeEnUS': 'English',
+  'settings.startup': 'Startup & exit',
+  'settings.exitBehavior': 'When closing the window',
+  'settings.exitBehaviorAria': 'Behavior when closing the window',
+  'settings.exitQuit': 'Quit app',
+  'settings.exitTray': 'Hide to system tray',
+  'settings.exitBehaviorDesc':
+    'With "Hide to system tray", clicking the window close button hides the window and keeps the app running with its icon in the notification area. Click the tray icon to restore, or right-click to restore or quit.',
+  'settings.trayUnavailable': 'System tray is unavailable; closing the window will quit the app.',
+  'settings.autoLaunch': 'Launch at startup',
+  'settings.autoLaunchDesc':
+    'Start starCheck automatically when you sign in (off by default, current user only). For the portable build, moving or renaming the executable breaks auto-launch; enable it again to refresh the path.',
+  'settings.autoLaunchOnToast': 'Auto-launch enabled',
+  'settings.autoLaunchOffToast': 'Auto-launch disabled',
+  'settings.autoLaunchFailedToast': 'Failed to update startup settings. Check system permissions or the executable path.',
+  'settings.autoLaunchReadFailed': 'Unable to read the system startup state.',
+  'settings.autoLaunchSynced': 'The system startup entry differed from the saved setting and has been synced to the actual state.',
 
   /* -------------------------------- about.* ------------------------------ */
   'about.title': 'About',

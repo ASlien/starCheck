@@ -15,7 +15,25 @@ const CH = {
   secureGet: 'starcheck:secure-get',
   secureSet: 'starcheck:secure-set',
   secureRemove: 'starcheck:secure-remove',
+  // v1.4 增量：托盘 A + 开机自启受控通道（现有 7 条冻结通道零改动）
+  trayGet: 'starcheck:tray-get',
+  traySet: 'starcheck:tray-set',
+  autoLaunchGet: 'starcheck:autolaunch-get',
+  autoLaunchSet: 'starcheck:autolaunch-set',
 };
+
+function validationError(message) {
+  return Promise.resolve({ ok: false, error: { code: 'VALIDATION_ERROR', message } });
+}
+
+/** 严格对象白名单：非对象/数组/含额外字段 → null；否则返回原对象键已校验的标记。 */
+function hasOnlyKeys(value, allowed) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) return false;
+  }
+  return true;
+}
 
 /** 统一包装：主进程异常/通道缺失 → { ok:false, error } 而不是 reject 到 renderer。 */
 async function invoke(channel, ...args) {
@@ -66,6 +84,28 @@ const bridge = Object.freeze({
   },
   secureRemove(key) {
     return invoke(CH.secureRemove, typeof key === 'string' ? key : '');
+  },
+  // v1.4：零参数通道，绝不透传任何 renderer 参数
+  trayGet() {
+    return invoke(CH.trayGet);
+  },
+  traySet(payload) {
+    if (!hasOnlyKeys(payload, ['enabled', 'locale'])) return validationError('tray-set 仅接受 enabled 与可选 locale 字段');
+    if (typeof payload.enabled !== 'boolean') return validationError('enabled 必须为布尔值');
+    if (payload.locale !== undefined && payload.locale !== 'zh-CN' && payload.locale !== 'en-US') {
+      return validationError('locale 仅支持 zh-CN 或 en-US');
+    }
+    const out = { enabled: payload.enabled };
+    if (payload.locale !== undefined) out.locale = payload.locale;
+    return invoke(CH.traySet, out);
+  },
+  autoLaunchGet() {
+    return invoke(CH.autoLaunchGet);
+  },
+  autoLaunchSet(payload) {
+    if (!hasOnlyKeys(payload, ['openAtLogin'])) return validationError('autolaunch-set 仅接受 openAtLogin 字段');
+    if (typeof payload.openAtLogin !== 'boolean') return validationError('openAtLogin 必须为布尔值');
+    return invoke(CH.autoLaunchSet, { openAtLogin: payload.openAtLogin });
   },
 });
 

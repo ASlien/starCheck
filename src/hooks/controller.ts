@@ -12,6 +12,7 @@ import { clearAccountData, loadMetaMap, loadReleases, loadRepos, loadSession, lo
 import { isSyncRunning, runSync } from '@/lib/sync';
 import * as metaLib from '@/lib/meta';
 import type { AppSettings, Locale, ReleaseSnapshot, RepoMeta, SyncEvent, SyncMode, SyncResult, ThemePreference, RepoRow } from '@/lib/types';
+import { capabilities, getAutoLaunch, getTrayState, setAutoLaunch, setTrayEnabled } from './native';
 import {
   getState,
   initialDataSlice,
@@ -37,6 +38,8 @@ let themeMediaHandler: (() => void) | null = null;
 let autoSyncRefs = 0;
 let autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
 let autoSyncUnsubs: Array<() => void> = [];
+/** v1.4：原生状态同步串行队列，避免 bootstrap 与 updateSettings 并发写系统状态 */
+let nativeSyncPromise: Promise<void> = Promise.resolve();
 
 const AUTO_SYNC_TICK_MS = 30_000;
 
@@ -102,6 +105,65 @@ function setupThemeWatcher(): void {
   } catch {
     /* ignore */
   }
+}
+
+/* ------------------------------------------------------------------ *
+ * v1.4：托盘 A + 开机自启的原生状态对齐（以 OS / 主进程真实状态为准）
+ * ------------------------------------------------------------------ */
+function enqueueNativeSync(task: () => Promise<void>): void {
+  nativeSyncPromise = nativeSyncPromise.then(task, task);
+}
+
+/** 托盘是主进程内存态，重启后需重建；创建失败则降级为 quit 并回写设置。 */
+async function alignTray(settings: AppSettings): Promise<AppSettings> {
+  if (!capabilities.tray) return settings;
+  const state = await getTrayState();
+  if (!state.ok) return settings;
+  const want = settings.exitBehavior === 'tray' && state.data.available;
+  if (!want && !state.data.enabled) return settings;
+  const applied = await setTrayEnabled(want, settings.locale);
+  if (applied.ok && !applied.data.enabled && want) {
+    const next = sanitizeSettings({ ...settings, exitBehavior: 'quit' });
+    setSettingsSlice(next);
+    await saveSettings(next);
+    warn('alignTray', 'tray unavailable, degraded to quit');
+    return next;
+  }
+  return settings;
+}
+
+/** bootstrap：开机自启以 OS 真实状态为准，仅回写镜像，不主动改系统状态。 */
+async function alignAutoLaunchOnBootstrap(settings: AppSettings): Promise<AppSettings> {
+  if (!capabilities.autoLaunch) return settings;
+  const actual = await getAutoLaunch();
+  if (!actual.ok) {
+    warn('alignAutoLaunchOnBootstrap', actual.error.code);
+    return settings;
+  }
+  if (actual.data.openAtLogin === settings.autoLaunch) return settings;
+  const next = sanitizeSettings({ ...settings, autoLaunch: actual.data.openAtLogin });
+  setSettingsSlice(next);
+  await saveSettings(next);
+  return next;
+}
+
+/** updateSettings：仅用户显式改动 autoLaunch 时下发；读取失败绝不静默改系统状态。 */
+async function alignAutoLaunchOnUpdate(settings: AppSettings, patch: Partial<AppSettings>): Promise<AppSettings> {
+  if (!capabilities.autoLaunch || patch.autoLaunch === undefined) return settings;
+  const actual = await getAutoLaunch();
+  if (!actual.ok) {
+    warn('alignAutoLaunchOnUpdate', `read failed: ${actual.error.code}`);
+    return settings;
+  }
+  if (actual.data.openAtLogin === settings.autoLaunch) return settings;
+  const applied = await setAutoLaunch(settings.autoLaunch);
+  if (!applied.ok) warn('alignAutoLaunchOnUpdate', `write failed: ${applied.error.code}`);
+  const truth = applied.ok ? applied.data.openAtLogin : actual.data.openAtLogin;
+  if (truth === settings.autoLaunch) return settings;
+  const next = sanitizeSettings({ ...settings, autoLaunch: truth });
+  setSettingsSlice(next);
+  await saveSettings(next);
+  return next;
 }
 
 /* ------------------------------------------------------------------ *
@@ -200,6 +262,10 @@ export async function bootstrap(): Promise<void> {
     } catch {
       /* ignore */
     }
+    enqueueNativeSync(async () => {
+      const trayAligned = await alignTray(settings);
+      await alignAutoLaunchOnBootstrap(trayAligned);
+    });
     const summary = await loadSyncSummary();
     setSyncSlice({ lastSuccessAt: summary.lastSuccessAt, lastAttemptAt: summary.lastAttemptAt });
     await runRestore(true);
@@ -697,6 +763,11 @@ export async function updateSettings(patch: Partial<Omit<AppSettings, 'schemaVer
     applyLocale(next.locale);
     setupThemeWatcher();
     autoSyncRefresh();
+    enqueueNativeSync(async () => {
+      const trayAligned =
+        patch.exitBehavior !== undefined || patch.locale !== undefined ? await alignTray(next) : next;
+      await alignAutoLaunchOnUpdate(trayAligned, patch);
+    });
   } catch {
     /* ignore */
   }

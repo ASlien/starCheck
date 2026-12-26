@@ -16,7 +16,7 @@
  */
 'use strict';
 
-const { app, BrowserWindow, ipcMain, shell, safeStorage, session, protocol, net } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, safeStorage, session, protocol, net, Tray, Menu, nativeImage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -43,6 +43,20 @@ const DIST_ROOT = path.resolve(__dirname, '..', 'dist');
 /** 仅未打包（npm run dev:electron / electron .）且显式设 STARCHECK_SMOKE=1 时启用的冒烟自检 */
 const SMOKE = process.env.STARCHECK_SMOKE === '1' && !app.isPackaged;
 
+/** 临时诊断开关：STARCHECK_DEBUG=1 时把主进程关键事件追加到临时日志（不进入 renderer / IPC） */
+const DEBUG = process.env.STARCHECK_DEBUG === '1';
+function debugLog(tag, detail) {
+  if (!DEBUG) return;
+  try {
+    const line = `[starCheck][debug][pid=${process.pid}][${new Date().toISOString()}] ${tag} ${JSON.stringify(detail)}\n`;
+    process.stderr.write(line);
+    const file = process.env.STARCHECK_DEBUG_OUT || path.join(os.tmpdir(), 'starcheck-debug.log');
+    fs.appendFileSync(file, line, 'utf8');
+  } catch {
+    /* ignore */
+  }
+}
+
 /* 自定义协议必须在 app ready 之前注册（Electron 要求，且只能注册一次） */
 protocol.registerSchemesAsPrivileged([{ scheme: APP_SCHEME, privileges: { ...APP_PRIVILEGES } }]);
 
@@ -54,6 +68,11 @@ const CH = {
   secureGet: 'starcheck:secure-get',
   secureSet: 'starcheck:secure-set',
   secureRemove: 'starcheck:secure-remove',
+  // v1.4 增量：托盘 A + 开机自启受控通道（现有 7 条冻结通道零改动）
+  trayGet: 'starcheck:tray-get',
+  traySet: 'starcheck:tray-set',
+  autoLaunchGet: 'starcheck:autolaunch-get',
+  autoLaunchSet: 'starcheck:autolaunch-set',
 };
 
 const WINDOW = {
@@ -71,6 +90,201 @@ const MAX_RESPONSE_BYTES = 10 * 1024 * 1024; // 10 MB 防御上限
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
+
+/* ------------------------------------------------------------------ *
+ * v1.4：托盘 A + 开机自启状态
+ * ------------------------------------------------------------------ */
+/** @type {import('electron').Tray | null} */
+let tray = null;
+/** @type {import('electron').NativeImage | null} */
+let trayImage = null;
+let trayImageChecked = false;
+/** @type {'quit' | 'tray'} */
+let exitBehavior = 'quit';
+/** @type {'zh-CN' | 'en-US'} */
+let trayLocale = 'zh-CN';
+let isQuitting = false;
+
+const TRAY_TOOLTIP = 'starCheck';
+const TRAY_TEXT = {
+  'zh-CN': { restore: '恢复', quit: '退出' },
+  'en-US': { restore: 'Restore', quit: 'Quit' },
+};
+
+function isStrictObject(value, allowedKeys) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  for (const key of Object.keys(value)) {
+    if (!allowedKeys.includes(key)) return false;
+  }
+  return true;
+}
+
+/** 托盘图标：首选 exe 内嵌默认图标，回退 build/icon.ico；均失败则视为 Tray 不可用。 */
+function resolveTrayImage() {
+  if (trayImageChecked) return trayImage;
+  trayImageChecked = true;
+  try {
+    const fromExe = nativeImage.createFromPath(process.execPath);
+    if (fromExe && typeof fromExe.isEmpty === 'function' && !fromExe.isEmpty()) {
+      trayImage = fromExe;
+      return trayImage;
+    }
+  } catch {
+    /* ignore */
+  }
+  try {
+    const fallback = path.join(__dirname, '..', 'build', 'icon.ico');
+    if (fs.existsSync(fallback)) {
+      const img = nativeImage.createFromPath(fallback);
+      if (img && typeof img.isEmpty === 'function' && !img.isEmpty()) {
+        trayImage = img;
+        return trayImage;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+function buildTrayMenu(locale) {
+  const text = TRAY_TEXT[locale] || TRAY_TEXT['zh-CN'];
+  return Menu.buildFromTemplate([
+    { label: text.restore, click: () => restoreWindow() },
+    { type: 'separator' },
+    {
+      label: text.quit,
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    },
+  ]);
+}
+
+function destroyTray() {
+  if (!tray) return;
+  const instance = tray;
+  tray = null;
+  try {
+    if (!instance.isDestroyed()) instance.destroy();
+  } catch {
+    /* ignore */
+  }
+}
+
+/** 应用托盘开关；返回是否真正启用（图标不可用时降级为 false）。 */
+function applyTrayState(enabled) {
+  if (!enabled) {
+    exitBehavior = 'quit';
+    destroyTray();
+    return false;
+  }
+  if (tray && !tray.isDestroyed()) {
+    try {
+      tray.setToolTip(TRAY_TOOLTIP);
+    } catch {
+      /* ignore */
+    }
+    exitBehavior = 'tray';
+    return true;
+  }
+  const image = resolveTrayImage();
+  if (!image) {
+    exitBehavior = 'quit';
+    destroyTray();
+    return false;
+  }
+  const instance = new Tray(image);
+  tray = instance;
+  instance.setToolTip(TRAY_TOOLTIP);
+  // Windows 下双击会先触发 click，故只绑 click，避免重复恢复
+  instance.on('click', restoreWindow);
+  instance.on('right-click', () => {
+    try {
+      if (tray === instance && !instance.isDestroyed()) instance.popUpContextMenu(buildTrayMenu(trayLocale));
+    } catch {
+      /* ignore */
+    }
+  });
+  exitBehavior = 'tray';
+  return true;
+}
+
+/**
+ * D5：electron-builder portable(NSIS) 包装器把 7z 解包到固定的
+ * `%TEMP%\<archive-root>` 目录；第一实例运行时其 DLL/资源被映射锁定，
+ * 第二实例的 NSIS 包装器会卡在 `extractUsing7za` 的静默重试循环，
+ * 永远不会启动第二个 Electron 进程，因此 `second-instance` 不会触发。
+ *
+ * 本观察器仅在本应用便携版（PORTABLE_EXECUTABLE_DIR 存在）启用：
+ * 轮询 %TEMP% 中新建的 NSIS $PLUGINSDIR，凭本应用专属的 app-64.7z/app-64.zip
+ * 标记识别「同一便携版再次启动」，直接调用 restoreWindow() 恢复隐藏窗口。
+ * 不依赖第二实例 IPC、不改 userData、不改安全基线。
+ */
+function startPortableLaunchWatcher() {
+  if (process.platform !== 'win32' || !process.env.PORTABLE_EXECUTABLE_DIR) return;
+  const tmp = os.tmpdir();
+  const markerName =
+    process.arch === 'arm64' ? 'app-arm64.7z' : process.arch === 'ia32' ? 'app-32.7z' : 'app-64.7z';
+  const zipName = markerName.replace(/\.7z$/, '.zip');
+  const listPluginDirs = () =>
+    fs.readdirSync(tmp).filter((d) => /^ns[0-9A-Z]{4,8}\.tmp$/i.test(d));
+  const hasMarker = (d) =>
+    fs.existsSync(path.join(tmp, d, markerName)) || fs.existsSync(path.join(tmp, d, zipName));
+  let known;
+  try {
+    // 只把「已含标记文件」的目录视为已知，避免空目录先被登记后再写标记导致漏检
+    known = new Set(listPluginDirs().filter(hasMarker));
+  } catch {
+    return;
+  }
+  const timer = setInterval(() => {
+    try {
+      const marked = listPluginDirs().filter(hasMarker);
+      const fresh = marked.filter((d) => !known.has(d));
+      known = new Set(marked);
+      for (const d of fresh) {
+        debugLog('portable:launch-detected', { pluginDir: d, execPath: process.execPath });
+        restoreWindow();
+      }
+    } catch {
+      /* ignore */
+    }
+  }, 250);
+  if (typeof timer.unref === 'function') timer.unref();
+  app.on('will-quit', () => clearInterval(timer));
+}
+
+function restoreWindow() {
+  debugLog('restoreWindow:enter', {
+    argv: process.argv,
+    execPath: process.execPath,
+    userData: app.getPath('userData'),
+    portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null,
+    hasWindow: !!mainWindow,
+    destroyed: mainWindow ? mainWindow.isDestroyed() : null,
+    minimized: mainWindow && !mainWindow.isDestroyed() ? mainWindow.isMinimized() : null,
+    visible: mainWindow && !mainWindow.isDestroyed() ? mainWindow.isVisible() : null,
+  });
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    debugLog('restoreWindow:createWindow', {});
+    createWindow();
+    return;
+  }
+  try {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+    debugLog('restoreWindow:done', {
+      minimized: mainWindow.isMinimized(),
+      visible: mainWindow.isVisible(),
+      focused: typeof mainWindow.isFocused === 'function' ? mainWindow.isFocused() : null,
+    });
+  } catch (e) {
+    debugLog('restoreWindow:error', { message: e instanceof Error ? e.message : String(e) });
+  }
+}
 
 /* ------------------------------------------------------------------ *
  * 通用：返回形状与 URL 校验
@@ -346,6 +560,59 @@ function registerIpc() {
       return fail('PLATFORM_ERROR', e instanceof Error ? e.message : '安全存储写入失败');
     }
   });
+
+  /* ---------------------------------------------------------------- *
+   * v1.4 增量：4 条受控通道（严格白名单，绝不接收 path / args / 命令）
+   * ---------------------------------------------------------------- */
+  ipcMain.handle(CH.trayGet, () => {
+    const enabled = tray !== null && !tray.isDestroyed();
+    const available = enabled || resolveTrayImage() !== null;
+    return ok({ available, enabled });
+  });
+
+  ipcMain.handle(CH.traySet, (_event, payload) => {
+    if (!isStrictObject(payload, ['enabled', 'locale']) || typeof payload.enabled !== 'boolean') {
+      return fail('VALIDATION_ERROR', 'tray-set 仅接受 enabled 布尔值与可选 locale');
+    }
+    if (payload.locale !== undefined && payload.locale !== 'zh-CN' && payload.locale !== 'en-US') {
+      return fail('VALIDATION_ERROR', 'locale 仅支持 zh-CN 或 en-US');
+    }
+    if (payload.locale === 'zh-CN' || payload.locale === 'en-US') trayLocale = payload.locale;
+    try {
+      const enabled = applyTrayState(payload.enabled);
+      debugLog('tray-set', { requested: payload.enabled, enabled, exitBehavior });
+      return ok({ enabled });
+    } catch {
+      destroyTray();
+      return ok({ enabled: false });
+    }
+  });
+
+  ipcMain.handle(CH.autoLaunchGet, () => {
+    try {
+      return ok({ openAtLogin: app.getLoginItemSettings().openAtLogin === true });
+    } catch (e) {
+      return fail('PLATFORM_ERROR', e instanceof Error ? e.message : '读取开机自启状态失败');
+    }
+  });
+
+  ipcMain.handle(CH.autoLaunchSet, (_event, payload) => {
+    if (!isStrictObject(payload, ['openAtLogin']) || typeof payload.openAtLogin !== 'boolean') {
+      return fail('VALIDATION_ERROR', 'autolaunch-set 仅接受 openAtLogin 布尔字段');
+    }
+    try {
+      // path 恒取 process.execPath，绝不从 renderer 接收 path/args
+      app.setLoginItemSettings({ openAtLogin: payload.openAtLogin, path: process.execPath });
+      const actual = app.getLoginItemSettings().openAtLogin === true;
+      // 含空格便携版路径下 Electron 37 不加引号可能导致写入不生效 → 以 OS 读回值为真相
+      if (actual !== payload.openAtLogin) {
+        return fail('PLATFORM_ERROR', '系统开机自启设置未生效（便携版路径含空格或系统策略限制）');
+      }
+      return ok({ openAtLogin: actual });
+    } catch (e) {
+      return fail('PLATFORM_ERROR', e instanceof Error ? e.message : '设置开机自启失败');
+    }
+  });
 }
 
 /* ------------------------------------------------------------------ *
@@ -450,7 +717,7 @@ function attachSmoke(wc) {
 }
 
 function createWindow() {
-  mainWindow = new BrowserWindow({
+  const win = new BrowserWindow({
     width: WINDOW.width,
     height: WINDOW.height,
     minWidth: WINDOW.minWidth,
@@ -468,13 +735,25 @@ function createWindow() {
       devTools: !app.isPackaged,
     },
   });
+  mainWindow = win;
 
-  mainWindow.once('ready-to-show', () => {
+  win.once('ready-to-show', () => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
   });
 
-  mainWindow.on('closed', () => {
-    mainWindow = null;
+  // v1.4：托盘模式下拦截 close，隐藏窗口而非退出；退出菜单 / before-quit 置 isQuitting=true 后放行
+  win.on('close', (event) => {
+    debugLog('window:close', { isQuitting, exitBehavior, hasTray: !!tray });
+    if (isQuitting) return;
+    if (exitBehavior === 'tray' && tray && !tray.isDestroyed()) {
+      event.preventDefault();
+      if (!win.isDestroyed()) win.hide();
+      debugLog('window:hidden', { visible: win.isVisible() });
+    }
+  });
+
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null;
   });
 
   const wc = mainWindow.webContents;
@@ -503,15 +782,27 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.show();
-      mainWindow.focus();
-    }
+  app.on('second-instance', (event, commandLine, workingDirectory) => {
+    debugLog('second-instance', {
+      argv: process.argv,
+      commandLine,
+      workingDirectory,
+      execPath: process.execPath,
+      userData: app.getPath('userData'),
+      portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null,
+      hasWindow: !!mainWindow,
+    });
+    // v1.4：含托盘隐藏态 / 最小化态统一恢复
+    restoreWindow();
   });
 
   app.whenReady().then(() => {
+    debugLog('app:ready', {
+      argv: process.argv,
+      execPath: process.execPath,
+      userData: app.getPath('userData'),
+      portableDir: process.env.PORTABLE_EXECUTABLE_DIR || null,
+    });
     try {
       session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
     } catch {
@@ -524,9 +815,11 @@ if (!gotLock) {
     }
     registerIpc();
     createWindow();
+    startPortableLaunchWatcher();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
+      else restoreWindow();
     });
   });
 
@@ -535,6 +828,7 @@ if (!gotLock) {
   });
 
   app.on('before-quit', () => {
+    isQuitting = true;
     for (const controller of Array.from(inflight.values())) {
       try {
         controller.abort();
@@ -543,6 +837,11 @@ if (!gotLock) {
       }
     }
     inflight.clear();
+  });
+
+  // v1.4：退出前销毁托盘，防止 Windows 通知区域残留幽灵图标
+  app.on('will-quit', () => {
+    destroyTray();
   });
 }
 

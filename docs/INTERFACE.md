@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 版本 | v1.3（v1.0 定稿；v1.1：品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`@/hooks` 新增 `copyText`、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` re-export 的单一事实源约定、Android 返回键 `starcheck:back` 事件机制；**v1.3 增量：`AppSettings` 增 `locale: Locale`、`ThemePreference` 扩为 6 值、`src/lib/i18n.ts` 与 `@/lib/format` re-export、Electron `afterPack` locales 裁剪；其余数据结构、错误码枚举、GitHub 白名单、UTC+8 规则、分类存储值、时间格式、存储 key 与安全基线均未改动**） |
+| 版本 | v1.4（v1.0 定稿；v1.1：品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`@/hooks` 新增 `copyText`、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` re-export 的单一事实源约定、Android 返回键 `starcheck:back` 事件机制；v1.3 增量：`AppSettings` 增 `locale: Locale`、`ThemePreference` 扩为 6 值、`src/lib/i18n.ts` 与 `@/lib/format` re-export、Electron `afterPack` locales 裁剪；**v1.4 增量：`AppSettings` 增 `exitBehavior: ExitBehavior` 与 `autoLaunch: boolean`、4 条受控 Electron IPC（`tray-get`/`tray-set`/`autolaunch-get`/`autolaunch-set`）、`@/hooks` fail-safe 原生能力包装；其余数据结构、错误码枚举、GitHub 白名单、UTC+8 规则、分类存储值、时间格式、存储 key 与 7 条冻结通道/安全基线均未改动**） |
 | 定稿日期 | 2026-12-24 |
 | 负责人 | 产品设计师 蓝本清 |
 | 配套文档 | [`docs/PRD.md`](./PRD.md)（产品语义、视觉 token、验收清单以 PRD 为准；本文档定义"怎么做、签名是什么"） |
@@ -195,9 +195,10 @@ export interface RepoRow {
   releaseUrl: string | null;        // releaseStatus==='ok' && latest ? latest.htmlUrl : null
 }
 
-/* ---------- 设置（v1.3 增量） ---------- */
+/* ---------- 设置（v1.3 / v1.4 增量） ---------- */
 export type Locale = 'zh-CN' | 'en-US';
 export type ThemePreference = 'dark' | 'light' | 'system' | 'nebula' | 'aurora' | 'solar';
+export type ExitBehavior = 'quit' | 'tray'; // v1.4 增量
 export const SYNC_INTERVAL_OPTIONS = [15, 30, 60, 180, 360, 720, 1440] as const;
 export type SyncIntervalMinutes = (typeof SYNC_INTERVAL_OPTIONS)[number];
 
@@ -208,6 +209,8 @@ export interface AppSettings {
   syncIntervalMinutes: SyncIntervalMinutes; // 默认 60
   theme: ThemePreference;                // 默认 'dark'
   locale: Locale;                        // 默认 'zh-CN'；旧数据缺该字段自动回退默认
+  exitBehavior: ExitBehavior;            // v1.4 增量，默认 'quit'（保持 v1.1.0 行为）；托盘可用时可设 'tray'
+  autoLaunch: boolean;                   // v1.4 增量，默认 false；OS 启动项镜像值，以 OS 真实状态为准
   clientId: string;                      // 默认 ''；'' = 使用构建注入 VITE_GITHUB_CLIENT_ID
 }
 
@@ -439,9 +442,9 @@ export const STORAGE_KEYS = {
   sync: 'sc.v1.sync',
 } as const;
 
-export const DEFAULT_SETTINGS: Readonly<AppSettings>; // { schemaVersion:1, includePrerelease:true, autoSync:true, syncIntervalMinutes:60, theme:'dark', locale:'zh-CN', clientId:'' }
+export const DEFAULT_SETTINGS: Readonly<AppSettings>; // { schemaVersion:1, includePrerelease:true, autoSync:true, syncIntervalMinutes:60, theme:'dark', locale:'zh-CN', exitBehavior:'quit', autoLaunch:false, clientId:'' }
 
-export function sanitizeSettings(raw: unknown): AppSettings; // 非法/缺失字段回退默认；syncIntervalMinutes 不在枚举内取 60；theme 非法取 'dark'；locale 非法取 'zh-CN'（v1.3）
+export function sanitizeSettings(raw: unknown): AppSettings; // 非法/缺失字段回退默认；syncIntervalMinutes 不在枚举内取 60；theme 非法取 'dark'；locale 非法取 'zh-CN'（v1.3）；exitBehavior 非法取 'quit'、autoLaunch 非布尔取 false（v1.4）
 
 export async function loadSettings(): Promise<AppSettings>;                  // 读失败/JSON 损坏 → DEFAULT_SETTINGS（不抛）
 export async function saveSettings(next: AppSettings): Promise<Result<void>>;
@@ -1063,6 +1066,11 @@ export interface StarcheckBridge {
   secureGet(key: string): Promise<StarcheckResult<string | null>>;
   secureSet(key: string, value: string): Promise<StarcheckResult<null>>;
   secureRemove(key: string): Promise<StarcheckResult<null>>;
+  // v1.4 增量：4 条受控通道，参数严格白名单；绝不接收 path/args/命令/图标路径/菜单文案
+  trayGet(): Promise<StarcheckResult<{ available: boolean; enabled: boolean }>>;
+  traySet(payload: { enabled: boolean; locale?: 'zh-CN' | 'en-US' }): Promise<StarcheckResult<{ enabled: boolean }>>;
+  autoLaunchGet(): Promise<StarcheckResult<{ openAtLogin: boolean }>>;
+  autoLaunchSet(payload: { openAtLogin: boolean }): Promise<StarcheckResult<{ openAtLogin: boolean }>>;
 }
 declare global { interface Window { starcheck?: StarcheckBridge } }
 ```
@@ -1078,8 +1086,14 @@ declare global { interface Window { starcheck?: StarcheckBridge } }
 | `starcheck:secure-get` | invoke | `key: string` | 读 `userData/secure-store.json` 中该 key（base64 → `safeStorage.decryptString`）返回字符串；无 → `null`；解密失败 → `null`（视作无会话） |
 | `starcheck:secure-set` | invoke | `key, value` | 若 `safeStorage.isEncryptionAvailable()` → `safeStorage.encryptString(value).toString('base64')` 存文件（`fs.writeFile` + `mode 0o600`，原子写临时文件后 rename）；否则返回 `{ok:false,error:{code:'PLATFORM_ERROR'}}`（**不落明文**） |
 | `starcheck:secure-remove` | invoke | `key` | 从文件删除该键并写回 |
+| `starcheck:tray-get`（v1.4） | invoke | —（零参数） | `{ok:true, data:{available:boolean, enabled:boolean}}`；`available` 表示托盘图标可解析、`enabled` 表示托盘已创建 |
+| `starcheck:tray-set`（v1.4） | invoke | 严格 `{enabled:boolean, locale?:'zh-CN'\|'en-US'}` | 启用时图标首选 `nativeImage.createFromPath(process.execPath)`，empty 回退 `build/icon.ico`，再失败降级 `{ok:true,data:{enabled:false}}`；禁用时销毁托盘。菜单固定双语文案「恢复/Restore」「退出/Quit」，tooltip 固定 `'starCheck'`；`close` 在 `exitBehavior==='tray' && tray && !isQuitting` 时 `preventDefault()+hide()`；`before-quit` 置 `isQuitting=true`，`will-quit` 销毁托盘；`second-instance`/macOS `activate` 复用 `restoreWindow()`。任何额外字段/路径/菜单文案/命令 → `VALIDATION_ERROR` |
+| `starcheck:autolaunch-get`（v1.4） | invoke | —（零参数） | `{ok:true, data:{openAtLogin:boolean}}`，来自 `app.getLoginItemSettings().openAtLogin`（OS 真实状态） |
+| `starcheck:autolaunch-set`（v1.4） | invoke | 严格 `{openAtLogin:boolean}` | `app.setLoginItemSettings({openAtLogin, path:process.execPath})`（path 恒取主进程 exe，绝不来自 renderer），返回写入后 `app.getLoginItemSettings().openAtLogin` 真实值；读回不符（含空格便携版路径限制/系统策略）→ `{ok:false,error:{code:'PLATFORM_ERROR'}}`；额外字段 → `VALIDATION_ERROR` |
 
-主进程实现约束：仅注册上表通道；`key` 必须以 `sc.v1.` 开头否则拒绝；`http` 的 `requestId` 由渲染进程生成（`crypto.randomUUID()`）。`platform.ts` 的 electron 实现对 `bridge.*` 的 `ok:false` 结果转换为 `AppError`（code 字符串映射到 `AppErrorCode`，未知码 → `PLATFORM_ERROR`）。Electron `onResume` = window `focus`；`onBackButton` = no-op；`copyText` = `navigator.clipboard.writeText`（失败 → `PLATFORM_ERROR`）。`getSecureStorageKind()` 返回 `'electron-safeStorage'`。
+主进程实现约束：仅注册上表通道；新增 4 条通道必须严格字段白名单，参数非法一律 `VALIDATION_ERROR`，系统异常一律 `PLATFORM_ERROR`，`path` 永远取 `process.execPath`；`key` 必须以 `sc.v1.` 开头否则拒绝；`http` 的 `requestId` 由渲染进程生成（`crypto.randomUUID()`）。`platform.ts` 的 electron 实现对 `bridge.*` 的 `ok:false` 结果转换为 `AppError`（code 字符串映射到 `AppErrorCode`，未知码 → `PLATFORM_ERROR`）。Electron `onResume` = window `focus`；`onBackButton` = no-op；`copyText` = `navigator.clipboard.writeText`（失败 → `PLATFORM_ERROR`）。`getSecureStorageKind()` 返回 `'electron-safeStorage'`。
+
+> **v1.4 D5 + D9（P1）最终根治与 P3 实测限制**：便携版 portable(NSIS) 包装器默认解包到构建期固定的 `%TEMP%\<archive-root>`；第一实例运行时文件被映射锁定，第二实例包装器卡在 `extractUsing7za` 静默重试，故 `second-instance` 不触发。主进程 `startPortableLaunchWatcher()` 绕行（仅 `win32` + `PORTABLE_EXECUTABLE_DIR`，250ms 扫描 `%TEMP%\ns*.tmp`，凭 `app-64.7z`/`app-64.zip` 标记直接 `restoreWindow()`，`timer.unref()` + `will-quit` 清理，`STARCHECK_DEBUG=1` 开关；不新增 IPC、不改 userData/安全基线）使 S5 3/3 实测 0.5s 恢复，但未释放第二包装器重试状态，第 2 轮 QA 实测发现 D9（P1）：S5 恢复后退出，残留 `ns*.tmp` 包装器在 2.085s / 5–10s 内拉起新 PID。临时 `useZip: true` 虽根治但体积由 85,570,461 B 增至 122,901,693 B（+43.63%）已回退；**最终根治**为 `build.portable.unpackDirName: false` + `scripts/patch-electron-builder-unpack-dir.mjs` 幂等修补 electron-builder 26.18.0 `NsisTarget.js:353`（`!unpackDirName` 缺陷）+ `scripts.postinstall`，`DEBUG=electron-builder` 实测 makensis 无 `-DUNPACK_DIR_NAME`，每次启动解包到唯一 `$PLUGINSDIR\app`，标准 `second-instance` 恢复且退出不复活，payload 仍 7z、体积 85,557,126 B（较 useZip 小 30.4%）；主进程 watcher 保留仅作极端时序兜底，D9 第 3 轮运行态复验（S5×2 + 退出不复活 5s/10s 双路径）待最终确认。其余限制见 PRD §8.1：D6 Windows 通知区溢出与强杀后 Explorer 刷新延迟；D7 便携版临时目录清理导致自启失效；D8 含空格路径写 HKCU Run 未加引号（以 OS 读回值为真相）。
 
 **electron-builder**（后端配置于 `package.json` 的 `build` 字段或 `electron-builder.yml`）：`appId: io.github.aslien.starcheck`、`productName: starCheck`、`files: [dist/**, electron-dist/**, package.json]`、`win.target: [nsis, portable]`、`mac.target: [dmg, zip]`（可选 `"mac": {"identity": null}` 跳过签名）、`artifactName: starCheck-${version}-${os}-${arch}.${ext}`。脚本：`npm run dev`（vite）、`npm run dev:electron`（并发 vite + electron 指向 dev server，或先 build 再 electron .）、`npm run build`（`tsc -b && vite build`）、`npm run build:electron`（编译 electron/ 且打包）、`npm run build:android`（`vite build` + `npx cap sync android` + `cd android && gradlew assembleDebug`）。
 
@@ -1351,6 +1365,7 @@ export default function App() { return <AppStateProvider><Root /></AppStateProvi
 - [ ] 剪贴板唯一出口：设备码面板「复制授权码」调用 `@/hooks` 的 `copyText(deviceCode.userCode)`（`@/hooks` 额外导出 `openExternalUrl`、`copyText`）；前端不直接触碰 `navigator.clipboard`/`document.execCommand`/`platform`；返回 `false` 时 Toast「复制失败，请手动选择授权码复制」，成功 Toast「授权码已复制」。
 - [ ] 版本号单一事实源（v1.2）：`APP_VERSION` 定义于 `platform.ts`，由 `@/lib/format` re-export、`@/hooks` 亦可 re-export；前端从 `@/lib/format`（或 `@/hooks`）导入，**不得**直接 import `@/lib/platform`，也不自行读取 `package.json`/`import.meta.env`。
 - [ ] Android 返回键（v1.2）：前端在 `App` 顶层监听 `window` 的 `'starcheck:back'`，浮层栈非空时 `preventDefault()` 且只关闭栈顶，栈空时不阻止（platform → `App.exitApp()`）；`@/hooks` 无新增返回键 API；Electron / web 永不派发该事件。
+- [ ] 原生托盘/开机自启（v1.4）：前端仅通过 `@/hooks` 导出的 `capabilities`、`getTrayState()`、`setTrayEnabled(enabled, locale?)`、`getAutoLaunch()`、`setAutoLaunch(openAtLogin)` 访问能力，不得直接触碰 `window.starcheck`；非 Electron 平台 `capabilities.electron=false` 且包装函数返回 `{ok:false,error}` 永不抛；`autoLaunch` 设置镜像以 OS 真实状态为准，读取失败不静默改系统状态。
 - [ ] 主题：provider 写 `html[data-theme]` / `html[data-platform]`；前端 CSS 仅依赖这两个属性与 `prefers-color-scheme`。
 - [ ] Toast 的展示由前端 `SyncController`/`AuthController` 状态驱动（如 `state.result`、`authError`），后端不渲染 UI。
 - [ ] 三端构建脚本可运行：`npm run dev`（web 预览）、`npm run dev:electron`、`npm run build`、`npm run build:electron`、`npm run build:android`、`npm run typecheck`、`npm run test`。
@@ -1360,5 +1375,5 @@ export default function App() { return <AppStateProvider><Root /></AppStateProvi
 
 ## 14. 变更管理
 
-- 本文档为 v1.3（v1.0 定稿，v1.1 按主理人裁决回填，v1.2 补记 `APP_VERSION` re-export 与 Android 返回键 `starcheck:back` 机制，v1.3 仅增量 `AppSettings.locale`、`ThemePreference` 6 值、lib 级双语引擎与 Electron afterPack locales 裁剪，不改动冻结契约）；字段、签名、存储 key、IPC 通道、错误码、默认文案的任何改动必须：① 经主理人确认；② 先改 `docs/INTERFACE.md`（必要时同步 `docs/PRD.md`）；③ 通过 SendMessage 同时通知前端与后端工程师。
+- 本文档为 v1.4（v1.0 定稿，v1.1 按主理人裁决回填，v1.2 补记 `APP_VERSION` re-export 与 Android 返回键 `starcheck:back` 机制，v1.3 仅增量 `AppSettings.locale`、`ThemePreference` 6 值、lib 级双语引擎与 Electron afterPack locales 裁剪，v1.4 仅增量 `AppSettings.exitBehavior`/`autoLaunch`、4 条受控 IPC 与 `@/hooks` fail-safe 原生能力包装，不改动冻结契约）；字段、签名、存储 key、IPC 通道、错误码、默认文案的任何改动必须：① 经主理人确认；② 先改 `docs/INTERFACE.md`（必要时同步 `docs/PRD.md`）；③ 通过 SendMessage 同时通知前端与后端工程师。
 - 未经契约的"顺手优化"（如改 key 名、改错误码、改 hook 名）视为破坏性变更，禁止。

@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 620" width="1280" height="620" role="img" aria-label="starCheck 4 版应用图标概念横向对比">
+  <defs>
+    <!-- 01 轨道星徽 -->
+    <symbol id="c1" viewBox="0 0 512 512">
+      <radialGradient id="c1bg" cx="50%" cy="36%" r="72%"><stop offset="0" stop-color="#13263D"/><stop offset="1" stop-color="#070B14"/></radialGradient>
+      <linearGradient id="c1star" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93F0F9"/><stop offset="1" stop-color="#3FC2D4"/></linearGradient>
+      <rect width="512" height="512" rx="112" fill="url(#c1bg)"/>
+      <rect x="8" y="8" width="496" height="496" rx="104" fill="none" stroke="#1B2740" stroke-width="8"/>
+      <ellipse cx="256" cy="256" rx="184" ry="76" transform="rotate(-28 256 256)" fill="none" stroke="#5AD8E8" stroke-width="20" opacity="0.85"/>
+      <path d="M256 88 C270 196 316 242 424 256 C316 270 270 316 256 424 C242 316 196 270 88 256 C196 242 242 196 256 88 Z" fill="url(#c1star)"/>
+      <circle cx="418" cy="169" r="27" fill="#E9EEF9" stroke="#5AD8E8" stroke-width="10"/>
+    </symbol>
+    <!-- 02 观星台穹顶 -->
+    <symbol id="c2" viewBox="0 0 512 512">
+      <radialGradient id="c2bg" cx="50%" cy="30%" r="76%"><stop offset="0" stop-color="#0E2230"/><stop offset="1" stop-color="#070B14"/></radialGradient>
+      <linearGradient id="c2dome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#24475A"/><stop offset="1" stop-color="#0F1C2E"/></linearGradient>
+      <rect width="512" height="512" rx="112" fill="url(#c2bg)"/>
+      <rect x="8" y="8" width="496" height="496" rx="104" fill="none" stroke="#1B2740" stroke-width="8"/>
+      <path d="M372 78 C380 116 398 134 436 142 C398 150 380 168 372 206 C364 168 346 150 308 142 C346 134 364 116 372 78 Z" fill="#5AD8E8"/>
+      <circle cx="140" cy="146" r="11" fill="#5EE6A8"/>
+      <circle cx="192" cy="104" r="7" fill="#E9EEF9" opacity="0.7"/>
+      <path d="M126 340 A130 130 0 0 1 386 340 Z" fill="url(#c2dome)" stroke="#5EE6A8" stroke-width="16" stroke-linejoin="round"/>
+      <path d="M232 340 L296 214 L340 232 L282 340 Z" fill="#070B14"/>
+      <g transform="rotate(42 300 260)">
+        <rect x="268" y="150" width="64" height="150" rx="16" fill="#5EE6A8"/>
+        <rect x="260" y="138" width="80" height="28" rx="12" fill="#E9EEF9"/>
+      </g>
+      <rect x="104" y="340" width="304" height="50" rx="14" fill="#0E1728" stroke="#2A3A57" stroke-width="10"/>
+      <rect x="150" y="390" width="212" height="24" rx="10" fill="#15223A"/>
+    </symbol>
+    <!-- 03 S 星轨徽章 -->
+    <symbol id="c3" viewBox="0 0 512 512">
+      <radialGradient id="c3bg" cx="50%" cy="36%" r="72%"><stop offset="0" stop-color="#142036"/><stop offset="1" stop-color="#070B14"/></radialGradient>
+      <linearGradient id="c3s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9EEF9"/><stop offset="0.45" stop-color="#5AD8E8"/><stop offset="1" stop-color="#3FC2D4"/></linearGradient>
+      <rect width="512" height="512" rx="112" fill="url(#c3bg)"/>
+      <rect x="8" y="8" width="496" height="496" rx="104" fill="none" stroke="#1B2740" stroke-width="8"/>
+      <path d="M104 344 A188 188 0 0 1 408 168" fill="none" stroke="#2A3A57" stroke-width="14" stroke-linecap="round"/>
+      <path d="M340 170 C316 126 236 118 192 150 C146 184 152 238 206 254 L306 278 C362 296 366 348 320 376 C276 402 190 392 164 346"
+            fill="none" stroke="url(#c3s)" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M388 96 C394 122 406 134 432 140 C406 146 394 158 388 184 C382 158 370 146 344 140 C370 134 382 122 388 96 Z" fill="#E9EEF9"/>
+    </symbol>
+    <!-- 04 星图罗盘 -->
+    <symbol id="c4" viewBox="0 0 512 512">
+      <radialGradient id="c4bg" cx="50%" cy="36%" r="74%"><stop offset="0" stop-color="#1A1330"/><stop offset="1" stop-color="#070B14"/></radialGradient>
+      <rect width="512" height="512" rx="112" fill="url(#c4bg)"/>
+      <rect x="8" y="8" width="496" height="496" rx="104" fill="none" stroke="#1B2740" stroke-width="8"/>
+      <circle cx="256" cy="256" r="180" fill="none" stroke="#B98CFF" stroke-width="16" opacity="0.85"/>
+      <rect x="242" y="64" width="28" height="40" rx="8" fill="#E9EEF9"/>
+      <rect x="242" y="408" width="28" height="40" rx="8" fill="#E9EEF9"/>
+      <rect x="64" y="242" width="40" height="28" rx="8" fill="#E9EEF9"/>
+      <rect x="408" y="242" width="40" height="28" rx="8" fill="#E9EEF9"/>
+      <path d="M256 256 L342 170 L308 256 Z M256 256 L342 342 L256 308 Z M256 256 L170 342 L204 256 Z M256 256 L170 170 L256 204 Z" fill="#B98CFF" opacity="0.85"/>
+      <path d="M256 118 L292 220 L256 256 Z M256 394 L220 292 L256 256 Z" fill="#5AD8E8"/>
+      <path d="M256 118 L220 220 L256 256 Z M256 394 L292 292 L256 256 Z" fill="#E9EEF9"/>
+      <path d="M118 256 L220 220 L256 256 Z M394 256 L292 292 L256 256 Z" fill="#5AD8E8"/>
+      <path d="M118 256 L220 292 L256 256 Z M394 256 L292 220 L256 256 Z" fill="#E9EEF9"/>
+      <circle cx="256" cy="256" r="30" fill="#070B14" stroke="#B98CFF" stroke-width="12"/>
+      <circle cx="256" cy="256" r="10" fill="#E9EEF9"/>
+    </symbol>
+    <linearGradient id="head" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5AD8E8"/><stop offset="1" stop-color="#B98CFF"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="620" rx="24" fill="#070B14"/>
+  <rect x="1" y="1" width="1278" height="618" rx="23" fill="none" stroke="#1B2740" stroke-width="2"/>
+  <rect x="24" y="24" width="6" height="38" rx="3" fill="url(#head)"/>
+  <text x="46" y="46" fill="#E9EEF9" font-family="Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="700">starCheck · 应用图标概念横向对比（4 版）</text>
+  <text x="46" y="70" fill="#7B8AA5" font-family="Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13">全部 512×512 纯矢量 · 深空底 #070B14 · 主题令牌 #5AD8E8 / #5EE6A8 / #B98CFF / #E9EEF9 · 下方附 32px 与 16px 缩略模拟</text>
+  <line x1="24" y1="90" x2="1256" y2="90" stroke="#1B2740" stroke-width="1"/>
+
+  <!-- 列 1 -->
+  <g font-family="Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect x="24" y="108" width="296" height="478" rx="18" fill="#0B1220" stroke="#1B2740"/>
+    <svg x="64" y="130" width="216" height="216" viewBox="0 0 512 512"><use href="#c1"/></svg>
+    <text x="44" y="386" fill="#5AD8E8" font-size="13" font-weight="700" letter-spacing="1">01</text>
+    <text x="78" y="386" fill="#E9EEF9" font-size="18" font-weight="700">轨道星徽</text>
+    <text x="44" y="410" fill="#7B8AA5" font-size="12">Orbital Star Crest</text>
+    <text x="44" y="442" fill="#A3B0C6" font-size="13">单条实心斜轨 + 几何四芒星，</text>
+    <text x="44" y="463" fill="#A3B0C6" font-size="13">延续现有基因、去掉虚线与对勾。</text>
+    <line x1="44" y1="490" x2="300" y2="490" stroke="#1B2740"/>
+    <text x="44" y="522" fill="#7B8AA5" font-size="12">32px</text>
+    <svg x="92" y="498" width="32" height="32" viewBox="0 0 512 512"><use href="#c1"/></svg>
+    <text x="150" y="522" fill="#7B8AA5" font-size="12">16px</text>
+    <svg x="194" y="506" width="16" height="16" viewBox="0 0 512 512"><use href="#c1"/></svg>
+    <rect x="234" y="498" width="62" height="32" rx="8" fill="#E9EEF9"/>
+    <text x="243" y="519" fill="#0E1729" font-size="11" font-weight="700">推荐</text>
+  </g>
+
+  <!-- 列 2 -->
+  <g font-family="Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect x="336" y="108" width="296" height="478" rx="18" fill="#0B1220" stroke="#1B2740"/>
+    <svg x="376" y="130" width="216" height="216" viewBox="0 0 512 512"><use href="#c2"/></svg>
+    <text x="356" y="386" fill="#5EE6A8" font-size="13" font-weight="700" letter-spacing="1">02</text>
+    <text x="390" y="386" fill="#E9EEF9" font-size="18" font-weight="700">观星台穹顶</text>
+    <text x="356" y="410" fill="#7B8AA5" font-size="12">Observatory Dome</text>
+    <text x="356" y="442" fill="#A3B0C6" font-size="13">穹顶开缝与望远镜指向亮星，</text>
+    <text x="356" y="463" fill="#A3B0C6" font-size="13">故事性最强，极光绿点缀。</text>
+    <line x1="356" y1="490" x2="612" y2="490" stroke="#1B2740"/>
+    <text x="356" y="522" fill="#7B8AA5" font-size="12">32px</text>
+    <svg x="404" y="498" width="32" height="32" viewBox="0 0 512 512"><use href="#c2"/></svg>
+    <text x="462" y="522" fill="#7B8AA5" font-size="12">16px</text>
+    <svg x="506" y="506" width="16" height="16" viewBox="0 0 512 512"><use href="#c2"/></svg>
+  </g>
+
+  <!-- 列 3 -->
+  <g font-family="Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect x="648" y="108" width="296" height="478" rx="18" fill="#0B1220" stroke="#1B2740"/>
+    <svg x="688" y="130" width="216" height="216" viewBox="0 0 512 512"><use href="#c3"/></svg>
+    <text x="668" y="386" fill="#5AD8E8" font-size="13" font-weight="700" letter-spacing="1">03</text>
+    <text x="702" y="386" fill="#E9EEF9" font-size="18" font-weight="700">S 星轨徽章</text>
+    <text x="668" y="410" fill="#7B8AA5" font-size="12">S Monogram</text>
+    <text x="668" y="442" fill="#A3B0C6" font-size="13">粗笔画几何 S 与末端星点，</text>
+    <text x="668" y="463" fill="#A3B0C6" font-size="13">极简、品牌字母识别度最高。</text>
+    <line x1="668" y1="490" x2="924" y2="490" stroke="#1B2740"/>
+    <text x="668" y="522" fill="#7B8AA5" font-size="12">32px</text>
+    <svg x="716" y="498" width="32" height="32" viewBox="0 0 512 512"><use href="#c3"/></svg>
+    <text x="774" y="522" fill="#7B8AA5" font-size="12">16px</text>
+    <svg x="818" y="506" width="16" height="16" viewBox="0 0 512 512"><use href="#c3"/></svg>
+  </g>
+
+  <!-- 列 4 -->
+  <g font-family="Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect x="960" y="108" width="296" height="478" rx="18" fill="#0B1220" stroke="#1B2740"/>
+    <svg x="1000" y="130" width="216" height="216" viewBox="0 0 512 512"><use href="#c4"/></svg>
+    <text x="980" y="386" fill="#B98CFF" font-size="13" font-weight="700" letter-spacing="1">04</text>
+    <text x="1014" y="386" fill="#E9EEF9" font-size="18" font-weight="700">星图罗盘</text>
+    <text x="980" y="410" fill="#7B8AA5" font-size="12">Star Chart Compass</text>
+    <text x="980" y="442" fill="#A3B0C6" font-size="13">双色面四芒罗盘 + 粗刻度环，</text>
+    <text x="980" y="463" fill="#A3B0C6" font-size="13">呼应星图 / 轨道仪表基因。</text>
+    <line x1="980" y1="490" x2="1236" y2="490" stroke="#1B2740"/>
+    <text x="980" y="522" fill="#7B8AA5" font-size="12">32px</text>
+    <svg x="1028" y="498" width="32" height="32" viewBox="0 0 512 512"><use href="#c4"/></svg>
+    <text x="1086" y="522" fill="#7B8AA5" font-size="12">16px</text>
+    <svg x="1130" y="506" width="16" height="16" viewBox="0 0 512 512"><use href="#c4"/></svg>
+  </g>
+
+  <text x="24" y="608" fill="#62708A" font-family="Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="11">设计师推荐 01：与现有图标血缘最近、16/32px 最稳、可直接同步 Win / macOS / Android；选定后再产出 ico / icns / png 全套尺寸。</text>
+</svg>

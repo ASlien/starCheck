@@ -31,6 +31,14 @@ export interface StarcheckBridge {
   secureGet(key: string): Promise<StarcheckResult<string | null>>;
   secureSet(key: string, value: string): Promise<StarcheckResult<null>>;
   secureRemove(key: string): Promise<StarcheckResult<null>>;
+  /** v1.4 增量：托盘状态查询（零参数） */
+  trayGet(): Promise<StarcheckResult<{ available: boolean; enabled: boolean }>>;
+  /** v1.4 增量：托盘开关（严格白名单，不接受 path/图标路径/菜单文案） */
+  traySet(payload: { enabled: boolean; locale?: 'zh-CN' | 'en-US' }): Promise<StarcheckResult<{ enabled: boolean }>>;
+  /** v1.4 增量：开机自启真实状态（零参数，以 OS 为准） */
+  autoLaunchGet(): Promise<StarcheckResult<{ openAtLogin: boolean }>>;
+  /** v1.4 增量：开机自启开关（path 恒取 process.execPath，不接受 renderer 传入 path/args） */
+  autoLaunchSet(payload: { openAtLogin: boolean }): Promise<StarcheckResult<{ openAtLogin: boolean }>>;
 }
 
 declare global {

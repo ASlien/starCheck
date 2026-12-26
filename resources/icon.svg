@@ -1,51 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="starCheck final icon: orbital star crest with nebula purple orbit and golden five-pointed star">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0B1220"/>
-      <stop offset="0.55" stop-color="#0E1A2E"/>
+    <radialGradient id="bg" cx="50%" cy="36%" r="72%">
+      <stop offset="0" stop-color="#13263D"/>
       <stop offset="1" stop-color="#070B14"/>
-    </linearGradient>
-    <linearGradient id="star" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
-      <stop offset="0" stop-color="#7DD3FC"/>
-      <stop offset="0.5" stop-color="#38BDF8"/>
-      <stop offset="1" stop-color="#818CF8"/>
-    </linearGradient>
-    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.85"/>
-      <stop offset="1" stop-color="#818CF8" stop-opacity="0.15"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.46" r="0.55">
-      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.28"/>
-      <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
     </radialGradient>
-    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="14"/>
-    </filter>
+    <linearGradient id="orbit" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#7E56D8"/>
+      <stop offset="0.5" stop-color="#B98CFF"/>
+      <stop offset="1" stop-color="#D4B6FF"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#FFF0A8"/>
+      <stop offset="0.5" stop-color="#FFC21A"/>
+      <stop offset="1" stop-color="#F5A400"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="36%" r="72%">
+      <stop offset="0" stop-color="#B98CFF" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#B98CFF" stop-opacity="0"/>
+    </radialGradient>
   </defs>
 
-  <!-- 背板：圆角方形（Reserved for launcher / icns 圆角） -->
-  <rect x="32" y="32" width="960" height="960" rx="212" fill="url(#bg)"/>
-  <rect x="32" y="32" width="960" height="960" rx="212" fill="url(#glow)"/>
-  <rect x="48" y="48" width="928" height="928" rx="198" fill="none" stroke="#1E293B" stroke-width="6" opacity="0.9"/>
+  <!-- 背板：圆角方形（脚本固定结构：两处 x=32 单行自闭合 rect；第二层为极淡星云紫辉光，与定稿视觉一致） -->
+  <rect x="32" y="32" width="960" height="960" rx="224" fill="url(#bg)"/>
+  <rect x="32" y="32" width="960" height="960" rx="224" fill="url(#glow)"/>
+  <rect x="48" y="48" width="928" height="928" rx="208" fill="none" stroke="#2A2146" stroke-width="16"/>
 
-  <!-- 轨道环 -->
-  <circle cx="512" cy="512" r="330" fill="none" stroke="url(#ring)" stroke-width="10" stroke-dasharray="46 30" stroke-linecap="round" opacity="0.75"/>
+  <!-- 倾斜 -28° 实心椭圆轨道：星云紫（定稿 2 倍等比坐标） -->
+  <ellipse cx="512" cy="512" rx="368" ry="152" transform="rotate(-28 512 512)" fill="none" stroke="url(#orbit)" stroke-width="40" opacity="0.9"/>
 
-  <!-- 四角星（星标） -->
-  <path d="M512 176
-           C 540 352, 672 484, 848 512
-           C 672 540, 540 672, 512 848
-           C 484 672, 352 540, 176 512
-           C 352 484, 484 352, 512 176 Z"
-        fill="#38BDF8" opacity="0.35" filter="url(#soft)"/>
-  <path d="M512 196
-           C 538 360, 664 486, 828 512
-           C 664 538, 538 664, 512 828
-           C 486 664, 360 538, 196 512
-           C 360 486, 486 360, 512 196 Z"
-        fill="url(#star)"/>
+  <!-- 标准正五角星：定稿 10 顶点 ×2，深空色分隔描边 -->
+  <path d="M 512.0 204.0 L 582.54 414.92 L 804.92 416.82 L 626.12 549.08 L 693.04 761.18 L 512.0 632.0 L 330.96 761.18 L 397.88 549.08 L 219.08 416.82 L 441.46 414.92 Z"
+        fill="url(#gold)" stroke="#070B14" stroke-width="24" stroke-linejoin="round"/>
 
-  <!-- 中心对勾（发布已核对） -->
-  <path d="M404 516 L478 590 L628 432"
-        fill="none" stroke="#06121F" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 轨道卫星点：描边同步星云紫 -->
+  <circle cx="836" cy="338" r="54" fill="#E9EEF9" stroke="#B98CFF" stroke-width="20"/>
 </svg>

@@ -13,7 +13,7 @@
 -- hardcoded-gh-token: 0 处命中（源码/配置范围）
 -- hardcoded-client-secret: 0 处命中（源码/配置范围）
 -- hardcoded-password: 0 处命中（源码/配置范围）
-源码/配置文件扫描数: 97（范围：src/public/electron/scripts/android源码+XML/index.html/vite.config.ts/capacitor.config.ts/package.json）
+源码/配置文件扫描数: 105（范围：src/public/electron/scripts/android源码+XML/index.html/vite.config.ts/capacitor.config.ts/package.json）
 PASS [E01] 上述危险模式在源码/配置范围（含第一方 JS/TS/HTML/Java/XML）中零命中 :: 全部 0 命中
 
 构建产物（dist/、android assets/public/，24 个文件）命中统计：{"dangerouslySetInnerHTML":2,"innerHTML":4}
@@ -29,8 +29,8 @@ PASS [E06] registerSchemesAsPrivileged 注册 app 协议（standard/secure/suppo
 PASS [E07] protocol.handle(APP_SCHEME, …) 自定义协议服务生产构建
 PASS [E08] 生产窗口使用 loadURL(APP_INDEX_URL) 且不存在可执行的 loadFile( 调用
      loadFile 出现于 main.cjs:9 → *  - 生产页面经自定义安全协议 `app://starcheck/…` 从 dist/ 提供（不得用 loadFile：
-     loadFile 出现于 main.cjs:336 → * 生产静态资源：自定义安全协议 app://starcheck/…（替代 loadFile，规避 file:// 的 ESM CORS 拦截）
-     loadFile 出现于 main.cjs:478 → // 生产：自定义安全协议（不得改用 loadFile：file:// 下 ESM 会被 CORS 拦截导致白屏）
+     loadFile 出现于 main.cjs:619 → * 生产静态资源：自定义安全协议 app://starcheck/…（替代 loadFile，规避 file:// 的 ESM CORS 拦截）
+     loadFile 出现于 main.cjs:772 → // 生产：自定义安全协议（不得改用 loadFile：file:// 下 ESM 会被 CORS 拦截导致白屏）
 PASS [E09] setWindowOpenHandler 默认 deny；外链仅经 openExternal 的 EXTERNAL_HOST_ALLOWLIST 白名单（main.cjs 自带 host 解析）
 PASS [E10] will-navigate 仅放行应用自身来源（app://starcheck 与 dev server）
 PASS [E11] 权限请求处理器默认拒绝（setPermissionRequestHandler）
@@ -60,10 +60,10 @@ PASS [E27] android job 使用 ubuntu-latest + JDK 21 + assembleDebug 产出 APK 
 PASS [E28] release 触发条件为 tag v*（或等价 tag 过滤）
 
 ========== 五、图标、入口与样式、Android 资源 ==========
-PASS [E29] build/icon.ico 为合法 ICO 头（00 00 01 00）且非空 :: 76470 bytes, head=0000010007001010
-PASS [E30] build/icon.icns 为合法 ICNS 头（icns）且非空 :: 595765 bytes, head=icns
-PASS [E31] build/icon.png 为合法 PNG 且 ≥ 512×512 :: 257221 bytes, head=89504e470d0a1a0a
-PASS [E32] resources/icon.svg 为合法 SVG 文档（<svg … viewBox） :: len=2237
+PASS [E29] build/icon.ico 为合法 ICO 头（00 00 01 00）且非空 :: 44142 bytes, head=0000010007001010
+PASS [E30] build/icon.icns 为合法 ICNS 头（icns）且非空 :: 260629 bytes, head=icns
+PASS [E31] build/icon.png 为合法 PNG 且 ≥ 512×512 :: 100458 bytes, head=89504e470d0a1a0a
+PASS [E32] resources/icon.svg 为合法 SVG 文档（<svg … viewBox） :: len=1983
 PASS [E33] src/main.tsx 引用的样式文件均存在 :: @/styles/index.css
 PASS [E34] index.html 含 CSP meta 且存在 theme-init.js 防白闪脚本 :: content="width=device-width, initial-scale=1, viewport-fit=cover"
 PASS [E35] Android colors.xml 定义 colorPrimary/colorPrimaryDark/colorAccent 且 styles.xml 引用可解析

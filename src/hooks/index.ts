@@ -1,6 +1,6 @@
+import type { AppError } from '@/lib/errors';
 import { getLocale, categoryLabel, tLib } from '@/lib/format';
 import type { Locale, LibI18nKey } from '@/lib/format';
-import type { AppError } from '@/lib/errors';
 import { uiZhCN, uiEnUS } from '@/i18n/ui';
 import type { UiKey } from '@/i18n/ui';
 
@@ -59,3 +59,7 @@ export function errorMessage(err: AppError | null | undefined): string {
   const localized = t(key);
   return localized === key ? err.message : localized;
 }
+
+/* v1.4 增量：原生托盘与开机自启能力探测及 fail-safe 包装（实现见 ./native） */
+export { capabilities, getTrayState, setTrayEnabled, getAutoLaunch, setAutoLaunch } from './native';
+export type { Capabilities } from './native';

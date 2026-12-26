@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1000" width="1400" height="1000" role="img" aria-label="starCheck 01 轨道星徽定稿预览与原版对比">
+  <defs>
+    <symbol id="final" viewBox="0 0 512 512">
+      <radialGradient id="fbg" cx="50%" cy="36%" r="72%"><stop offset="0" stop-color="#13263D"/><stop offset="1" stop-color="#070B14"/></radialGradient>
+      <linearGradient id="forbit" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7E56D8"/><stop offset="0.5" stop-color="#B98CFF"/><stop offset="1" stop-color="#D4B6FF"/></linearGradient>
+      <linearGradient id="fgold" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#FFF0A8"/><stop offset="0.5" stop-color="#FFC21A"/><stop offset="1" stop-color="#F5A400"/></linearGradient>
+      <rect width="512" height="512" rx="112" fill="url(#fbg)"/>
+      <rect x="8" y="8" width="496" height="496" rx="104" fill="none" stroke="#2A2146" stroke-width="8"/>
+      <ellipse cx="256" cy="256" rx="184" ry="76" transform="rotate(-28 256 256)" fill="none" stroke="url(#forbit)" stroke-width="20" opacity="0.9"/>
+      <path d="M 256.0 102.0 L 291.27 207.46 L 402.46 208.41 L 313.06 274.54 L 346.52 380.59 L 256.0 316.0 L 165.48 380.59 L 198.94 274.54 L 109.54 208.41 L 220.73 207.46 Z"
+            fill="url(#fgold)" stroke="#070B14" stroke-width="12" stroke-linejoin="round"/>
+      <circle cx="418" cy="169" r="27" fill="#E9EEF9" stroke="#B98CFF" stroke-width="10"/>
+    </symbol>
+    <symbol id="orig" viewBox="0 0 512 512">
+      <radialGradient id="obg" cx="50%" cy="36%" r="72%"><stop offset="0" stop-color="#13263D"/><stop offset="1" stop-color="#070B14"/></radialGradient>
+      <linearGradient id="ostar" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#93F0F9"/><stop offset="1" stop-color="#3FC2D4"/></linearGradient>
+      <rect width="512" height="512" rx="112" fill="url(#obg)"/>
+      <rect x="8" y="8" width="496" height="496" rx="104" fill="none" stroke="#1B2740" stroke-width="8"/>
+      <ellipse cx="256" cy="256" rx="184" ry="76" transform="rotate(-28 256 256)" fill="none" stroke="#5AD8E8" stroke-width="20" opacity="0.85"/>
+      <path d="M256 88 C270 196 316 242 424 256 C316 270 270 316 256 424 C242 316 196 270 88 256 C196 242 242 196 256 88 Z" fill="url(#ostar)"/>
+      <circle cx="418" cy="169" r="27" fill="#E9EEF9" stroke="#5AD8E8" stroke-width="10"/>
+    </symbol>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B98CFF"/><stop offset="1" stop-color="#FFC21A"/></linearGradient>
+  </defs>
+
+  <rect width="1400" height="1000" rx="24" fill="#070B14"/>
+  <rect x="1" y="1" width="1398" height="998" rx="23" fill="none" stroke="#1B2740" stroke-width="2"/>
+  <rect x="24" y="24" width="6" height="44" rx="3" fill="url(#accent)"/>
+  <text x="46" y="50" fill="#E9EEF9" font-family="Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="25" font-weight="700">starCheck · 01「轨道星徽」定稿设计</text>
+  <text x="46" y="76" fill="#A3B0C6" font-family="Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="13">用户修订：外环 星云紫 #B98CFF / 主星 金黄标准五角星（中心 256,256 · 外半径 154 · 内半径 60 · 顶角朝上）</text>
+  <line x1="24" y1="92" x2="1376" y2="92" stroke="#1B2740"/>
+
+  <!-- 定稿大卡 -->
+  <g font-family="Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect x="24" y="108" width="680" height="516" rx="18" fill="#0B1220" stroke="#3B2C63" stroke-width="2"/>
+    <text x="48" y="146" fill="#FFF0A8" font-size="17" font-weight="700">定稿 FINAL · 紫环 + 金黄五角星</text>
+    <svg x="64" y="166" width="320" height="320" viewBox="0 0 512 512"><use href="#final"/></svg>
+    <text x="420" y="190" fill="#7B8AA5" font-size="12">关键色值</text>
+    <rect x="420" y="204" width="26" height="26" rx="6" fill="#B98CFF"/>
+    <text x="458" y="222" fill="#E9EEF9" font-size="13" font-weight="600">外环 · 星云紫 #B98CFF</text>
+    <rect x="420" y="242" width="26" height="26" rx="6" fill="#FFC21A"/>
+    <text x="458" y="260" fill="#E9EEF9" font-size="13" font-weight="600">主星 · 金黄 #FFC21A</text>
+    <text x="458" y="280" fill="#7B8AA5" font-size="11">渐变 #FFF0A8 → #FFC21A → #F5A400</text>
+    <rect x="420" y="300" width="26" height="26" rx="6" fill="#070B14" stroke="#2A2146" stroke-width="2"/>
+    <text x="458" y="318" fill="#E9EEF9" font-size="13" font-weight="600">深空底 #070B14 / 外框 #2A2146</text>
+    <rect x="420" y="340" width="26" height="26" rx="6" fill="#E9EEF9" stroke="#B98CFF" stroke-width="4"/>
+    <text x="458" y="358" fill="#E9EEF9" font-size="13" font-weight="600">卫星点描边 #B98CFF</text>
+    <line x1="420" y1="386" x2="676" y2="386" stroke="#1B2740"/>
+    <text x="420" y="412" fill="#A3B0C6" font-size="12">五角星：10 顶点交替 R154 / r60，</text>
+    <text x="420" y="432" fill="#A3B0C6" font-size="12">顶角朝上，深空色 12px 分隔描边。</text>
+    <text x="48" y="540" fill="#62708A" font-size="12">512×512 纯矢量 · 无外部图片 / 字体依赖 · 可直接生成 ico / icns / png 及 Android 自适应图标</text>
+    <text x="48" y="564" fill="#62708A" font-size="12">保留原 01 的深空径向渐变 #13263D → #070B14 与 -28° 单轨构图</text>
+  </g>
+
+  <!-- 原版对照卡 -->
+  <g font-family="Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect x="720" y="108" width="656" height="516" rx="18" fill="#0B1220" stroke="#1B2740" stroke-width="2"/>
+    <text x="744" y="146" fill="#5AD8E8" font-size="17" font-weight="700">原版 01 对照 · 青蓝环 + 四芒星</text>
+    <svg x="760" y="170" width="260" height="260" viewBox="0 0 512 512"><use href="#orig"/></svg>
+    <text x="1050" y="196" fill="#7B8AA5" font-size="12">修订前</text>
+    <text x="1050" y="222" fill="#A3B0C6" font-size="13">外环 #5AD8E8（青蓝）</text>
+    <text x="1050" y="248" fill="#A3B0C6" font-size="13">主星 青蓝几何四芒星</text>
+    <text x="1050" y="274" fill="#A3B0C6" font-size="13">外框 #1B2740</text>
+    <text x="1050" y="300" fill="#A3B0C6" font-size="13">卫星描边 #5AD8E8</text>
+    <line x1="1050" y1="326" x2="1344" y2="326" stroke="#1B2740"/>
+    <text x="1050" y="354" fill="#FFF0A8" font-size="13" font-weight="700">修订后</text>
+    <text x="1050" y="380" fill="#E9EEF9" font-size="13">紫环 + 金黄五角星</text>
+    <text x="1050" y="404" fill="#7B8AA5" font-size="12">突出感更强、辨识度更高</text>
+    <text x="744" y="540" fill="#62708A" font-size="12">原 4 版概念稿保持不动，本对比仅供用户复核修订效果</text>
+  </g>
+
+  <!-- 缩略自查与配色标注 -->
+  <g font-family="Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <rect x="24" y="640" width="1352" height="336" rx="18" fill="#0B1220" stroke="#1B2740"/>
+    <text x="48" y="676" fill="#E9EEF9" font-size="16" font-weight="700">定稿多尺寸缩略自查（256 / 64 / 32 / 16 px）</text>
+    <svg x="64" y="694" width="256" height="256" viewBox="0 0 512 512"><use href="#final"/></svg>
+    <text x="64" y="966" fill="#7B8AA5" font-size="12">256px</text>
+    <svg x="380" y="694" width="64" height="64" viewBox="0 0 512 512"><use href="#final"/></svg>
+    <text x="380" y="778" fill="#7B8AA5" font-size="12">64px</text>
+    <svg x="520" y="710" width="32" height="32" viewBox="0 0 512 512"><use href="#final"/></svg>
+    <text x="520" y="762" fill="#7B8AA5" font-size="12">32px</text>
+    <svg x="620" y="718" width="16" height="16" viewBox="0 0 512 512"><use href="#final"/></svg>
+    <text x="620" y="762" fill="#7B8AA5" font-size="12">16px</text>
+
+    <line x1="700" y1="666" x2="700" y2="950" stroke="#1B2740"/>
+    <text x="730" y="700" fill="#FFF0A8" font-size="18" font-weight="700">外环 星云紫 #B98CFF / 主星 金黄五角星</text>
+    <text x="730" y="730" fill="#A3B0C6" font-size="13">轨道主色 #B98CFF（轻微深紫渐变 #7E56D8 → #D4B6FF）</text>
+    <text x="730" y="754" fill="#A3B0C6" font-size="13">主星渐变 #FFF0A8 → #FFC21A → #F5A400，分隔描边 #070B14</text>
+    <line x1="730" y1="776" x2="1344" y2="776" stroke="#1B2740"/>
+    <text x="730" y="806" fill="#E9EEF9" font-size="13" font-weight="600">缩略可读性自查</text>
+    <text x="730" y="834" fill="#A3B0C6" font-size="13">· 16px / 32px：金黄五角星顶角与两底角清晰，紫环与星形分离明确。</text>
+    <text x="730" y="858" fill="#A3B0C6" font-size="13">· 深空色 12px 描边避免星与轨道在任务栏缩小后粘连糊边。</text>
+    <text x="730" y="882" fill="#A3B0C6" font-size="13">· 卫星点白心紫边在上述尺寸仍可辨，不抢主星视觉重心。</text>
+    <text x="730" y="930" fill="#62708A" font-size="12">定稿文件：docs/icon-concepts/01-orbital-star-final.svg</text>
+  </g>
+</svg>

@@ -66,6 +66,8 @@ describe('storage.STORAGE_KEYS / DEFAULT_SETTINGS', () => {
       syncIntervalMinutes: 60,
       theme: 'dark',
       locale: 'zh-CN',
+      exitBehavior: 'quit',
+      autoLaunch: false,
       clientId: '',
     });
   });
@@ -94,6 +96,8 @@ describe('storage.sanitizeSettings', () => {
       syncIntervalMinutes: 180,
       theme: 'light',
       locale: 'zh-CN',
+      exitBehavior: 'quit',
+      autoLaunch: false,
       clientId: 'my-client-id',
     });
   });
@@ -135,6 +139,25 @@ describe('storage.sanitizeSettings', () => {
       locale: 'zh-CN',
     });
     // 旧数据缺 locale 自动回退默认，不升 schemaVersion
+    expect(sanitizeSettings({ schemaVersion: 1, theme: 'light' })).toEqual({
+      ...DEFAULT_SETTINGS,
+      theme: 'light',
+    });
+  });
+
+  it('v1.4：exitBehavior 白名单与 autoLaunch 布尔校验，非法回退 quit / false', () => {
+    expect(sanitizeSettings({ exitBehavior: 'tray', autoLaunch: true })).toEqual({
+      ...DEFAULT_SETTINGS,
+      exitBehavior: 'tray',
+      autoLaunch: true,
+    });
+    for (const bad of ['minimize', 'TRAY', 1, null, {}, '', undefined]) {
+      expect(sanitizeSettings({ exitBehavior: bad }).exitBehavior).toBe('quit');
+    }
+    for (const bad of ['true', 1, null, {}, '', undefined]) {
+      expect(sanitizeSettings({ autoLaunch: bad }).autoLaunch).toBe(false);
+    }
+    // 旧数据缺两字段自动回退默认，不升 schemaVersion
     expect(sanitizeSettings({ schemaVersion: 1, theme: 'light' })).toEqual({
       ...DEFAULT_SETTINGS,
       theme: 'light',

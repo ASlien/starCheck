@@ -8,6 +8,7 @@ import {
   SYNC_INTERVAL_OPTIONS,
   type AppSettings,
   type AuthSession,
+  type ExitBehavior,
   type IsoDateTime,
   type KVAdapter,
   type Locale,
@@ -40,11 +41,14 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
   syncIntervalMinutes: 60,
   theme: 'dark',
   locale: 'zh-CN',
+  exitBehavior: 'quit',
+  autoLaunch: false,
   clientId: '',
 });
 
 const THEME_OPTIONS: readonly ThemePreference[] = ['dark', 'light', 'system', 'nebula', 'aurora', 'solar'];
 const LOCALE_OPTIONS: readonly Locale[] = ['zh-CN', 'en-US'];
+const EXIT_BEHAVIOR_OPTIONS: readonly ExitBehavior[] = ['quit', 'tray'];
 
 function warn(context: string, detail?: string): void {
   try {
@@ -81,6 +85,10 @@ export function sanitizeSettings(raw: unknown): AppSettings {
       : base.syncIntervalMinutes;
   const theme = THEME_OPTIONS.includes(r.theme as ThemePreference) ? (r.theme as ThemePreference) : 'dark';
   const locale = LOCALE_OPTIONS.includes(r.locale as Locale) ? (r.locale as Locale) : 'zh-CN';
+  const exitBehavior = EXIT_BEHAVIOR_OPTIONS.includes(r.exitBehavior as ExitBehavior)
+    ? (r.exitBehavior as ExitBehavior)
+    : 'quit';
+  const autoLaunch = typeof r.autoLaunch === 'boolean' ? r.autoLaunch : false;
   return {
     schemaVersion: 1,
     includePrerelease: typeof r.includePrerelease === 'boolean' ? r.includePrerelease : base.includePrerelease,
@@ -88,6 +96,8 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     syncIntervalMinutes: interval,
     theme,
     locale,
+    exitBehavior,
+    autoLaunch,
     clientId: typeof r.clientId === 'string' ? r.clientId.trim() : '',
   };
 }

@@ -1,7 +1,7 @@
 {
   "name": "starcheck",
   "productName": "starCheck",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "starCheck（观星台）：只扫描当前账号已 Star 的仓库，对账最新 Release、北京时间与版本基线。",
   "author": {
     "name": "ASlien"
@@ -35,7 +35,8 @@
     "icons": "node scripts/generate-icons.mjs",
     "check:electron": "node --check electron/main.cjs && node --check electron/security.cjs && node --check electron/preload.cjs",
     "smoke:electron": "node scripts/smoke-electron.mjs",
-    "check:android-res": "node scripts/check-android-resources.mjs"
+    "check:android-res": "node scripts/check-android-resources.mjs",
+    "postinstall": "node scripts/patch-electron-builder-unpack-dir.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
@@ -73,6 +74,7 @@
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "build/icon.ico",
       "package.json",
       "!**/*.map",
       "!**/*.bak*",
@@ -100,7 +102,8 @@
     },
     "portable": {
       "artifactName": "starCheck-${version}-win-portable-${arch}.${ext}",
-      "requestExecutionLevel": "user"
+      "requestExecutionLevel": "user",
+      "unpackDirName": false
     },
     "nsis": {
       "oneClick": false,

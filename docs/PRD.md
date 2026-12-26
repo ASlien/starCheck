@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 产品名称 | `starCheck`（小写 s、大写 C，全文/三端统一）；GitHub 仓库 `ASlien/starCheck`；应用 ID `io.github.aslien.starcheck` |
-| 文档版本 | v1.3（v1.1：主理人裁决回填——品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`copyText` 钩子、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` 导出的单一事实源、Android 返回键 `starcheck:back` 事件约定；**v1.3 增量：中英双语引擎、6 套主题（新增 nebula/aurora/solar）、Electron locales 裁剪与历史产物清理脚本；业务语义、分类存储值、UTC+8 规则、错误码、存储 key 与安全基线不变**） |
+| 文档版本 | v1.4（v1.1：主理人裁决回填——品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`copyText` 钩子、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` 导出的单一事实源、Android 返回键 `starcheck:back` 事件约定；v1.3 增量：中英双语引擎、6 套主题（新增 nebula/aurora/solar）、Electron locales 裁剪与历史产物清理脚本；**v1.4 增量：Electron 托盘 A（关闭窗口隐藏到通知区域）+ 开机自启动（默认关闭）；`AppSettings` 增 `exitBehavior`/`autoLaunch`，4 条受控 IPC；业务语义、分类存储值、UTC+8 规则、错误码、存储 key 与 7 条冻结通道/安全基线不变**） |
 | 定稿日期 | 2026-12-24 |
 | 负责人 | 产品设计师 蓝本清 |
 | 配套契约 | [`docs/INTERFACE.md`](./INTERFACE.md)（所有类型、函数签名、存储 key、IPC 以该文档为准） |
@@ -54,9 +54,9 @@
 | S7 | 自动分类 + 手动改分类 + 恢复自动 | 基于 `topics`/`name`/`language` 的确定性规则；手动值优先，不被同步覆盖 |
 | S8 | 基线版本 | 首次观察到 Release 时自动初始化为当时最新 tag；可手动编辑；与最新版比较得出状态；可重置为最新 |
 | S9 | 同步设置 | 是否包含测试版、自动同步开关、同步间隔（15/30/60/180/360/720/1440 分钟）、立即全量同步、上次成功时间 |
-| S10 | 设置面板 | 账号（当前用户、退出登录并清除数据）、授权（Client ID、设备码说明、重新授权）、同步、外观（深/浅/跟随系统）、关于 |
+| S10 | 设置面板 | 账号（当前用户、退出登录并清除数据）、授权（Client ID、设备码说明、重新授权）、同步、外观（深/浅/跟随系统）、启动与退出（v1.4 增量：关闭窗口行为、开机自启动）、关于 |
 | S11 | 主题 | 深色（默认）+ 浅色 + 跟随系统 + 星云紫 `nebula` + 极光绿 `aurora` + 日珥琥珀 `solar`（v1.3 增量）；token 见 §9.2 |
-| S12 | 三端壳 | Electron（Windows/macOS）：系统浏览器打开外链、安全存储（safeStorage）、原生 HTTP 通道；Capacitor（Android）：系统浏览器打开外链、Preferences 存储、原生 HTTP、返回键 |
+| S12 | 三端壳 | Electron（Windows/macOS）：系统浏览器打开外链、安全存储（safeStorage）、原生 HTTP 通道、托盘 A（右下角通知区域常驻默认程序图标，单击恢复，右键「恢复/退出」；v1.4 增量）与开机自启（v1.4 增量）；Capacitor（Android）：系统浏览器打开外链、Preferences 存储、原生 HTTP、返回键 |
 | S13 | 可维护交付 | 文档（README、PRD、INTERFACE）、单元测试（版本比较/时间/分类/错误映射/对账）、GitHub Actions CI 与三端构建产物 |
 
 ### 2.2 不做清单（Out of Scope，本期明确不做）
@@ -350,10 +350,18 @@
 | 同步间隔 | `syncIntervalMinutes` | `60` | `15/30/60/180/360/720/1440`（15 分钟 / 30 分钟 / 1 小时 / 3 小时 / 6 小时 / 12 小时 / 24 小时） | 同上；改小后若已到期立即触发一次增量同步 |
 | 主题（v1.3 增量） | `theme` | `dark` | `dark` / `light` / `system` / `nebula` / `aurora` / `solar` | 立即写入 `html[data-theme]`（`system` 按 `prefers-color-scheme` 解析为 dark/light，其余 5 值原样写入）；`color-scheme` 由 `dark`/`nebula`/`aurora` 决定 |
 | 界面语言（v1.3 增量） | `locale` | `zh-CN` | `zh-CN` / `en-US` | 同步 lib 双语引擎并写 `html[lang]`；旧数据缺字段自动回退 `zh-CN`，`schemaVersion` 保持 `1` |
+| 关闭窗口时（v1.4 增量，仅 Electron） | `exitBehavior` | `quit` | `quit` / `tray` | `quit` 保持 v1.1.0 行为；`tray` 且托盘可用时拦截 `close` 并隐藏窗口，托盘单击/「恢复」恢复、右键「退出」真正退出；托盘图标不可用时禁用该选项并降级为 `quit` |
+| 开机自启动（v1.4 增量，仅 Electron） | `autoLaunch` | `false` | 开关 | 经 `app.setLoginItemSettings({openAtLogin, path:process.execPath})` 写 Windows 启动项；此项为 OS 真实状态的镜像，以 `app.getLoginItemSettings().openAtLogin` 为准；写入后读回不符则报错并保持原镜像 |
 | OAuth Client ID（覆盖值） | `clientId` | `''` | 字符串（trim 后保存；空=使用构建注入 `VITE_GITHUB_CLIENT_ID`） | 下一次发起设备码登录时 |
 | 数据版本 | `schemaVersion` | `1` | 常量 | 迁移预留（非 1 时回退默认值并备份原值到 `sc.v1.settings.bak`） |
 
 **Client ID 解析优先级**：设置值（非空）> `import.meta.env.VITE_GITHUB_CLIENT_ID`（非空）> 无（`NO_CLIENT_ID`）。设置面板与登录页内联配置都写同一个 `settings.clientId`。
+
+**开机自启限制（v1.4 增量，实测说明，对应 D7/D8）**：便携版 exe 路径被移动或删除后，Windows 启动项指向旧路径会失效，需重新设置；NSIS 安装版路径固定，相对更稳定。便携版自启写入的是 `%TEMP%\<随机目录>\starCheck.exe`，临时目录清理后失效（NSIS 安装版不受影响）。Electron 37 在 Windows 上对含空格的 `path` 写入 `HKCU:\Software\Microsoft\Windows\CurrentVersion\Run` 时未自动加引号，可能导致读回 `openAtLogin=false` 或启动失败；此时主进程返回 `PLATFORM_ERROR`，UI 提示失败并保持镜像为 OS 真实状态，不谎报成功。
+
+**v1.4 已知限制（实测如实标注）**：
+- **D5（便携版二次启动恢复）+ D9（P1 退出不复活，最终根治）**：electron-builder portable(NSIS) 包装器默认把 7z 解包到构建期固定的 `%TEMP%\<archive-root>` 目录；第一实例运行时其 DLL/资源被映射锁定，第二实例的 NSIS 包装器会卡在 `extractUsing7za` 的静默重试循环，不会启动第二个 Electron 进程，因此 `second-instance` 不触发。主进程 `startPortableLaunchWatcher()` 绕行（仅 `win32` 且 `PORTABLE_EXECUTABLE_DIR` 存在时启用，250ms 扫描 `%TEMP%\ns*.tmp`，仅对含本应用 `app-64.7z`/`app-64.zip` 标记的目录调用 `restoreWindow()`，`timer.unref()` + `will-quit` 清理，`STARCHECK_DEBUG=1` 开关）使 S5 3/3 实测 0.5s 恢复，但**不释放第二包装器的重试状态**：第 2 轮 QA 实测发现 D9（P1）——S5 恢复后退出，残留 `ns*.tmp` NSIS 包装器会在 2.085s / 5–10s 内拉起全新 PID。此前临时启用 `build.portable.useZip: true` 虽可根治（S5 0.5s 恢复、退出不复活），但体积由 85,570,461 B 增至 122,901,693 B（+43.63%），已按体积约束回退。**最终根治**：`build.portable.unpackDirName: false` + `scripts/patch-electron-builder-unpack-dir.mjs` 幂等修补 electron-builder 26.18.0 的 `NsisTarget.js:353`（把 `if (typeof unpackDirName === "string" || !unpackDirName) {` 改为 `if (typeof unpackDirName === "string") {`，消除 `!unpackDirName` 把 `false` 当作 `undefined` 仍生成构建期 ksuid 的缺陷），并通过 `scripts.postinstall` 在 `npm install` / `npm ci` 时自动复现；`DEBUG=electron-builder` 实测 makensis 命令行已无 `-DUNPACK_DIR_NAME`，每次启动解包到唯一的 `$PLUGINSDIR\app`，标准 `second-instance` 恢复且退出不复活，payload 仍为 7z，体积 85,557,126 B（较 `useZip` 122,901,693 B 小 30.4%）。主进程 watcher 保留仅作极端时序兜底；D9 第 3 轮运行态复验（S5×2 + 退出不复活 5s/10s 双路径）待最终确认。
+- **D6（托盘图标位置）**：Windows 通知区域图标较多时，托盘图标可能落入溢出区；强杀进程后 Explorer 刷新托盘存在延迟，属系统行为。
 
 ### 8.2 持久化键与归属
 

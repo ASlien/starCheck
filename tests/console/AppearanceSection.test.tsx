@@ -34,6 +34,8 @@ function makeSettings(patch: Partial<AppSettings> = {}): AppSettings {
     syncIntervalMinutes: 60,
     theme: 'dark',
     locale: 'zh-CN',
+    exitBehavior: 'quit',
+    autoLaunch: false,
     clientId: '',
     ...patch,
   };
