@@ -16,7 +16,7 @@
  */
 'use strict';
 
-const { app, BrowserWindow, ipcMain, shell, safeStorage, session, protocol, net, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, shell, safeStorage, session, protocol, net, Tray, Menu, nativeImage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -103,13 +103,53 @@ let trayImageChecked = false;
 let exitBehavior = 'quit';
 /** @type {'zh-CN' | 'en-US'} */
 let trayLocale = 'zh-CN';
+/** 当前界面语言（由 tray-set IPC 携带的 locale 更新，避免新增 IPC） */
+let currentLocale = 'zh-CN';
 let isQuitting = false;
+/** 首次关闭窗口提示：非敏感布尔标记，持久化在 userData/close-prompt.json（非安全存储） */
+let closePromptDismissed = false;
+let closePromptInFlight = false;
 
 const TRAY_TOOLTIP = 'starCheck';
 const TRAY_TEXT = {
   'zh-CN': { restore: '恢复', quit: '退出' },
   'en-US': { restore: 'Restore', quit: 'Quit' },
 };
+const CLOSE_PROMPT_TEXT = {
+  'zh-CN': {
+    message: '要退出程序还是隐藏到系统托盘？',
+    detail: '关闭窗口时可以选择彻底退出，或让 starCheck 继续在后台运行，之后可从右下角托盘恢复。',
+    buttons: ['退出程序', '隐藏到系统托盘', '取消'],
+    checkboxLabel: '不再提醒我',
+  },
+  'en-US': {
+    message: 'Quit starCheck or hide it to the system tray?',
+    detail: 'Closing the window can either quit the app completely or keep it running in the tray so you can restore it later.',
+    buttons: ['Quit', 'Hide to tray', 'Cancel'],
+    checkboxLabel: "Don't ask me again",
+  },
+};
+
+function closePromptPath() {
+  return path.join(app.getPath('userData'), 'close-prompt.json');
+}
+
+function loadClosePromptDismissed() {
+  try {
+    const raw = fs.readFileSync(closePromptPath(), 'utf8');
+    closePromptDismissed = JSON.parse(raw).dismissed === true;
+  } catch {
+    closePromptDismissed = false;
+  }
+}
+
+function saveClosePromptDismissed() {
+  try {
+    fs.writeFileSync(closePromptPath(), JSON.stringify({ dismissed: true }), 'utf8');
+  } catch (e) {
+    debugLog('close-prompt:persist-error', { message: e instanceof Error ? e.message : String(e) });
+  }
+}
 
 function isStrictObject(value, allowedKeys) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -532,7 +572,10 @@ function registerIpc() {
     if (payload.locale !== undefined && payload.locale !== 'zh-CN' && payload.locale !== 'en-US') {
       return fail('VALIDATION_ERROR', 'locale 仅支持 zh-CN 或 en-US');
     }
-    if (payload.locale === 'zh-CN' || payload.locale === 'en-US') trayLocale = payload.locale;
+    if (payload.locale === 'zh-CN' || payload.locale === 'en-US') {
+      trayLocale = payload.locale;
+      currentLocale = payload.locale;
+    }
     try {
       const enabled = applyTrayState(payload.enabled);
       debugLog('tray-set', { requested: payload.enabled, enabled, exitBehavior });
@@ -696,10 +739,58 @@ function createWindow() {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
   });
 
-  // v1.4：托盘模式下拦截 close，隐藏窗口而非退出；退出菜单 / before-quit 置 isQuitting=true 后放行
+  // 首次关闭窗口：原生提示框让用户选择「退出程序 / 隐藏到系统托盘 / 取消」，并可勾选「不再提醒我」
+  // 勾选后持久化 close-prompt.json；后续关闭完全沿用托盘模式逻辑
   win.on('close', (event) => {
-    debugLog('window:close', { isQuitting, exitBehavior, hasTray: !!tray });
+    debugLog('window:close', { isQuitting, exitBehavior, hasTray: !!tray, closePromptDismissed });
     if (isQuitting) return;
+    if (!closePromptDismissed && !closePromptInFlight) {
+      event.preventDefault();
+      closePromptInFlight = true;
+      const text = CLOSE_PROMPT_TEXT[currentLocale] || CLOSE_PROMPT_TEXT['zh-CN'];
+      const options = {
+        type: 'question',
+        message: text.message,
+        detail: text.detail,
+        buttons: text.buttons,
+        defaultId: exitBehavior === 'tray' ? 1 : 0,
+        cancelId: 2,
+        noLink: true,
+        checkboxLabel: text.checkboxLabel,
+      };
+      Promise.resolve()
+        .then(() => dialog.showMessageBox(win, options))
+        .then((result) => {
+          const response = result && typeof result.response === 'number' ? result.response : 2;
+          const checkboxChecked = !!(result && result.checkboxChecked === true);
+          if (checkboxChecked) {
+            closePromptDismissed = true;
+            saveClosePromptDismissed();
+          }
+          debugLog('close-prompt', { locale: currentLocale, response, checkboxChecked });
+          if (response === 0) {
+            isQuitting = true;
+            app.quit();
+          } else if (response === 1) {
+            if (!applyTrayState(true)) {
+              debugLog('close-prompt:tray-unavailable', { locale: currentLocale });
+              isQuitting = true;
+              app.quit();
+              return;
+            }
+            if (!win.isDestroyed()) win.hide();
+            debugLog('window:hidden', { visible: win.isVisible(), fromPrompt: true });
+          }
+          // response === 2（取消）：保持窗口打开，不隐藏也不退出
+        })
+        .catch((e) => {
+          debugLog('close-prompt:error', { message: e instanceof Error ? e.message : String(e) });
+        })
+        .finally(() => {
+          closePromptInFlight = false;
+        });
+      return;
+    }
     if (exitBehavior === 'tray' && tray && !tray.isDestroyed()) {
       event.preventDefault();
       if (!win.isDestroyed()) win.hide();
@@ -769,6 +860,7 @@ if (!gotLock) {
       console.error('[starCheck][main] registerAppProtocol failed:', e && e.message ? e.message : e);
     }
     registerIpc();
+    loadClosePromptDismissed();
     createWindow();
 
     app.on('activate', () => {

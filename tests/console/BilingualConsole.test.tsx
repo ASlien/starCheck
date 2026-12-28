@@ -227,7 +227,10 @@ describe('console · D1 语言即时切换（live-toggle）', () => {
       await (settingsPanel?.querySelector('[data-testid="locale-en-US"]') as HTMLButtonElement).click();
     });
     expect(document.querySelector('[data-testid="settings-panel"]')).toBe(settingsPanel);
-    expect(container.querySelector('[data-testid="topbar"] .topbar-sub')?.textContent).toBe('Star Observatory');
+    // 顶栏中文名固定为「观星台」，不随 locale 切换；document.title 仍走双语逻辑
+    expect(container.querySelector('[data-testid="topbar"] .topbar-sub')?.textContent).toBe('观星台');
+    expect(container.querySelector('[data-testid="topbar"]')?.textContent).not.toContain('Star Observatory');
+    expect(document.title).toBe('starCheck · Star Observatory');
     expect(container.querySelector('[data-testid="metric-attention"]')?.textContent).toBe('Updates0');
     expect(container.querySelector('[data-testid="category-filter"]')?.textContent).toContain('All categories');
     expect(settingsPanel?.querySelector('#settings-title')?.textContent).toBe('Settings');
@@ -241,6 +244,7 @@ describe('console · D1 语言即时切换（live-toggle）', () => {
     });
     expect(document.querySelector('[data-testid="settings-panel"]')).toBe(settingsPanel);
     expect(container.querySelector('[data-testid="topbar"] .topbar-sub')?.textContent).toBe('观星台');
+    expect(document.title).toBe('starCheck · 观星台');
     expect(container.querySelector('[data-testid="metric-attention"]')?.textContent).toBe('有更新0');
     expect(container.querySelector('[data-testid="category-filter"]')?.textContent).toContain('全部分类');
     expect(settingsPanel?.querySelector('#settings-title')?.textContent).toBe('设置');

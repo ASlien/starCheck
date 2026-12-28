@@ -54,6 +54,8 @@ interface HarnessOptions {
   fallbackIcon?: boolean;
   loginWriteEffective?: boolean;
   initialLogin?: boolean;
+  userData?: string;
+  closePromptDismissed?: boolean;
 }
 
 interface Harness {
@@ -67,7 +69,21 @@ interface Harness {
   bridge: Record<string, any>;
   invokeCalls: Array<{ channel: string; args: unknown[] }>;
   createTray: (image: unknown) => MockTray;
+  dialog: { showMessageBox: ReturnType<typeof vi.fn> };
+  userDataDir: string;
 }
+
+const createdUserDataDirs: string[] = [];
+
+afterEach(() => {
+  for (const dir of createdUserDataDirs.splice(0)) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      /* ignore */
+    }
+  }
+});
 
 /** 7 条冻结通道：6 条 invoke + 1 条 send（http-abort） */
 const FROZEN_INVOKE_CHANNELS = [
@@ -130,6 +146,17 @@ function createHarness(opts: HarnessOptions = {}): Harness {
   const trays: MockTray[] = [];
   const windows: MockWindow[] = [];
   const login = { openAtLogin: opts.initialLogin ?? false, writes: 0, lastArg: null as unknown };
+  const userDataDir =
+    opts.userData ?? fs.mkdtempSync(path.join(os.tmpdir(), 'starcheck-close-prompt-'));
+  if (!opts.userData) createdUserDataDirs.push(userDataDir);
+  if (opts.closePromptDismissed !== false) {
+    fs.writeFileSync(
+      path.join(userDataDir, 'close-prompt.json'),
+      JSON.stringify({ dismissed: true }),
+      'utf8',
+    );
+  }
+  const showMessageBox = vi.fn(async () => ({ response: 2, checkboxChecked: false }));
   const createTray = (image: unknown) => {
     const t = createMockTray(image);
     trays.push(t);
@@ -139,7 +166,7 @@ function createHarness(opts: HarnessOptions = {}): Harness {
   const app = {
     isPackaged: false,
     getVersion: () => '1.1.0',
-    getPath: () => os.tmpdir(),
+    getPath: () => userDataDir,
     quit: vi.fn(),
     exit: vi.fn(),
     on: (ev: string, fn: Listener) => {
@@ -225,6 +252,7 @@ function createHarness(opts: HarnessOptions = {}): Harness {
       handle: (ch: string, fn: Handler) => handlers.set(ch, fn),
       on: (ch: string) => sendChannels.push(ch),
     },
+    dialog: { showMessageBox },
     shell: { openExternal: vi.fn() },
     safeStorage: { isEncryptionAvailable: () => false },
     session: { defaultSession: { setPermissionRequestHandler: vi.fn() } },
@@ -243,6 +271,8 @@ function createHarness(opts: HarnessOptions = {}): Harness {
     bridge: {},
     invokeCalls: [],
     createTray,
+    dialog: { showMessageBox },
+    userDataDir,
   };
   (harness as unknown as { electron: unknown }).electron = mockElectron;
   return harness;
@@ -617,5 +647,115 @@ describe('D5/D9 回归：移除便携版轮询观察器，仅标准 second-insta
     expect(debugText).not.toContain('portable:launch-detected');
     h.appListeners.get('second-instance')![0]!({}, [], '');
     expect(win.hidden).toBe(false);
+  });
+});
+
+describe('首次关闭窗口提示框（原生 dialog，不新增 IPC）', () => {
+  const flush = () => new Promise((r) => setTimeout(r, 10));
+
+  it('① 首次关闭弹框且选择「取消」时窗口不隐藏、不退出', async () => {
+    const h = createHarness({ closePromptDismissed: false });
+    await loadMain(h);
+    h.dialog.showMessageBox.mockResolvedValue({ response: 2, checkboxChecked: false });
+    const win = h.windows[0]!;
+    const preventDefault = vi.fn();
+    win.listeners.get('close')![0]!({ preventDefault });
+    await flush();
+
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(win.hidden).toBe(false);
+    expect(h.quit).not.toHaveBeenCalled();
+    expect(h.trays.length).toBe(0);
+    expect(h.dialog.showMessageBox).toHaveBeenCalledTimes(1);
+    const options = h.dialog.showMessageBox.mock.calls[0]![1];
+    expect(options).toEqual({
+      type: 'question',
+      message: '要退出程序还是隐藏到系统托盘？',
+      detail: '关闭窗口时可以选择彻底退出，或让 starCheck 继续在后台运行，之后可从右下角托盘恢复。',
+      buttons: ['退出程序', '隐藏到系统托盘', '取消'],
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true,
+      checkboxLabel: '不再提醒我',
+    });
+    expect(fs.existsSync(path.join(h.userDataDir, 'close-prompt.json'))).toBe(false);
+  });
+
+  it('② 选择「隐藏到系统托盘」+ 勾选「不再提醒我」→ 隐藏、启用托盘、持久化 dismissed，再次关闭不弹框', async () => {
+    const h = createHarness({ closePromptDismissed: false });
+    await loadMain(h);
+    h.dialog.showMessageBox.mockResolvedValue({ response: 1, checkboxChecked: true });
+    const win = h.windows[0]!;
+    const preventDefault = vi.fn();
+    win.listeners.get('close')![0]!({ preventDefault });
+    await flush();
+
+    expect(win.hidden).toBe(true);
+    expect(h.trays.length).toBe(1);
+    expect(h.quit).not.toHaveBeenCalled();
+    expect(h.dialog.showMessageBox.mock.calls[0]![1].defaultId).toBe(0);
+    const persisted = path.join(h.userDataDir, 'close-prompt.json');
+    expect(JSON.parse(fs.readFileSync(persisted, 'utf8'))).toEqual({ dismissed: true });
+
+    const preventDefault2 = vi.fn();
+    win.listeners.get('close')![0]!({ preventDefault: preventDefault2 });
+    await flush();
+    expect(h.dialog.showMessageBox).toHaveBeenCalledTimes(1);
+    expect(preventDefault2).toHaveBeenCalledTimes(1);
+    expect(win.hidden).toBe(true);
+  });
+
+  it('③ 选择「退出程序」→ 触发 app.quit()，不创建托盘', async () => {
+    const h = createHarness({ closePromptDismissed: false });
+    await loadMain(h);
+    h.dialog.showMessageBox.mockResolvedValue({ response: 0, checkboxChecked: false });
+    const win = h.windows[0]!;
+    const preventDefault = vi.fn();
+    win.listeners.get('close')![0]!({ preventDefault });
+    await flush();
+
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(h.quit).toHaveBeenCalledTimes(1);
+    expect(win.hidden).toBe(false);
+    expect(h.trays.length).toBe(0);
+  });
+
+  it('④ 英文 locale 下按钮与 checkbox 文案正确，且 tray 模式下 defaultId=1', async () => {
+    const h = createHarness({ closePromptDismissed: false });
+    await loadMain(h);
+    await call(h, 'starcheck:tray-set', { enabled: true, locale: 'en-US' });
+    h.dialog.showMessageBox.mockResolvedValue({ response: 2, checkboxChecked: false });
+    const win = h.windows[0]!;
+    win.listeners.get('close')![0]!({ preventDefault: vi.fn() });
+    await flush();
+
+    expect(h.dialog.showMessageBox).toHaveBeenCalledTimes(1);
+    const options = h.dialog.showMessageBox.mock.calls[0]![1];
+    expect(options.message).toBe('Quit starCheck or hide it to the system tray?');
+    expect(options.detail).toBe(
+      'Closing the window can either quit the app completely or keep it running in the tray so you can restore it later.',
+    );
+    expect(options.buttons).toEqual(['Quit', 'Hide to tray', 'Cancel']);
+    expect(options.checkboxLabel).toBe("Don't ask me again");
+    expect(options.defaultId).toBe(1);
+    expect(options.cancelId).toBe(2);
+  });
+
+  it('⑤ 已 dismissed 的 userData 启动后首次关闭不弹框，直接按 exitBehavior 执行', async () => {
+    const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'starcheck-dismissed-ud-'));
+    createdUserDataDirs.push(userData);
+    fs.writeFileSync(path.join(userData, 'close-prompt.json'), JSON.stringify({ dismissed: true }), 'utf8');
+    const h = createHarness({ userData });
+    await loadMain(h);
+    await call(h, 'starcheck:tray-set', { enabled: true, locale: 'zh-CN' });
+    const win = h.windows[0]!;
+    const preventDefault = vi.fn();
+    win.listeners.get('close')![0]!({ preventDefault });
+    await flush();
+
+    expect(h.dialog.showMessageBox).not.toHaveBeenCalled();
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(win.hidden).toBe(true);
+    expect(h.quit).not.toHaveBeenCalled();
   });
 });

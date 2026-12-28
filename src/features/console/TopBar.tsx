@@ -5,6 +5,7 @@ import { Avatar } from '@/components/Avatar';
 import { Spinner } from '@/components/Spinner';
 import { useUi } from '@/components/UiContext';
 import { displayName, formatBeijingTime, NO_VALUE, truncate } from '@/lib/format';
+import { APP_NAME_CN } from '@/lib/platform';
 import { isFutureIso } from './syncText';
 
 type PillTone = 'muted' | 'ok' | 'accent' | 'warn' | 'danger' | 'info';
@@ -83,7 +84,7 @@ export function TopBar() {
         <div className="topbar-brand">
           <OrbitMark size={20} className="topbar-brand-mark" />
           <span className="topbar-wordmark">starCheck</span>
-          <span className="topbar-sub">{t('console.subBrand')}</span>
+          <span className="topbar-sub">{APP_NAME_CN}</span>
         </div>
 
         <div className="topbar-actions">
