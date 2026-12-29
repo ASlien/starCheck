@@ -1,6 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { errorMessage, t, useAuth, useAutoSync, useRepoData, useSync } from '@/hooks';
+import {
+  dismissUpdateBanner,
+  errorMessage,
+  getUpdateSnapshot,
+  subscribeUpdate,
+  t,
+  useAuth,
+  useAutoSync,
+  useRepoData,
+  useSync,
+} from '@/hooks';
 import type { SyncResult } from '@/lib/types';
 import { filterByMetric, filterRows, sortRows } from '@/lib/selectors';
 import type { MetricFilterKey, RepoFilter, RepoSort } from '@/lib/selectors';
@@ -77,6 +87,8 @@ export function ConsoleScreen() {
 
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const isSheetEditor = useMediaQuery('(max-width: 639px)');
+  // v1.5：自动检查更新发现新版本时的可关闭横幅（同一版本被关闭后不再自动弹出）
+  const updateInfo = useSyncExternalStore(subscribeUpdate, getUpdateSnapshot, getUpdateSnapshot);
 
   /* ---------------- 筛选 / 排序（会话内状态） ---------------- */
   const [queryInput, setQueryInput] = useState('');
@@ -281,6 +293,19 @@ export function ConsoleScreen() {
         actions: [{ label: t('common.retry'), onClick: handleRefresh }],
       });
     }
+  }
+
+  if (updateInfo.phase === 'available' && updateInfo.release && updateInfo.dismissedVersion !== updateInfo.release.version) {
+    banners.push({
+      key: 'update-available',
+      tone: 'info',
+      role: 'status',
+      testId: 'banner-update-available',
+      message: t('update.bannerMessage', { version: updateInfo.release.version }),
+      actions: [{ label: t('update.bannerView'), onClick: () => ui.openSettings('update') }],
+      onDismiss: dismissUpdateBanner,
+      dismissLabel: t('update.bannerDismiss'),
+    });
   }
 
   if (repoData.dataError) {

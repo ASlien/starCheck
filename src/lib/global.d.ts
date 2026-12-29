@@ -20,6 +20,29 @@ export interface StarcheckErrorPayload {
 
 export type StarcheckResult<T> = { ok: true; data: T } | { ok: false; error: StarcheckErrorPayload };
 
+/** v1.5 增量：主进程更新能力（仅 Windows NSIS 安装版 canAutoUpdate=true）。 */
+export interface StarcheckUpdateCapability {
+  canAutoUpdate: boolean;
+  portable: boolean;
+  platform: string;
+  version: string;
+}
+
+/** v1.5 增量：更新包下载进度推送（主进程 → 渲染进程）。 */
+export interface StarcheckUpdateProgress {
+  phase: 'downloading' | 'downloaded' | 'error' | 'cancelled';
+  received: number;
+  total: number;
+  error?: string;
+}
+
+/** v1.5 增量：update-download 的入参（严格三字段，主进程二次校验）。 */
+export interface StarcheckUpdateDownloadPayload {
+  url: string;
+  fileName: string;
+  size: number;
+}
+
 export interface StarcheckBridge {
   isElectron: true;
   appInfo(): Promise<{ version: string; platform: string }>;
@@ -39,6 +62,18 @@ export interface StarcheckBridge {
   autoLaunchGet(): Promise<StarcheckResult<{ openAtLogin: boolean }>>;
   /** v1.4 增量：开机自启开关（path 恒取 process.execPath，不接受 renderer 传入 path/args） */
   autoLaunchSet(payload: { openAtLogin: boolean }): Promise<StarcheckResult<{ openAtLogin: boolean }>>;
+  /** v1.5 增量：更新能力查询（零参数） */
+  updateCapability(): Promise<StarcheckResult<StarcheckUpdateCapability>>;
+  /** v1.5 增量：下载更新包到系统临时目录（url 必须 https + GitHub 下载域名白名单；fileName 仅 *.exe） */
+  updateDownload(
+    payload: StarcheckUpdateDownloadPayload,
+  ): Promise<StarcheckResult<{ fileName: string; bytes: number }>>;
+  /** v1.5 增量：静默启动已下载的安装包并退出应用（零参数，不接受路径） */
+  updateInstall(): Promise<StarcheckResult<null>>;
+  /** v1.5 增量：取消进行中的下载并清理 .part（零参数） */
+  updateCancel(): Promise<StarcheckResult<null>>;
+  /** v1.5 增量：订阅下载进度；返回取消订阅函数（非 Electron 环境为空函数） */
+  onUpdateProgress(callback: (progress: StarcheckUpdateProgress) => void): () => void;
 }
 
 declare global {

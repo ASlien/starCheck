@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 产品名称 | `starCheck`（小写 s、大写 C，全文/三端统一）；GitHub 仓库 `ASlien/starCheck`；应用 ID `io.github.aslien.starcheck` |
-| 文档版本 | v1.4（v1.1：主理人裁决回填——品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`copyText` 钩子、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` 导出的单一事实源、Android 返回键 `starcheck:back` 事件约定；v1.3 增量：中英双语引擎、6 套主题（新增 nebula/aurora/solar）、Electron locales 裁剪与历史产物清理脚本；**v1.4 增量：Electron 托盘 A（关闭窗口隐藏到通知区域）+ 开机自启动（默认关闭）；`AppSettings` 增 `exitBehavior`/`autoLaunch`，4 条受控 IPC；业务语义、分类存储值、UTC+8 规则、错误码、存储 key 与 7 条冻结通道/安全基线不变**） |
+| 文档版本 | v1.4（v1.1：主理人裁决回填——品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`copyText` 钩子、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` 导出的单一事实源、Android 返回键 `starcheck:back` 事件约定；v1.3 增量：中英双语引擎、6 套主题（新增 nebula/aurora/solar）、Electron locales 裁剪与历史产物清理脚本；**v1.4 增量：Electron 托盘 A（关闭窗口隐藏到通知区域）+ 开机自启动（默认关闭）；`AppSettings` 增 `exitBehavior`/`autoLaunch`，4 条受控 IPC；业务语义、分类存储值、UTC+8 规则、错误码、存储 key 与 7 条冻结通道/安全基线不变**；**v1.5 增量：在线检查更新（全平台，GitHub Releases `/releases/latest`）、Windows NSIS 安装版应用内自动更新（主进程自实现下载 + 静默安装，不引入 electron-updater）、自动检查更新开关 `autoCheckUpdates`（默认 `true`）与设置面板「更新」分区；N11 原「不做自动更新器」已按本次用户需求调整为「不做第三方自动更新器依赖，仅自实现 Windows 安装版应用内更新」**） |
 | 定稿日期 | 2026-12-24 |
 | 负责人 | 产品设计师 蓝本清 |
 | 配套契约 | [`docs/INTERFACE.md`](./INTERFACE.md)（所有类型、函数签名、存储 key、IPC 以该文档为准） |
@@ -58,6 +58,7 @@
 | S11 | 主题 | 深色（默认）+ 浅色 + 跟随系统 + 星云紫 `nebula` + 极光绿 `aurora` + 日珥琥珀 `solar`（v1.3 增量）；token 见 §9.2 |
 | S12 | 三端壳 | Electron（Windows/macOS）：系统浏览器打开外链、安全存储（safeStorage）、原生 HTTP 通道、托盘 A（右下角通知区域常驻默认程序图标，单击恢复，右键「恢复/退出」；v1.4 增量）与开机自启（v1.4 增量）；Capacitor（Android）：系统浏览器打开外链、Preferences 存储、原生 HTTP、返回键 |
 | S13 | 可维护交付 | 文档（README、PRD、INTERFACE）、单元测试（版本比较/时间/分类/错误映射/对账）、GitHub Actions CI 与三端构建产物 |
+| S14 | 在线更新（v1.5 增量） | **检查更新（全平台）**：`GET https://api.github.com/repos/ASlien/starCheck/releases/latest`（公开数据，不带 Authorization）→ 与 `APP_VERSION` 比较 → 已是最新 / 发现新版本（标题、发布时间、更新记录摘要）/ 检查失败（可读原因 + 重试）；**自动检查更新开关** `autoCheckUpdates`（默认 `true`，设置 →「更新」）；**应用内自动更新（仅 Windows NSIS 安装版）**：应用内下载安装包（进度 + 取消）→「重启并安装」静默安装并退出；其余形态（便携版 / macOS / Android / Web）为检查 + 「前往下载页」。详见 §8.5 |
 
 ### 2.2 不做清单（Out of Scope，本期明确不做）
 
@@ -73,7 +74,7 @@
 | N8 | 列表虚拟滚动 / 上万仓库性能优化 | 以常规 DOM 渲染，>10,000 Star 的极端账号不在本期（同步分页上限见 INTERFACE） |
 | N9 | 多账号并存、多账号切换列表、团队/组织共享配置 | 单账号单会话；切换账号 = 退出并清除后重新登录 |
 | N10 | 云同步 / 账号数据上云 / 跨设备同步设置 | 全部本地存储 |
-| N11 | 自动更新器（Electron autoUpdater）、应用商店上架、签名与公证 | 产物为可运行构建；代码签名/公证列为发布方可选操作 |
+| N11 | 自动更新器（Electron autoUpdater）、应用商店上架、签名与公证 | **v1.5 增量已调整**：按用户需求新增「在线检查更新 + 应用内自动更新（仅 Windows NSIS 安装版）」，但**不引入 electron-updater 等第三方自动更新依赖**，由主进程自实现下载 + 静默安装（保持 `build.files` 与包体积不变，且对已发布 v1.1.2 的资产形态即可工作）；仍不做应用商店上架与代码签名/公证（安装包未签名，SmartScreen 可能提示） |
 | N12 | 国际化（i18n） | v1.2 基线：仅简体中文界面；**v1.3 增量：中英双语引擎（`zh-CN` 默认 / `en-US`）与 6 套主题底层支持**，但不引入第三方 i18n 库、不做自动语言检测、不做语言包懒加载；GitHub 数据、分类存储值 `CATEGORY_NAMES`、北京时间 UTC+8 规则与错误码枚举不变 |
 | N13 | 仓库主页跳转、列表内搜索 GitHub、导出 CSV | 仅 Release 链接可外跳；搜索只作用于本地已同步数据 |
 | N14 | 通知已读/忽略某版本、"不再提示该仓库" | 无 |
@@ -353,6 +354,7 @@
 | 关闭窗口时（v1.4 增量，仅 Electron） | `exitBehavior` | `quit` | `quit` / `tray` | `quit` 保持 v1.1.0 行为；`tray` 且托盘可用时拦截 `close` 并隐藏窗口，托盘单击/「恢复」恢复、右键「退出」真正退出；托盘图标不可用时禁用该选项并降级为 `quit` |
 | 开机自启动（v1.4 增量，仅 Electron） | `autoLaunch` | `false` | 开关 | 经 `app.setLoginItemSettings({openAtLogin, path:process.execPath})` 写 Windows 启动项；此项为 OS 真实状态的镜像，以 `app.getLoginItemSettings().openAtLogin` 为准；写入后读回不符则报错并保持原镜像 |
 | OAuth Client ID（覆盖值） | `clientId` | `''` | 字符串（trim 后保存；空=使用构建注入 `VITE_GITHUB_CLIENT_ID`） | 下一次发起设备码登录时 |
+| 自动检查更新（v1.5 增量，全平台） | `autoCheckUpdates` | `true` | 开关 | App 层 `useUpdateCheck()`：启动后延迟约 2.5s，距上次成功检查 ≥ 24 小时（或从未检查）→ 静默检查一次；之后每 6 小时检查一次；关闭后不再自动检查（已在进行的那次忽略）。旧数据缺该字段自动回退 `true`，`schemaVersion` 保持 `1` |
 | 数据版本 | `schemaVersion` | `1` | 常量 | 迁移预留（非 1 时回退默认值并备份原值到 `sc.v1.settings.bak`） |
 
 **Client ID 解析优先级**：设置值（非空）> `import.meta.env.VITE_GITHUB_CLIENT_ID`（非空）> 无（`NO_CLIENT_ID`）。设置面板与登录页内联配置都写同一个 `settings.clientId`。
@@ -374,6 +376,7 @@
 | `sc.v1.releases` | 明文 KV | `Record<repoId字符串, ReleaseInfo>` | 同上；同步整表对账会移除消失仓库的键 |
 | `sc.v1.meta` | 明文 KV | `Record<repoId字符串, RepoMeta>` | 同上 |
 | `sc.v1.sync` | 明文 KV | `SyncSummary{lastSuccessAt,lastAttemptAt,lastPhase}` | 同上 |
+| `sc.v1.update`（v1.5 增量） | 明文 KV | `UpdateState{lastCheckAt, latestVersion, dismissedVersion}`（最近一次成功检查时刻、最近一次得到的最新版本、已关闭更新横幅的版本） | **不随退出登录清除**（设备级，与账号无关）；仅「清除全部数据」（`clearAllData`）一并删除 |
 
 约定：secret（token）只出现在 `sc.v1.session`；界面/日志永不打印。`localStorage` 仅在 `storage.ts` 内部使用，其他模块不得直接访问。
 
@@ -391,6 +394,35 @@
 2. 读 `session`/`profile`；若均存在先置 `signed_in`（展示缓存）再复验（见 5.3 实际以 `restoreSession` 结果为准）。
 3. 复验成功后读 `repos/releases/meta/sync` → 构建 rows；启动自动同步调度；若 `lastSuccessAt` 为空（登录后尚未成功过）→ 触发全量同步。
 4. `bootstrapping` 阶段界面：整页居中品牌标识 + 轨道加载动效，≤1.5 秒（本地读 + 网络复验异步进行，不等网络阻塞进入）。
+
+### 8.5 在线检查更新与自动更新（v1.5 增量）
+
+**检查来源**：`GET https://api.github.com/repos/ASlien/starCheck/releases/latest`（公开只读，**不带 `Authorization`**，不泄露用户 token；经 `PlatformAdapter.http` 发出，30s 超时；请求头仅 `Accept: application/vnd.github+json`、`User-Agent: starCheck`、`X-GitHub-Api-Version: 2022-11-28`）。解析字段：`tag_name`（→ `normalizeTag` 去 `v` 前缀）、`name`、`body`（更新记录）、`published_at`、`html_url`、`assets[{ name, browser_download_url, size }]`。
+
+**比较规则**：`compareVersions(latestVersion, APP_VERSION)` → `> 0` 为「发现新版本」（`available`），否则「已是最新」（`up-to-date`）；版本号无法解析、载荷结构非法、非法 JSON → 检查失败（`INVALID_RESPONSE`，**不误报**有新版本）；404 → 尚无 Release；403/429 → 限流或拒绝（可读文案）；5xx → 服务不可用。
+
+**自动检查更新开关**：`AppSettings.autoCheckUpdates`，默认 `true`；设置 →「更新」中可关闭。挂载在 App 层（登录页也生效，不依赖登录态）：启动后延迟约 2.5s，若开启且距上次成功检查 ≥ 24 小时（或从未检查）→ 静默检查一次；之后每 6 小时检查一次；关闭后不再自动检查。检查记录持久化到 `sc.v1.update`（设备级，不随退出登录清除）。自动检查发现新版本 → 控制台顶部显示可关闭横幅「发现新版本 vX.Y.Z」+「查看」（打开设置面板并定位到更新分区）+ 关闭；关闭后记录 `dismissedVersion`，同一版本不再自动弹出；手动检查不受 `dismissedVersion` 影响。
+
+**自动更新平台矩阵（应用内下载 + 静默安装）**：
+
+| 形态 | 检查更新 | 应用内下载安装 | 主操作 |
+| --- | --- | --- | --- |
+| Windows NSIS 安装版（`app.isPackaged && win32 && 非便携`） | ✅ | ✅（下载 → 进度 → 取消 → 重启并安装） | 「下载并安装」→「重启并安装」 |
+| Windows 便携版（注入 `PORTABLE_EXECUTABLE_DIR` / `PORTABLE_EXECUTABLE_FILE`） | ✅ | ❌ | 「前往下载页」（提示便携版不支持应用内更新） |
+| macOS（未签名）/ Linux | ✅ | ❌ | 「前往下载页」 |
+| Android（Capacitor） | ✅ | ❌ | 「前往下载页」（有 APK 资产时直接打开 APK 直链，主机须为 `github.com`） |
+| Web 预览 | ✅ | ❌ | 「前往下载页」 |
+
+**降级路径**：任一不满足自动更新条件的形态统一为「检查 + 前往下载页」——`openExternal(release.html_url)`（主机 `github.com`，通过主进程外链白名单）；Windows 安装版若 Release 中找不到 `starCheck-<ver>-win-x64-setup.exe` 资产，也回退「前往下载页」。
+
+**主进程自实现（不引入 electron-updater）**：
+- `starcheck:update-capability`（零参数）→ `{ canAutoUpdate, portable, platform, version }`；
+- `starcheck:update-download` 入参严格 `{ url, fileName, size }`：`url` 必须 https 且 host ∈ `['github.com','objects.githubusercontent.com','release-assets.githubusercontent.com']`，**且 pathname 必须以 `/ASlien/starCheck/releases/download/` 开头（大小写不敏感，排除空前缀后无内容）**，否则 `UNSAFE_URL`（重定向由 `net.fetch` 自动跟随）；`fileName` 必须匹配 `/^[A-Za-z0-9][A-Za-z0-9._-]*\.exe$/i` 且不含 `/`、`\`、`..`；`size` 为有限正数且 ≤ 300 MB；流式写入 `temp/starCheck-update/<fileName>.part`，完成后 rename；**响应带 `content-length` 时校验实收字节数与声明一致，不一致按下载失败处理（删除 `.part`、不 rename、不记录已下载）**；同一时间只允许一个下载任务；失败/取消删除 `.part`；返回 `{ fileName, bytes }`（不返回绝对路径）；
+- 进度推送：`webContents.send('starcheck:update-progress', { phase, received, total, error? })`，`phase ∈ downloading/downloaded/error/cancelled`，节流约 200ms；
+- `starcheck:update-install`（零参数）→ 校验已下载文件存在且位于 `temp/starCheck-update` 目录内 → **读取校验通过后立即清空已下载记录（重复调用返回 `PLATFORM_ERROR`「尚未下载更新包」，防止重复 spawn 多个安装器）** → `spawn(filePath, ['/S'], { detached: true, stdio: 'ignore' })` 静默启动安装包 → **等待子进程 `spawn`/`error` 事件确认真正启动后**才 `unref()`、置 `isQuitting` 并延时 `app.quit()`（跳过首次关闭提示与托盘隐藏）；**启动失败（异步 `error` 事件，如安全软件拦截 / 文件被锁 / CreateProcess 失败）返回 `PLATFORM_ERROR` 且不置 `isQuitting`、不退出**（不加超时兜底按成功处理）；不接收任何路径/参数；
+- `starcheck:update-cancel`（零参数）→ 中止进行中的下载并清理 `.part`。
+
+**已知限制（如实标注）**：自动更新仅 Windows NSIS 安装版可用；每次完整下载安装包（约 90 MB），不做差分下载；不做后台静默更新，需用户点击「重启并安装」；安装包未签名，SmartScreen 可能提示；更新包下载/已下载状态保存在设置面板组件状态中，下载过程中关闭设置面板再打开会回到「下载并安装」，需要重新下载一次。
 
 ---
 

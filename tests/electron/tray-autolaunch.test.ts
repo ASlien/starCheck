@@ -101,6 +101,11 @@ const NEW_CHANNELS = [
   'starcheck:tray-set',
   'starcheck:autolaunch-get',
   'starcheck:autolaunch-set',
+  // v1.5 增量：在线自动更新 4 条受控通道（additive；进度推送走 webContents.send，不注册 ipcMain handler）
+  'starcheck:update-capability',
+  'starcheck:update-download',
+  'starcheck:update-install',
+  'starcheck:update-cancel',
 ];
 
 const UNCAUGHT_BASELINE = [
@@ -583,8 +588,10 @@ describe('D5/D9 回归：移除便携版轮询观察器，仅标准 second-insta
   afterEach(() => {
     intervalSpy?.mockRestore();
     intervalSpy = undefined;
-    process.env.TEMP = saved.temp;
-    process.env.TMP = saved.tmp;
+    if (saved.temp === undefined) delete process.env.TEMP;
+    else process.env.TEMP = saved.temp;
+    if (saved.tmp === undefined) delete process.env.TMP;
+    else process.env.TMP = saved.tmp;
     if (saved.portable === undefined) delete process.env.PORTABLE_EXECUTABLE_DIR;
     else process.env.PORTABLE_EXECUTABLE_DIR = saved.portable;
     if (saved.debug === undefined) delete process.env.STARCHECK_DEBUG;

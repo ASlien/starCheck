@@ -18,6 +18,7 @@ import {
   type StarredRepo,
   type SyncSummary,
   type ThemePreference,
+  type UpdateState,
   type UserProfile,
 } from './types';
 
@@ -29,6 +30,7 @@ export const STORAGE_KEYS = {
   releases: 'sc.v1.releases',
   meta: 'sc.v1.meta',
   sync: 'sc.v1.sync',
+  update: 'sc.v1.update', // v1.5 增量：应用更新检查状态（设备级，不随退出登录清除）
 } as const;
 
 /** schemaVersion 非 1 时，原始字符串备份键（仅内部使用，不参与常规读写）。 */
@@ -43,7 +45,15 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
   locale: 'zh-CN',
   exitBehavior: 'quit',
   autoLaunch: false,
+  autoCheckUpdates: true,
   clientId: '',
+});
+
+/** 更新检查状态的默认值（从未检查 / 未关闭任何版本）。 */
+export const DEFAULT_UPDATE_STATE: Readonly<UpdateState> = Object.freeze({
+  lastCheckAt: null,
+  latestVersion: null,
+  dismissedVersion: null,
 });
 
 const THEME_OPTIONS: readonly ThemePreference[] = ['dark', 'light', 'system', 'nebula', 'aurora', 'solar'];
@@ -89,6 +99,8 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     ? (r.exitBehavior as ExitBehavior)
     : 'quit';
   const autoLaunch = typeof r.autoLaunch === 'boolean' ? r.autoLaunch : false;
+  // v1.5：旧数据缺 autoCheckUpdates 自动回退默认 true（不升 schemaVersion）
+  const autoCheckUpdates = typeof r.autoCheckUpdates === 'boolean' ? r.autoCheckUpdates : true;
   return {
     schemaVersion: 1,
     includePrerelease: typeof r.includePrerelease === 'boolean' ? r.includePrerelease : base.includePrerelease,
@@ -98,6 +110,7 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     locale,
     exitBehavior,
     autoLaunch,
+    autoCheckUpdates,
     clientId: typeof r.clientId === 'string' ? r.clientId.trim() : '',
   };
 }
@@ -444,10 +457,50 @@ export async function saveSyncSummary(s: SyncSummary): Promise<Result<void>> {
 }
 
 /* ------------------------------------------------------------------ *
+ * 应用更新状态（v1.5 增量；设备级，不随退出登录清除）
+ * ------------------------------------------------------------------ */
+
+function readNullableString(v: unknown): string | null {
+  return typeof v === 'string' && v.trim() !== '' ? v : null;
+}
+
+export async function loadUpdateState(): Promise<UpdateState> {
+  try {
+    const raw = await plainKV().get(STORAGE_KEYS.update);
+    if (typeof raw !== 'string' || raw === '') return { ...DEFAULT_UPDATE_STATE };
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return { ...DEFAULT_UPDATE_STATE };
+    return {
+      lastCheckAt: readNullableString(parsed.lastCheckAt),
+      latestVersion: readNullableString(parsed.latestVersion),
+      dismissedVersion: readNullableString(parsed.dismissedVersion),
+    };
+  } catch {
+    warn('loadUpdateState', '读取失败');
+    return { ...DEFAULT_UPDATE_STATE };
+  }
+}
+
+export async function saveUpdateState(state: UpdateState): Promise<Result<void>> {
+  try {
+    const clean: UpdateState = {
+      lastCheckAt: readNullableString(state?.lastCheckAt),
+      latestVersion: readNullableString(state?.latestVersion),
+      dismissedVersion: readNullableString(state?.dismissedVersion),
+    };
+    await plainKV().set(STORAGE_KEYS.update, JSON.stringify(clean));
+    return ok<void>(undefined);
+  } catch {
+    warn('saveUpdateState', 'STORAGE_ERROR');
+    return err(appError('STORAGE_ERROR'));
+  }
+}
+
+/* ------------------------------------------------------------------ *
  * 清理
  * ------------------------------------------------------------------ */
 
-/** 清除账号级数据：session、profile、repos、releases、meta、sync；保留 settings。尽力清除全部键。 */
+/** 清除账号级数据：session、profile、repos、releases、meta、sync；保留 settings 与 update（设备级）。尽力清除全部键。 */
 export async function clearAccountData(): Promise<Result<void>> {
   const secure = secureKV();
   const plain = plainKV();
@@ -471,7 +524,7 @@ export async function clearAccountData(): Promise<Result<void>> {
   return ok<void>(undefined);
 }
 
-/** clearAccountData + 删除 settings。 */
+/** clearAccountData + 删除 settings 与 update。 */
 export async function clearAllData(): Promise<Result<void>> {
   const account = await clearAccountData();
   let settingsOk = true;
@@ -480,6 +533,12 @@ export async function clearAllData(): Promise<Result<void>> {
   } catch {
     settingsOk = false;
     warn('clearAllData', 'settings 删除失败');
+  }
+  try {
+    await plainKV().remove(STORAGE_KEYS.update);
+  } catch {
+    settingsOk = false;
+    warn('clearAllData', 'update 删除失败');
   }
   if (!account.ok || !settingsOk) return err(appError('STORAGE_ERROR'));
   return ok<void>(undefined);

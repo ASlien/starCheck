@@ -145,7 +145,15 @@ export interface AppSettings {
   locale: Locale; // 默认 'zh-CN'（v1.3 增量；旧数据缺该字段自动回退默认，不升 schemaVersion）
   exitBehavior: ExitBehavior; // 默认 'quit'（v1.4 增量；托盘可用时可设 'tray'）
   autoLaunch: boolean; // 默认 false（v1.4 增量；开机自启镜像值，以 OS 真实状态为准）
+  autoCheckUpdates: boolean; // 默认 true（v1.5 增量；启动时及每 6 小时静默检查 GitHub Releases）
   clientId: string; // 默认 ''；'' = 使用构建注入 VITE_GITHUB_CLIENT_ID
+}
+
+/* ---------- 应用更新状态（v1.5 增量，sc.v1.update，不随退出登录清除） ---------- */
+export interface UpdateState {
+  lastCheckAt: IsoDateTime | null; // 最近一次成功检查更新的时刻（UTC ISO）
+  latestVersion: string | null; // 最近一次检查得到的 GitHub 最新版本（已 normalizeTag，不含 v 前缀）
+  dismissedVersion: string | null; // 用户已关闭更新横幅的版本号；同版本不再自动弹出
 }
 
 /* ---------- 同步 ---------- */

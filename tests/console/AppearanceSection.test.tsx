@@ -36,6 +36,7 @@ function makeSettings(patch: Partial<AppSettings> = {}): AppSettings {
     locale: 'zh-CN',
     exitBehavior: 'quit',
     autoLaunch: false,
+    autoCheckUpdates: true,
     clientId: '',
     ...patch,
   };

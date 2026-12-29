@@ -495,6 +495,139 @@
   margin: 0;
 }
 
+/* ------------------------------- 更新分区（v1.5 增量） ------------------------------- */
+.update-actions {
+  margin-top: 12px;
+}
+
+.update-check-btn,
+.update-action-btn {
+  width: 100%;
+}
+
+.update-result {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  color: var(--text-secondary);
+}
+
+.update-result--ok {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.update-result--error {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+
+.update-error-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.update-error-detail {
+  margin: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.update-result-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.update-card {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.update-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.update-card-title {
+  font-size: var(--text-md);
+  line-height: var(--text-md-lh);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.update-card-date {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
+
+.update-card-sub {
+  margin: 4px 0 0;
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.update-notes {
+  margin-top: 8px;
+  max-height: 160px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+  font-size: var(--text-xs);
+  line-height: 18px;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.update-action {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.update-progress {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-inset);
+  overflow: hidden;
+}
+
+.update-progress-bar {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  transition: width var(--dur-fast) var(--ease);
+}
+
+.update-installing {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+  color: var(--text-primary);
+}
+
 /* ------------------------------- 关于分区 ------------------------------- */
 .about-brand {
   display: flex;

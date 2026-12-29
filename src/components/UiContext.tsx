@@ -4,7 +4,7 @@ import { openExternalUrl, t } from '@/hooks';
 import { ToastHost } from './ToastHost';
 import type { ToastData, ToastKind } from './ToastHost';
 
-export type SettingsSection = 'account' | 'auth' | 'sync' | 'appearance' | 'about';
+export type SettingsSection = 'account' | 'auth' | 'sync' | 'startup' | 'update' | 'appearance' | 'about';
 
 export interface UiContextValue {
   settingsOpen: boolean;

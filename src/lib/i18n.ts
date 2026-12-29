@@ -94,6 +94,14 @@ export const zhCN = {
   'common.meta.invalidBaseline': '版本号只能包含字母、数字与 . _ - + /，且不超过 64 个字符',
   'common.meta.notesTooLong': '更新记录过长，无法保存',
 
+  /* v1.5 增量：在线检查更新（lib 层错误文案，随 AppError.message 一起本地化） */
+  'update.noRelease': '还没有可用的 Release 版本，稍后再试',
+  'update.rateLimited': 'GitHub API 请求已达上限，请稍后重试',
+  'update.forbidden': 'GitHub 拒绝了更新检查请求（可能受网络代理或访问频率限制）',
+  'update.serverError': 'GitHub 服务暂时不可用，请稍后重试',
+  'update.invalidResponse': '更新信息无法解析，请稍后重试',
+  'update.httpError': '检查更新失败（HTTP {status}）',
+
   'category.learning': '学习与资源',
   'category.ai': 'AI 与应用',
   'category.mobile': '移动与跨端',
@@ -138,6 +146,14 @@ export const enUS: Record<LibI18nKey, string> = {
   'common.meta.categoryOutOfRange': 'Category is not in the preset list.',
   'common.meta.invalidBaseline': 'Version may only contain letters, digits and . _ - + /, up to 64 characters.',
   'common.meta.notesTooLong': 'Release notes are too long to save.',
+
+  /* v1.5 */
+  'update.noRelease': 'No release is available yet. Please try again later.',
+  'update.rateLimited': 'GitHub API rate limit reached. Please try again later.',
+  'update.forbidden': 'GitHub rejected the update check (network proxy or access frequency limits may apply).',
+  'update.serverError': 'GitHub is temporarily unavailable. Please try again later.',
+  'update.invalidResponse': 'The update information could not be parsed. Please try again later.',
+  'update.httpError': 'Update check failed (HTTP {status})',
 
   'category.learning': 'Learning & Resources',
   'category.ai': 'AI & Apps',

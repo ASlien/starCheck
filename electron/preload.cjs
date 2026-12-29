@@ -20,6 +20,12 @@ const CH = {
   traySet: 'starcheck:tray-set',
   autoLaunchGet: 'starcheck:autolaunch-get',
   autoLaunchSet: 'starcheck:autolaunch-set',
+  // v1.5 增量：在线自动更新受控通道（现有 11 条通道零改动）
+  updateCapability: 'starcheck:update-capability',
+  updateDownload: 'starcheck:update-download',
+  updateInstall: 'starcheck:update-install',
+  updateCancel: 'starcheck:update-cancel',
+  updateProgress: 'starcheck:update-progress',
 };
 
 function validationError(message) {
@@ -106,6 +112,60 @@ const bridge = Object.freeze({
     if (!hasOnlyKeys(payload, ['openAtLogin'])) return validationError('autolaunch-set 仅接受 openAtLogin 字段');
     if (typeof payload.openAtLogin !== 'boolean') return validationError('openAtLogin 必须为布尔值');
     return invoke(CH.autoLaunchSet, { openAtLogin: payload.openAtLogin });
+  },
+  // v1.5：零参数通道，绝不透传任何 renderer 参数
+  updateCapability() {
+    return invoke(CH.updateCapability);
+  },
+  updateDownload(payload) {
+    if (!hasOnlyKeys(payload, ['url', 'fileName', 'size'])) {
+      return validationError('update-download 仅接受 url、fileName、size 三个字段');
+    }
+    if (typeof payload.url !== 'string' || typeof payload.fileName !== 'string') {
+      return validationError('update-download 的 url 与 fileName 必须为字符串');
+    }
+    if (typeof payload.size !== 'number' || !Number.isFinite(payload.size)) {
+      return validationError('update-download 的 size 必须为有限数字');
+    }
+    return invoke(CH.updateDownload, { url: payload.url, fileName: payload.fileName, size: payload.size });
+  },
+  updateInstall() {
+    return invoke(CH.updateInstall);
+  },
+  updateCancel() {
+    return invoke(CH.updateCancel);
+  },
+  onUpdateProgress(callback) {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, payload) => {
+      if (!payload || typeof payload !== 'object') return;
+      const phase = payload.phase;
+      if (phase !== 'downloading' && phase !== 'downloaded' && phase !== 'error' && phase !== 'cancelled') return;
+      /** @type {{ phase: string, received: number, total: number, error?: string }} */
+      const progress = {
+        phase,
+        received: typeof payload.received === 'number' && Number.isFinite(payload.received) ? payload.received : 0,
+        total: typeof payload.total === 'number' && Number.isFinite(payload.total) ? payload.total : 0,
+      };
+      if (typeof payload.error === 'string') progress.error = payload.error;
+      try {
+        callback(progress);
+      } catch {
+        /* 渲染层回调异常不影响主进程推送 */
+      }
+    };
+    try {
+      ipcRenderer.on(CH.updateProgress, listener);
+    } catch {
+      return () => {};
+    }
+    return () => {
+      try {
+        ipcRenderer.removeListener(CH.updateProgress, listener);
+      } catch {
+        /* ignore */
+      }
+    };
   },
 });
 

@@ -11,13 +11,14 @@ import { AccountSection } from './AccountSection';
 import { AuthSection } from './AuthSection';
 import { SyncSection } from './SyncSection';
 import { StartupSection } from './StartupSection';
+import { UpdateSection } from './UpdateSection';
 import { AppearanceSection } from './AppearanceSection';
 import { AboutSection } from './AboutSection';
 
 /**
  * 设置面板（PRD §9.5）：
  * 桌面右侧抽屉 420px 全高；移动全屏底部 sheet（顶圆角 18、92vh、从底部滑入）。
- * 分区：账号（仅登录后）/ 授权 / 同步（仅登录后）/ 启动与退出（仅 Electron）/ 外观 / 关于。
+ * 分区：账号（仅登录后）/ 授权 / 同步（仅登录后）/ 启动与退出（仅 Electron）/ 更新（v1.5，全平台）/ 外观 / 关于。
  * 遮罩点击关闭；Esc / Android 返回键关闭最顶层（确认弹窗打开时先关确认弹窗）。
  */
 export function SettingsPanel() {
@@ -113,6 +114,7 @@ export function SettingsPanel() {
           <AuthSection onRequestLogout={() => setConfirmOpen(true)} />
           {isAuthed ? <SyncSection /> : null}
           <StartupSection />
+          <UpdateSection />
           <AppearanceSection />
           <AboutSection />
         </div>

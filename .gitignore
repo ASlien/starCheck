@@ -52,3 +52,6 @@ release/
 # 独立验收：隔离依赖与临时脚本不入库（脚本、日志、结果与截图保留）
 qa/node_modules/
 qa/tmp/
+
+# 本地工作区数据（会话记忆等，不入库）
+.workbuddy-ai/

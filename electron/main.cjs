@@ -21,6 +21,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
 const fsp = require('node:fs/promises');
+const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const {
   APP_SCHEME,
@@ -73,6 +74,13 @@ const CH = {
   traySet: 'starcheck:tray-set',
   autoLaunchGet: 'starcheck:autolaunch-get',
   autoLaunchSet: 'starcheck:autolaunch-set',
+  // v1.5 增量：在线自动更新受控通道（现有 11 条通道零改动）
+  updateCapability: 'starcheck:update-capability',
+  updateDownload: 'starcheck:update-download',
+  updateInstall: 'starcheck:update-install',
+  updateCancel: 'starcheck:update-cancel',
+  /** 主进程 → 渲染进程的下载进度推送（webContents.send，不注册 ipcMain handler） */
+  updateProgress: 'starcheck:update-progress',
 };
 
 const WINDOW = {
@@ -87,6 +95,20 @@ const SECURE_KEY_PREFIX = 'sc.v1.';
 const DEFAULT_TIMEOUT_MS = 30000;
 const MAX_TIMEOUT_MS = 120000;
 const MAX_RESPONSE_BYTES = 10 * 1024 * 1024; // 10 MB 防御上限
+
+/* v1.5 增量：应用内自动更新（Windows NSIS 安装版）常量 */
+/** 更新包下载允许的 https 主机：初始 URL 为 github.com 的 release 下载地址，重定向由 net.fetch 跟随 */
+const UPDATE_HOST_ALLOWLIST = ['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com'];
+/** 更新包文件名：仅 ASCII 安全字符 + .exe 后缀（禁止路径分隔符与 ..） */
+const UPDATE_FILE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.exe$/i;
+/** 更新包地址的 pathname 前缀（小写比较）：只放行 starCheck 自己的 Release 下载路径 */
+const UPDATE_PATH_PREFIX = '/aslien/starcheck/releases/download/';
+/** 更新包大小上限：300 MB（当前安装包约 90 MB） */
+const UPDATE_MAX_BYTES = 300 * 1024 * 1024;
+/** 下载进度推送节流间隔（毫秒） */
+const UPDATE_PROGRESS_INTERVAL_MS = 200;
+/** 已下载更新包的固定存放目录名（位于系统临时目录下） */
+const UPDATE_DIR_NAME = 'starCheck-update';
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
@@ -109,6 +131,12 @@ let isQuitting = false;
 /** 首次关闭窗口提示：非敏感布尔标记，持久化在 userData/close-prompt.json（非安全存储） */
 let closePromptDismissed = false;
 let closePromptInFlight = false;
+
+/* v1.5 增量：应用内自动更新的进行中下载 / 已下载安装包（同一时间只允许一个下载任务） */
+/** @type {{ controller: AbortController, fileName: string, partPath: string, finalPath: string } | null} */
+let activeUpdate = null;
+/** @type {{ fileName: string, filePath: string, bytes: number } | null} */
+let downloadedUpdate = null;
 
 const TRAY_TOOLTIP = 'starCheck';
 const TRAY_TEXT = {
@@ -157,6 +185,51 @@ function isStrictObject(value, allowedKeys) {
     if (!allowedKeys.includes(key)) return false;
   }
   return true;
+}
+
+/* ------------------------------------------------------------------ *
+ * v1.5：应用内自动更新（仅 Windows NSIS 安装版；便携版 / macOS / dev 降级为「前往下载页」）
+ * ------------------------------------------------------------------ */
+/** 更新能力：打包版 + win32 + 非便携版（electron-builder portable 会注入 PORTABLE_EXECUTABLE_DIR/FILE）。 */
+function updateCapabilityInfo() {
+  const portableDir = typeof process.env.PORTABLE_EXECUTABLE_DIR === 'string' ? process.env.PORTABLE_EXECUTABLE_DIR : '';
+  const portableFile = typeof process.env.PORTABLE_EXECUTABLE_FILE === 'string' ? process.env.PORTABLE_EXECUTABLE_FILE : '';
+  const portable = portableDir !== '' || portableFile !== '';
+  const canAutoUpdate = app.isPackaged === true && process.platform === 'win32' && !portable;
+  return { canAutoUpdate, portable, platform: process.platform, version: app.getVersion() };
+}
+
+/** 更新包文件名白名单：单段文件名、仅安全字符、必须以 .exe 结尾（禁止 / \ 与 ..）。 */
+function isSafeUpdateFileName(name) {
+  if (typeof name !== 'string' || name.length === 0 || name.length > 128) return false;
+  if (name.includes('/') || name.includes('\\') || name.includes('..')) return false;
+  return UPDATE_FILE_NAME_RE.test(name);
+}
+
+/** 已下载更新包的固定目录（系统临时目录下 starCheck-update）。 */
+function updateDownloadDir() {
+  return path.join(app.getPath('temp'), UPDATE_DIR_NAME);
+}
+
+/** 向渲染进程推送下载进度（节流由调用方控制；窗口已销毁则忽略）。 */
+function sendUpdateProgress(sender, progress) {
+  /** @type {import('electron').WebContents | null} */
+  let target = null;
+  try {
+    if (sender && typeof sender.isDestroyed === 'function' && !sender.isDestroyed() && typeof sender.send === 'function') {
+      target = sender;
+    } else if (mainWindow && !mainWindow.isDestroyed()) {
+      target = mainWindow.webContents;
+    }
+  } catch {
+    target = null;
+  }
+  if (!target) return;
+  try {
+    target.send(CH.updateProgress, progress);
+  } catch {
+    /* ignore */
+  }
 }
 
 /** 托盘图标：首选 exe 内嵌默认图标，回退 build/icon.ico；均失败则视为 Tray 不可用。 */
@@ -610,6 +683,190 @@ function registerIpc() {
     } catch (e) {
       return fail('PLATFORM_ERROR', e instanceof Error ? e.message : '设置开机自启失败');
     }
+  });
+
+  /* ---------------------------------------------------------------- *
+   * v1.5 增量：4 条受控更新通道（严格白名单；绝不接收任意路径 / 命令 / 参数）
+   * ---------------------------------------------------------------- */
+  ipcMain.handle(CH.updateCapability, () => ok(updateCapabilityInfo()));
+
+  ipcMain.handle(CH.updateDownload, async (event, payload) => {
+    if (!isStrictObject(payload, ['url', 'fileName', 'size'])) {
+      return fail('VALIDATION_ERROR', 'update-download 仅接受 url、fileName、size 三个字段');
+    }
+    const u = parseAllowedUrl(payload.url, UPDATE_HOST_ALLOWLIST);
+    if (!u) return fail('UNSAFE_URL', '更新包地址不在允许的下载域名白名单内（https）');
+    // 仅放行 github.com 下 starCheck 自己的 Release 下载路径（URL 解析已归一化 .. 段）
+    const uPath = u.pathname.toLowerCase();
+    if (!uPath.startsWith(UPDATE_PATH_PREFIX) || uPath.length <= UPDATE_PATH_PREFIX.length) {
+      return fail('UNSAFE_URL', '更新包地址必须指向 starCheck 的 Release 下载路径');
+    }
+    if (!isSafeUpdateFileName(payload.fileName)) return fail('VALIDATION_ERROR', '更新包文件名不合法');
+    const declaredSize = payload.size;
+    if (typeof declaredSize !== 'number' || !Number.isFinite(declaredSize) || declaredSize <= 0 || declaredSize > UPDATE_MAX_BYTES) {
+      return fail('VALIDATION_ERROR', '更新包大小不合法');
+    }
+    if (!updateCapabilityInfo().canAutoUpdate) {
+      return fail('PLATFORM_ERROR', '当前版本不支持应用内自动更新，请前往下载页');
+    }
+    if (activeUpdate !== null) return fail('PLATFORM_ERROR', '已有更新包正在下载，请稍候');
+
+    const dir = updateDownloadDir();
+    const fileName = payload.fileName;
+    const partPath = path.join(dir, `${fileName}.part`);
+    const finalPath = path.join(dir, fileName);
+    const controller = new AbortController();
+    const task = { controller, fileName, partPath, finalPath };
+    activeUpdate = task;
+
+    const sender = event && typeof event === 'object' ? event.sender : null;
+    let received = 0;
+    let total = declaredSize;
+    let lastPushAt = 0;
+    const push = (phase, error) => {
+      const now = Date.now();
+      if (phase === 'downloading' && now - lastPushAt < UPDATE_PROGRESS_INTERVAL_MS) return;
+      lastPushAt = now;
+      /** @type {{ phase: string, received: number, total: number, error?: string }} */
+      const progress = { phase, received, total };
+      if (typeof error === 'string' && error !== '') progress.error = error;
+      sendUpdateProgress(sender, progress);
+    };
+
+    /** @type {import('node:fs/promises').FileHandle | null} */
+    let handle = null;
+    try {
+      await fsp.mkdir(dir, { recursive: true });
+      push('downloading');
+      const res = await net.fetch(u.toString(), { method: 'GET', signal: controller.signal, redirect: 'follow' });
+      if (!res || res.ok !== true) throw new Error(`http-${res && typeof res.status === 'number' ? res.status : 0}`);
+      const lenHeader = res.headers && typeof res.headers.get === 'function' ? res.headers.get('content-length') : null;
+      const declared = lenHeader === null || lenHeader === '' ? NaN : Number(lenHeader);
+      if (Number.isFinite(declared) && declared > 0) {
+        if (declared > UPDATE_MAX_BYTES) throw new Error('too-large');
+        total = declared;
+      }
+      handle = await fsp.open(partPath, 'w');
+      const body = res.body;
+      if (body && typeof body.getReader === 'function') {
+        const reader = body.getReader();
+        for (;;) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          const buf = chunk.value;
+          if (!buf || buf.byteLength === 0) continue;
+          received += buf.byteLength;
+          if (received > UPDATE_MAX_BYTES) throw new Error('too-large');
+          await handle.write(buf);
+          push('downloading');
+        }
+      } else {
+        const buf = Buffer.from(await res.arrayBuffer());
+        received = buf.byteLength;
+        if (received > UPDATE_MAX_BYTES) throw new Error('too-large');
+        await handle.write(buf);
+      }
+      // 完整性：响应声明了 content-length 时，实收字节数必须与声明一致（截断包不得 rename 成完整包）
+      if (Number.isFinite(declared) && declared > 0 && received !== declared) {
+        throw new Error(`incomplete-${received}/${declared}`);
+      }
+      await handle.close();
+      handle = null;
+      await fsp.rename(partPath, finalPath);
+      downloadedUpdate = { fileName, filePath: finalPath, bytes: received };
+      push('downloaded');
+      return ok({ fileName, bytes: received });
+    } catch (e) {
+      if (handle) {
+        try {
+          await handle.close();
+        } catch {
+          /* ignore */
+        }
+      }
+      try {
+        await fsp.unlink(partPath);
+      } catch {
+        /* ignore */
+      }
+      const aborted = controller.signal.aborted === true || (e && e.name === 'AbortError');
+      if (aborted) {
+        push('cancelled');
+        return fail('CANCELLED', '已取消下载更新包');
+      }
+      debugLog('update-download:error', { message: e instanceof Error ? e.message : String(e) });
+      push('error', 'download-failed');
+      return fail('NETWORK_ERROR', '更新包下载失败，请检查网络后重试');
+    } finally {
+      if (activeUpdate === task) activeUpdate = null;
+    }
+  });
+
+  ipcMain.handle(CH.updateCancel, () => {
+    if (activeUpdate === null) return ok(null);
+    try {
+      activeUpdate.controller.abort();
+    } catch {
+      /* ignore */
+    }
+    return ok(null);
+  });
+
+  ipcMain.handle(CH.updateInstall, async () => {
+    if (!downloadedUpdate) return fail('PLATFORM_ERROR', '尚未下载更新包');
+    const dir = path.resolve(updateDownloadDir());
+    const filePath = path.resolve(downloadedUpdate.filePath);
+    if (path.dirname(filePath) !== dir || path.basename(filePath) !== downloadedUpdate.fileName) {
+      return fail('VALIDATION_ERROR', '更新包路径不合法');
+    }
+    if (!isSafeUpdateFileName(downloadedUpdate.fileName)) return fail('VALIDATION_ERROR', '更新包文件名不合法');
+    try {
+      const stat = await fsp.stat(filePath);
+      if (!stat.isFile() || stat.size <= 0) return fail('PLATFORM_ERROR', '更新包不存在或已损坏');
+    } catch {
+      return fail('PLATFORM_ERROR', '更新包不存在或已损坏');
+    }
+    // 用后即清：防止 150ms 退出窗口内重复点击 spawn 多个安装器；spawn 失败也保持清空（重新下载即可）
+    downloadedUpdate = null;
+    /** @type {import('node:child_process').ChildProcess | null} */
+    let child = null;
+    try {
+      // 静默安装：仅传固定参数 /S（NSIS），不接收 renderer 传入的路径或参数
+      child = spawn(filePath, ['/S'], { detached: true, stdio: 'ignore' });
+    } catch (e) {
+      return fail('PLATFORM_ERROR', e instanceof Error ? e.message : '无法启动安装程序');
+    }
+    if (!child) return fail('PLATFORM_ERROR', '无法启动安装程序');
+    // spawn 失败是「异步 error 事件」（安全软件拦截 / 文件被锁 / CreateProcess 失败），try/catch 捕不到：
+    // 必须等真实启动结果再决定是否退出（不加超时兜底：Node 保证成功发 'spawn'、失败发 'error'）。
+    // 真实 ChildProcess 启动成功时同步即有 pid，故 pid 存在即可判定已启动，无 pid 时等待事件结果。
+    const started = await new Promise((resolve) => {
+      let settled = false;
+      /** @param {boolean} value */
+      const done = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
+      if (typeof child.once === 'function') {
+        child.once('spawn', () => done(true));
+        child.once('error', () => done(false));
+      }
+      if (typeof child.pid === 'number' && child.pid > 0) done(true);
+    });
+    // 未成功启动：不置 isQuitting、不 quit、不 unref，渲染层据失败结果给出提示
+    if (started !== true) return fail('PLATFORM_ERROR', '无法启动安装程序');
+    if (typeof child.unref === 'function') child.unref();
+    // 走「真正退出」路径：置 isQuitting 避免首次关闭提示 / 托盘隐藏拦截
+    isQuitting = true;
+    setTimeout(() => {
+      try {
+        app.quit();
+      } catch {
+        /* ignore */
+      }
+    }, 150);
+    return ok(null);
   });
 }
 

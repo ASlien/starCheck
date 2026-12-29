@@ -11,6 +11,7 @@ import {
   loadSession,
   loadSettings,
   loadSyncSummary,
+  loadUpdateState,
   sanitizeSettings,
   saveMetaMap,
   saveProfile,
@@ -19,6 +20,7 @@ import {
   saveSession,
   saveSettings,
   saveSyncSummary,
+  saveUpdateState,
 } from '@/lib/storage';
 import type { AuthSession, RepoMeta, SyncSummary, UserProfile } from '@/lib/types';
 import { createFakePlatform, type FakePlatform } from '../helpers/fakes';
@@ -55,6 +57,7 @@ describe('storage.STORAGE_KEYS / DEFAULT_SETTINGS', () => {
       releases: 'sc.v1.releases',
       meta: 'sc.v1.meta',
       sync: 'sc.v1.sync',
+      update: 'sc.v1.update',
     });
   });
 
@@ -68,6 +71,7 @@ describe('storage.STORAGE_KEYS / DEFAULT_SETTINGS', () => {
       locale: 'zh-CN',
       exitBehavior: 'quit',
       autoLaunch: false,
+      autoCheckUpdates: true,
       clientId: '',
     });
   });
@@ -98,6 +102,7 @@ describe('storage.sanitizeSettings', () => {
       locale: 'zh-CN',
       exitBehavior: 'quit',
       autoLaunch: false,
+      autoCheckUpdates: true,
       clientId: 'my-client-id',
     });
   });
@@ -162,6 +167,29 @@ describe('storage.sanitizeSettings', () => {
       ...DEFAULT_SETTINGS,
       theme: 'light',
     });
+  });
+
+  it('v1.5：autoCheckUpdates 布尔校验，缺失/非布尔回退 true（旧数据兼容，不升 schemaVersion）', () => {
+    expect(sanitizeSettings({ autoCheckUpdates: false }).autoCheckUpdates).toBe(false);
+    expect(sanitizeSettings({ autoCheckUpdates: true }).autoCheckUpdates).toBe(true);
+    for (const bad of ['false', 0, 1, null, {}, [], '', undefined]) {
+      expect(sanitizeSettings({ autoCheckUpdates: bad }).autoCheckUpdates).toBe(true);
+    }
+    // 旧数据（缺 autoCheckUpdates）→ 默认 true，schemaVersion 仍为 1
+    const legacy = sanitizeSettings({
+      schemaVersion: 1,
+      includePrerelease: true,
+      autoSync: true,
+      syncIntervalMinutes: 60,
+      theme: 'dark',
+      locale: 'zh-CN',
+      exitBehavior: 'quit',
+      autoLaunch: false,
+      clientId: '',
+    });
+    expect(legacy).toEqual({ ...DEFAULT_SETTINGS });
+    expect(legacy.autoCheckUpdates).toBe(true);
+    expect(legacy.schemaVersion).toBe(1);
   });
 });
 
@@ -367,6 +395,54 @@ describe('storage.profile / repos / releases / meta / sync', () => {
     expect(await loadSyncSummary()).toEqual(s);
     fake.plain.map.set(STORAGE_KEYS.sync, JSON.stringify({ lastSuccessAt: 'x', lastAttemptAt: 'y', lastPhase: 'weird' }));
     expect(await loadSyncSummary()).toEqual({ lastSuccessAt: 'x', lastAttemptAt: 'y', lastPhase: null });
+  });
+});
+
+describe('storage.update state（v1.5：sc.v1.update，设备级）', () => {
+  it('缺失/损坏 → 默认 {null,null,null}', async () => {
+    expect(await loadUpdateState()).toEqual({ lastCheckAt: null, latestVersion: null, dismissedVersion: null });
+    fake.plain.map.set(STORAGE_KEYS.update, '{broken');
+    expect(await loadUpdateState()).toEqual({ lastCheckAt: null, latestVersion: null, dismissedVersion: null });
+    fake.plain.map.set(STORAGE_KEYS.update, JSON.stringify(['x']));
+    expect(await loadUpdateState()).toEqual({ lastCheckAt: null, latestVersion: null, dismissedVersion: null });
+  });
+
+  it('往返；脏字段回退 null', async () => {
+    const state = { lastCheckAt: '2026-12-29T02:00:00.000Z', latestVersion: '1.2.0', dismissedVersion: '1.2.0' };
+    const res = await saveUpdateState(state);
+    expect(res.ok).toBe(true);
+    expect(JSON.parse(fake.plain.map.get(STORAGE_KEYS.update) as string)).toEqual(state);
+    expect(await loadUpdateState()).toEqual(state);
+
+    fake.plain.map.set(
+      STORAGE_KEYS.update,
+      JSON.stringify({ lastCheckAt: 123, latestVersion: '', dismissedVersion: { v: 1 } }),
+    );
+    expect(await loadUpdateState()).toEqual({ lastCheckAt: null, latestVersion: null, dismissedVersion: null });
+  });
+
+  it('读取失败 → 默认值；写入失败 → STORAGE_ERROR', async () => {
+    fake.plain.failOnGet = true;
+    expect(await loadUpdateState()).toEqual({ lastCheckAt: null, latestVersion: null, dismissedVersion: null });
+    fake.plain.failOnGet = false;
+    fake.plain.failOnSet = true;
+    const bad = await saveUpdateState({ lastCheckAt: null, latestVersion: null, dismissedVersion: null });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.error.code).toBe('STORAGE_ERROR');
+  });
+
+  it('退出登录（clearAccountData）保留 update 状态；clearAllData 一并清除', async () => {
+    const state = { lastCheckAt: '2026-12-29T02:00:00.000Z', latestVersion: '1.2.0', dismissedVersion: null };
+    await saveUpdateState(state);
+    await saveSession(SESSION);
+    const account = await clearAccountData();
+    expect(account.ok).toBe(true);
+    expect(fake.plain.map.has(STORAGE_KEYS.update)).toBe(true);
+    expect(await loadUpdateState()).toEqual(state);
+
+    const all = await clearAllData();
+    expect(all.ok).toBe(true);
+    expect(fake.plain.map.has(STORAGE_KEYS.update)).toBe(false);
   });
 });
 

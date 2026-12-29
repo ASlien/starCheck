@@ -63,3 +63,22 @@ export function errorMessage(err: AppError | null | undefined): string {
 /* v1.4 增量：原生托盘与开机自启能力探测及 fail-safe 包装（实现见 ./native） */
 export { capabilities, getTrayState, setTrayEnabled, getAutoLaunch, setAutoLaunch } from './native';
 export type { Capabilities } from './native';
+
+/* v1.5 增量：应用内自动更新原生包装（实现见 ./native）与在线检查更新 store / 调度（实现见 ./useUpdateCheck） */
+export {
+  getUpdateCapability,
+  downloadUpdate,
+  installUpdate,
+  cancelUpdateDownload,
+  onUpdateProgress,
+} from './native';
+export {
+  useUpdateCheck,
+  runUpdateCheck,
+  hydrateUpdateState,
+  dismissUpdateBanner,
+  subscribeUpdate,
+  getUpdateSnapshot,
+  __resetUpdateStoreForTests,
+} from './useUpdateCheck';
+export type { UpdatePhase, UpdateSnapshot } from './useUpdateCheck';
