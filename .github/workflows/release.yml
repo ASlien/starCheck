@@ -60,8 +60,8 @@ jobs:
 
   macos:
     name: macOS · DMG + ZIP (x64, arm64)
-    # macos-latest（macos-26-arm64）runner 曾连续出现启动即失联、15 分钟后被取消且无步骤日志；改用稳定的 macos-15 池
-    runs-on: macos-15
+    # arm64 macOS runner 池（macos-26-arm64 / macos-15）曾连续排队失联、15 分钟后被取消且无步骤日志；改用 Intel 池
+    runs-on: macos-15-intel
     timeout-minutes: 50
     steps:
       - name: Checkout
