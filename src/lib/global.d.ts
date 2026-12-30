@@ -2,6 +2,8 @@
  * Electron preload 暴露的 window.starcheck 桥类型（INTERFACE §7.1）。
  * 仅 platform.ts 使用；前端不得直接访问。
  */
+import type { UpdateRoute } from './types';
+
 export interface StarcheckHttpRequest {
   requestId: string;
   url: string;
@@ -33,14 +35,20 @@ export interface StarcheckUpdateProgress {
   phase: 'downloading' | 'downloaded' | 'error' | 'cancelled';
   received: number;
   total: number;
+  /** v1.1.4 增量：当前下载线路标签（'GitHub' 或加速代理 hostname）；未知/非法时省略 */
+  route?: string;
   error?: string;
 }
 
-/** v1.5 增量：update-download 的入参（严格三字段，主进程二次校验）。 */
+/** v1.5 增量：update-download 的入参（严格五字段，主进程二次校验）。 */
 export interface StarcheckUpdateDownloadPayload {
   url: string;
   fileName: string;
   size: number;
+  /** v1.1.4 增量：下载线路（auto / direct / proxy） */
+  route: UpdateRoute;
+  /** v1.1.4 增量：加速代理 https 前缀（route === 'direct' 时忽略，可为空串） */
+  proxy: string;
 }
 
 export interface StarcheckBridge {

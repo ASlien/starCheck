@@ -5,6 +5,12 @@
 import { appError, err, normalizeErrorCode, ok, type AppErrorCode, type Result } from './errors';
 import { getPlatform } from './platform';
 import {
+  DEFAULT_UPDATE_PROXY,
+  DEFAULT_UPDATE_ROUTE,
+  UPDATE_ROUTE_OPTIONS,
+  normalizeProxyPrefix,
+} from './update-route';
+import {
   SYNC_INTERVAL_OPTIONS,
   type AppSettings,
   type AuthSession,
@@ -18,6 +24,7 @@ import {
   type StarredRepo,
   type SyncSummary,
   type ThemePreference,
+  type UpdateRoute,
   type UpdateState,
   type UserProfile,
 } from './types';
@@ -46,6 +53,8 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
   exitBehavior: 'quit',
   autoLaunch: false,
   autoCheckUpdates: true,
+  updateRoute: DEFAULT_UPDATE_ROUTE,
+  updateProxy: DEFAULT_UPDATE_PROXY,
   clientId: '',
 });
 
@@ -101,6 +110,11 @@ export function sanitizeSettings(raw: unknown): AppSettings {
   const autoLaunch = typeof r.autoLaunch === 'boolean' ? r.autoLaunch : false;
   // v1.5：旧数据缺 autoCheckUpdates 自动回退默认 true（不升 schemaVersion）
   const autoCheckUpdates = typeof r.autoCheckUpdates === 'boolean' ? r.autoCheckUpdates : true;
+  // v1.1.4：下载线路三态白名单与加速代理前缀归一化，非法回退默认（旧数据缺字段同样回退，不升 schemaVersion）
+  const updateRoute = UPDATE_ROUTE_OPTIONS.includes(r.updateRoute as UpdateRoute)
+    ? (r.updateRoute as UpdateRoute)
+    : DEFAULT_UPDATE_ROUTE;
+  const updateProxy = normalizeProxyPrefix(r.updateProxy) ?? DEFAULT_UPDATE_PROXY;
   return {
     schemaVersion: 1,
     includePrerelease: typeof r.includePrerelease === 'boolean' ? r.includePrerelease : base.includePrerelease,
@@ -111,6 +125,8 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     exitBehavior,
     autoLaunch,
     autoCheckUpdates,
+    updateRoute,
+    updateProxy,
     clientId: typeof r.clientId === 'string' ? r.clientId.trim() : '',
   };
 }

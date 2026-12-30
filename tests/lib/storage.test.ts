@@ -72,6 +72,8 @@ describe('storage.STORAGE_KEYS / DEFAULT_SETTINGS', () => {
       exitBehavior: 'quit',
       autoLaunch: false,
       autoCheckUpdates: true,
+      updateRoute: 'auto',
+      updateProxy: 'https://gh-proxy.com/',
       clientId: '',
     });
   });
@@ -103,6 +105,8 @@ describe('storage.sanitizeSettings', () => {
       exitBehavior: 'quit',
       autoLaunch: false,
       autoCheckUpdates: true,
+      updateRoute: 'auto',
+      updateProxy: 'https://gh-proxy.com/',
       clientId: 'my-client-id',
     });
   });
@@ -190,6 +194,56 @@ describe('storage.sanitizeSettings', () => {
     expect(legacy).toEqual({ ...DEFAULT_SETTINGS });
     expect(legacy.autoCheckUpdates).toBe(true);
     expect(legacy.schemaVersion).toBe(1);
+  });
+
+  it('v1.1.4：updateRoute 三态白名单与 updateProxy 前缀归一化，缺失/非法回退默认（不升 schemaVersion）', () => {
+    for (const route of ['auto', 'direct', 'proxy'] as const) {
+      expect(sanitizeSettings({ updateRoute: route }).updateRoute).toBe(route);
+    }
+    for (const bad of ['fast', 'AUTO', ' direct ', 1, null, {}, [], '', undefined]) {
+      expect(sanitizeSettings({ updateRoute: bad }).updateRoute, String(bad)).toBe('auto');
+    }
+
+    // 合法 https 前缀被归一化（自动补尾部 /、去空白）
+    expect(sanitizeSettings({ updateProxy: 'https://gh-proxy.org' }).updateProxy).toBe('https://gh-proxy.org/');
+    expect(sanitizeSettings({ updateProxy: '  https://proxy.example.com/gh  ' }).updateProxy).toBe(
+      'https://proxy.example.com/gh/',
+    );
+
+    // 非法前缀（http / 带 query / 带 hash / 带凭证 / 空 host / 非字符串）→ 默认前缀
+    for (const bad of [
+      'http://gh-proxy.com/',
+      'https://gh-proxy.com/?a=1',
+      'https://gh-proxy.com/#x',
+      'https://user:pass@gh-proxy.com/',
+      'https:///path',
+      'gh-proxy.com',
+      '',
+      123,
+      null,
+      {},
+      undefined,
+    ]) {
+      expect(sanitizeSettings({ updateProxy: bad }).updateProxy, String(bad)).toBe('https://gh-proxy.com/');
+    }
+
+    // 旧数据（缺 updateRoute / updateProxy）→ 默认值，schemaVersion 仍为 1
+    const legacy = sanitizeSettings({
+      schemaVersion: 1,
+      includePrerelease: true,
+      autoSync: true,
+      syncIntervalMinutes: 60,
+      theme: 'dark',
+      locale: 'zh-CN',
+      exitBehavior: 'quit',
+      autoLaunch: false,
+      autoCheckUpdates: true,
+      clientId: '',
+    });
+    expect(legacy.updateRoute).toBe('auto');
+    expect(legacy.updateProxy).toBe('https://gh-proxy.com/');
+    expect(legacy.schemaVersion).toBe(1);
+    expect(legacy).toEqual({ ...DEFAULT_SETTINGS });
   });
 });
 

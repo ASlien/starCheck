@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 版本 | v1.4（v1.0 定稿；v1.1：品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`@/hooks` 新增 `copyText`、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` re-export 的单一事实源约定、Android 返回键 `starcheck:back` 事件机制；v1.3 增量：`AppSettings` 增 `locale: Locale`、`ThemePreference` 扩为 6 值、`src/lib/i18n.ts` 与 `@/lib/format` re-export、Electron `afterPack` locales 裁剪；**v1.4 增量：`AppSettings` 增 `exitBehavior: ExitBehavior` 与 `autoLaunch: boolean`、4 条受控 Electron IPC（`tray-get`/`tray-set`/`autolaunch-get`/`autolaunch-set`）、`@/hooks` fail-safe 原生能力包装；其余数据结构、错误码枚举、GitHub 白名单、UTC+8 规则、分类存储值、时间格式、存储 key 与 7 条冻结通道/安全基线均未改动**） |
+| 版本 | v1.4（v1.0 定稿；v1.1：品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`@/hooks` 新增 `copyText`、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` re-export 的单一事实源约定、Android 返回键 `starcheck:back` 事件机制；v1.3 增量：`AppSettings` 增 `locale: Locale`、`ThemePreference` 扩为 6 值、`src/lib/i18n.ts` 与 `@/lib/format` re-export、Electron `afterPack` locales 裁剪；**v1.4 增量：`AppSettings` 增 `exitBehavior: ExitBehavior` 与 `autoLaunch: boolean`、4 条受控 Electron IPC（`tray-get`/`tray-set`/`autolaunch-get`/`autolaunch-set`）、`@/hooks` fail-safe 原生能力包装；v1.5 增量：`AppSettings.autoCheckUpdates`、`UpdateState`/`sc.v1.update`、`src/lib/update.ts`、更新桥 + 4 条更新 IPC + `starcheck:update-progress`、`useUpdateCheck` store；v1.1.4 增量（下载线路与加速代理）：`UpdateRoute`、`AppSettings.updateRoute`/`updateProxy`、`src/lib/update-route.ts`（§6.12）、`update-download` payload 扩为 `{url,fileName,size,route,proxy}`、`update-progress` 增 `route`；其余数据结构、错误码枚举、GitHub 白名单、UTC+8 规则、分类存储值、时间格式、存储 key 与 7 条冻结通道/安全基线均未改动**） |
 | 定稿日期 | 2026-12-24 |
 | 负责人 | 产品设计师 蓝本清 |
 | 配套文档 | [`docs/PRD.md`](./PRD.md)（产品语义、视觉 token、验收清单以 PRD 为准；本文档定义"怎么做、签名是什么"） |
@@ -199,6 +199,7 @@ export interface RepoRow {
 export type Locale = 'zh-CN' | 'en-US';
 export type ThemePreference = 'dark' | 'light' | 'system' | 'nebula' | 'aurora' | 'solar';
 export type ExitBehavior = 'quit' | 'tray'; // v1.4 增量
+export type UpdateRoute = 'auto' | 'direct' | 'proxy'; // v1.1.4 增量：下载线路（auto=测速择优 / direct=仅 GitHub / proxy=仅加速代理）
 export const SYNC_INTERVAL_OPTIONS = [15, 30, 60, 180, 360, 720, 1440] as const;
 export type SyncIntervalMinutes = (typeof SYNC_INTERVAL_OPTIONS)[number];
 
@@ -213,6 +214,8 @@ export interface AppSettings {
   autoLaunch: boolean;                   // v1.4 增量，默认 false；OS 启动项镜像值，以 OS 真实状态为准
   clientId: string;                      // 默认 ''；'' = 使用构建注入 VITE_GITHUB_CLIENT_ID
   autoCheckUpdates: boolean;             // v1.5 增量，默认 true；启动后延迟检查 + 每 6h 静默检查 GitHub Releases（全平台；旧数据缺该字段回退 true）
+  updateRoute: UpdateRoute;              // v1.1.4 增量，默认 'auto'；应用内下载更新包的线路策略（旧数据缺该字段回退 auto）
+  updateProxy: string;                   // v1.1.4 增量，默认 'https://gh-proxy.com/'；加速代理 https 前缀（经 normalizeProxyPrefix 归一化，非法/缺失回退默认）
 }
 
 /* ---------- 在线更新（v1.5 增量） ---------- */
@@ -451,9 +454,9 @@ export const STORAGE_KEYS = {
   update: 'sc.v1.update',     // v1.5 增量：在线更新状态（设备级，不随退出登录清除）
 } as const;
 
-export const DEFAULT_SETTINGS: Readonly<AppSettings>; // { schemaVersion:1, includePrerelease:true, autoSync:true, syncIntervalMinutes:60, theme:'dark', locale:'zh-CN', exitBehavior:'quit', autoLaunch:false, clientId:'', autoCheckUpdates:true }
+export const DEFAULT_SETTINGS: Readonly<AppSettings>; // { schemaVersion:1, includePrerelease:true, autoSync:true, syncIntervalMinutes:60, theme:'dark', locale:'zh-CN', exitBehavior:'quit', autoLaunch:false, clientId:'', autoCheckUpdates:true, updateRoute:'auto', updateProxy:'https://gh-proxy.com/' }
 
-export function sanitizeSettings(raw: unknown): AppSettings; // 非法/缺失字段回退默认；syncIntervalMinutes 不在枚举内取 60；theme 非法取 'dark'；locale 非法取 'zh-CN'（v1.3）；exitBehavior 非法取 'quit'、autoLaunch 非布尔取 false（v1.4）；autoCheckUpdates 缺失/非布尔取 true（v1.5，不升 schemaVersion）
+export function sanitizeSettings(raw: unknown): AppSettings; // 非法/缺失字段回退默认；syncIntervalMinutes 不在枚举内取 60；theme 非法取 'dark'；locale 非法取 'zh-CN'（v1.3）；exitBehavior 非法取 'quit'、autoLaunch 非布尔取 false（v1.4）；autoCheckUpdates 缺失/非布尔取 true（v1.5）；updateRoute 非三值之一取 'auto'、updateProxy 经 normalizeProxyPrefix 非法取 'https://gh-proxy.com/'（v1.1.4，均不升 schemaVersion）
 
 export async function loadSettings(): Promise<AppSettings>;                  // 读失败/JSON 损坏 → DEFAULT_SETTINGS（不抛）
 export async function saveSettings(next: AppSettings): Promise<Result<void>>;
@@ -1053,7 +1056,6 @@ export function summarizeRows(rows: RepoRow[]): RepoSummary;
 ---
 
 ### 6.11 `update.ts`（在线检查更新，v1.5 增量；纯逻辑 + 可注入传输层）
-
 ```ts
 export const RELEASES_LATEST_URL = 'https://api.github.com/repos/ASlien/starCheck/releases/latest';
 export const RELEASES_PAGE_URL = 'https://github.com/ASlien/starCheck/releases';
@@ -1099,6 +1101,31 @@ export function resolveDownloadUrl(release: AppRelease, asset: UpdateAsset | nul
 
 ---
 
+### 6.12 `update-route.ts`（下载线路纯逻辑，v1.1.4 增量；零依赖）
+
+```ts
+// src/lib/update-route.ts —— 零依赖纯逻辑（不 import storage / platform），供 storage / UI / 测试共用
+export type { UpdateRoute } from './types';                                     // 'auto' | 'direct' | 'proxy'（类型源在 types.ts，此处重导出）
+export const UPDATE_ROUTE_OPTIONS: readonly UpdateRoute[];                      // ['auto','direct','proxy']
+export const UPDATE_PROXY_PRESETS: readonly string[];                           // ['https://gh-proxy.com/','https://gh-proxy.org/']（已退役的旧镜像不内置）
+export const DEFAULT_UPDATE_ROUTE: UpdateRoute;                                 // 'auto'
+export const DEFAULT_UPDATE_PROXY: string;                                      // 'https://gh-proxy.com/'
+export const UPDATE_PROXY_MAX_LENGTH = 256;
+export const PROXY_FALLBACK_LABEL = 'proxy';
+
+export function normalizeProxyPrefix(raw: unknown): string | null;
+export function buildProxyDownloadUrl(githubUrl: string, prefix: string): string | null;
+export function proxyHostLabel(prefix: string): string;                        // hostname（如 'gh-proxy.com'）；非法 → 'proxy'
+```
+
+**规则**：
+
+- `normalizeProxyPrefix`：仅接受 https 前缀地址。trim 后长度 1..256；**必须匹配 `^https://[^/?#\s]`**（拒绝 `https:///path` 这类空 authority 写法）；可被 `new URL` 解析；`protocol === 'https:'`；无 username/password；无 search/hash；hostname 非空；无 `..` 路径段；返回 `origin + pathname` 并确保以 `/` 结尾（自动补尾部 `/`）。非法 → `null`。**`electron/main.cjs` 的 `normalizeProxyPrefix(raw)` 与本节同规则（CommonJS 实现）**。
+- `buildProxyDownloadUrl(githubUrl, prefix)`：`githubUrl` 必须 `https://github.com/ASlien/starCheck/releases/download/…`（host 必须 `github.com`、无凭证、pathname 小写后以 `/aslien/starcheck/releases/download/` 开头且其后非空），`prefix` 经 `normalizeProxyPrefix` 合法 → 返回 `${normalizedPrefix}${githubUrl}`（不做 URL 重编码）；否则 `null`。
+- 线路语义（主进程执行）：`auto` = 下载前对直连与各代理做 256 KiB Range 测速（6s 超时），按速度降序尝试并在失败时回退；**全部探测失败时退化为按候选顺序（直连优先）尝试完整下载**；`direct` = 仅 GitHub 直连；`proxy` = 仅 `${prefix}${url}`。`updateRoute`/`updateProxy` 存于 `AppSettings`（`sc.v1.settings`，不升 `schemaVersion`）。
+
+---
+
 ## 7. 原生壳契约
 
 ### 7.1 Electron（Windows / macOS）
@@ -1140,8 +1167,8 @@ export interface StarcheckBridge {
   onUpdateProgress(callback: (progress: StarcheckUpdateProgress) => void): () => void;
 }
 export interface StarcheckUpdateCapability { canAutoUpdate: boolean; portable: boolean; platform: string; version: string }
-export interface StarcheckUpdateProgress { phase: 'downloading' | 'downloaded' | 'error' | 'cancelled'; received: number; total: number; error?: string }
-export interface StarcheckUpdateDownloadPayload { url: string; fileName: string; size: number }
+export interface StarcheckUpdateProgress { phase: 'downloading' | 'downloaded' | 'error' | 'cancelled'; received: number; total: number; route?: string; error?: string }
+export interface StarcheckUpdateDownloadPayload { url: string; fileName: string; size: number; route: UpdateRoute; proxy: string }
 declare global { interface Window { starcheck?: StarcheckBridge } }
 ```
 
@@ -1161,12 +1188,12 @@ declare global { interface Window { starcheck?: StarcheckBridge } }
 | `starcheck:autolaunch-get`（v1.4） | invoke | —（零参数） | `{ok:true, data:{openAtLogin:boolean}}`，来自 `app.getLoginItemSettings().openAtLogin`（OS 真实状态） |
 | `starcheck:autolaunch-set`（v1.4） | invoke | 严格 `{openAtLogin:boolean}` | `app.setLoginItemSettings({openAtLogin, path:process.execPath})`（path 恒取主进程 exe，绝不来自 renderer），返回写入后 `app.getLoginItemSettings().openAtLogin` 真实值；读回不符（含空格便携版路径限制/系统策略）→ `{ok:false,error:{code:'PLATFORM_ERROR'}}`；额外字段 → `VALIDATION_ERROR` |
 | `starcheck:update-capability`（v1.5） | invoke | —（零参数） | `{ok:true, data:{canAutoUpdate, portable, platform, version}}`；`portable = !!(PORTABLE_EXECUTABLE_DIR \|\| PORTABLE_EXECUTABLE_FILE)`；`canAutoUpdate = app.isPackaged === true && process.platform === 'win32' && !portable`；`version = app.getVersion()` |
-| `starcheck:update-download`（v1.5） | invoke | 严格 `{url:string, fileName:string, size:number}`（`isStrictObject`，额外/缺失字段 → `VALIDATION_ERROR`） | `url` 经 `parseAllowedUrl(url, UPDATE_HOST_ALLOWLIST)`（https、无凭证、端口 443、host ∈ `['github.com','objects.githubusercontent.com','release-assets.githubusercontent.com']`，否则 `UNSAFE_URL`），**且 `url.pathname` 小写后必须以 `/aslien/starcheck/releases/download/` 开头且前缀后非空（`UPDATE_PATH_PREFIX`），否则 `UNSAFE_URL`**；`fileName` 必须匹配 `/^[A-Za-z0-9][A-Za-z0-9._-]*\.exe$/i` 且长度 ≤128、不含 `/`、`\`、`..`（否则 `VALIDATION_ERROR`）；`size` 有限正数且 ≤ 300MB（否则 `VALIDATION_ERROR`）；`!canAutoUpdate` → `PLATFORM_ERROR`；已有下载进行中 → `PLATFORM_ERROR`。`net.fetch(url, { method:'GET', signal, redirect:'follow' })` 流式写入 `path.join(app.getPath('temp'),'starCheck-update', fileName + '.part')`，逐块累计字节数（超 300MB / `content-length` 超限 → 中止并清理），**响应带 `content-length`（有限且 >0）时校验 `received === declared`，不一致按下载失败处理（删除 `.part`、不 rename、不写 `downloadedUpdate`、返回 `NETWORK_ERROR`）**，完成后 `rename` 为 `fileName`；全程以约 200ms 节流 `webContents.send('starcheck:update-progress', { phase, received, total, error? })`（`phase ∈ downloading/downloaded/error/cancelled`）；成功 → `{ok:true, data:{ fileName, bytes }}`（**不返回绝对路径**）；失败/取消 → 删除 `.part`，`{ok:false, error:{code:'NETWORK_ERROR'\|'CANCELLED', message}}`；同一时间仅一个下载任务 |
+| `starcheck:update-download`（v1.5；v1.1.4 扩为 5 字段） | invoke | 严格 `{url:string, fileName:string, size:number, route:UpdateRoute, proxy:string}`（`isStrictObject`，额外/缺失字段 → `VALIDATION_ERROR`） | `url` 经 `parseAllowedUrl(url, UPDATE_HOST_ALLOWLIST)`（https、无凭证、端口 443、host ∈ `['github.com','objects.githubusercontent.com','release-assets.githubusercontent.com']`，否则 `UNSAFE_URL`），**且 `url.pathname` 小写后必须以 `/aslien/starcheck/releases/download/` 开头且前缀后非空（`UPDATE_PATH_PREFIX`），否则 `UNSAFE_URL`**；`fileName` 必须匹配 `/^[A-Za-z0-9][A-Za-z0-9._-]*\.exe$/i` 且长度 ≤128、不含 `/`、`\`、`..`（否则 `VALIDATION_ERROR`）；`size` 有限正数且 ≤ 300MB（否则 `VALIDATION_ERROR`）；**`route` 必须 ∈ `['auto','direct','proxy']`、`proxy` 必须为长度 ≤256 的字符串（否则 `VALIDATION_ERROR`）；`route !== 'direct'` 时 `proxy` 须经 `normalizeProxyPrefix` 合法（否则 `VALIDATION_ERROR`「加速代理地址无效」）**；`!canAutoUpdate` → `PLATFORM_ERROR`；已有下载进行中 → `PLATFORM_ERROR`。**线路（v1.1.4）**：`buildRouteCandidates(originalUrl, route, proxy)` → `direct` = `[GitHub 直连]`；`proxy` = `[${normalizedProxy}${url}]`；`auto` = `[直连, 配置代理, …内置预设 UPDATE_PROXY_PRESETS=['https://gh-proxy.com/','https://gh-proxy.org/']]`（按 URL 去重）；`auto` 先并行探测（`GET` + `Range: bytes=0-262143`、每条独立 `AbortController` + 6000ms 超时、仅 `res.ok && status ∈ {200,206}` 有效、读满 256KiB 或流结束即停并 `reader.cancel()`、`speed = bytes / max(elapsedMs,1)`），按速度降序尝试完整下载，候选失败即清理 `.part` 并回退下一条；**全部探测失败 → 退化为按候选顺序（直连优先）尝试完整下载，全部完整下载失败才 `NETWORK_ERROR`**；探测阶段用户取消 → `CANCELLED`。`net.fetch(candidate.url, { method:'GET', signal, redirect:'follow' })` 流式写入 `path.join(app.getPath('temp'),'starCheck-update', fileName + '.part')`，逐块累计字节数（超 300MB / `content-length` 超限 → 中止并清理），**响应带 `content-length`（有限且 >0）时校验 `received === declared`，不一致按下载失败处理（删除 `.part`、不 rename、不写 `downloadedUpdate`、返回 `NETWORK_ERROR`）**，完成后 `rename` 为 `fileName`；全程以约 200ms 节流 `webContents.send('starcheck:update-progress', { phase, received, total, route, error? })`（`phase ∈ downloading/downloaded/error/cancelled`；`route` 为当前线路标签 `'GitHub'` 或代理 hostname）；成功 → `{ok:true, data:{ fileName, bytes }}`（**不返回绝对路径**）；失败/取消 → 删除 `.part`，`{ok:false, error:{code:'NETWORK_ERROR'\|'CANCELLED', message}}`；同一时间仅一个下载任务 |
 | `starcheck:update-install`（v1.5） | invoke | —（零参数，不接受任何路径/参数） | 校验 `downloadedUpdate` 存在且 `path.dirname(filePath) === path.join(app.getPath('temp'),'starCheck-update')`、`path.basename(filePath) === fileName`、文件名合法、`stat` 为普通文件且 size > 0（否则 `PLATFORM_ERROR`/`VALIDATION_ERROR`）；**校验通过后立即 `downloadedUpdate = null`（用后即清：重复调用返回 `PLATFORM_ERROR`「尚未下载更新包」，`spawn` 只被调用一次；启动失败也保持清空，用户重新下载即可）**；`spawn(filePath, ['/S'], { detached:true, stdio:'ignore' })`（**绝不使用 `shell`**、无字符串拼接命令）静默启动 NSIS 安装包，并 **await 子进程 `spawn`/`error` 事件确认真实启动（真实 ChildProcess 成功时同步即有 `pid`，无 `pid` 时等待事件；不加超时兜底按成功）**：启动失败 → `{ok:false, error:{code:'PLATFORM_ERROR'}}` 且**不置 `isQuitting`、不 `unref`、不 `app.quit()`**；启动成功 → `unref()`、`isQuitting = true`、`setTimeout(() => app.quit(), 150)` 走「真正退出」路径（不被关闭提示/托盘拦截）→ `{ok:true, data:null}` |
 | `starcheck:update-cancel`（v1.5） | invoke | —（零参数） | 中止进行中的下载（`AbortController.abort()`）并清理 `.part`；无进行中任务 → `{ok:true, data:null}` |
-| `starcheck:update-progress`（v1.5） | send（主进程 → 渲染进程） | `{phase, received, total, error?}` | 仅由 `update-download` 主动推送；preload `onUpdateProgress(cb)` 只透传白名单字段并返回取消订阅函数 |
+| `starcheck:update-progress`（v1.5；v1.1.4 增 `route`） | send（主进程 → 渲染进程） | `{phase, received, total, route?, error?}` | 仅由 `update-download` 主动推送；`route` 为当前线路标签（`'GitHub'` / 代理 hostname）；preload `onUpdateProgress(cb)` 只透传白名单字段（`route` 仅透传 1..64 字符字符串，非法则省略）并返回取消订阅函数 |
 
-主进程实现约束：仅注册上表通道；新增 4 条通道必须严格字段白名单，参数非法一律 `VALIDATION_ERROR`，系统异常一律 `PLATFORM_ERROR`，`path` 永远取 `process.execPath`；`key` 必须以 `sc.v1.` 开头否则拒绝；`http` 的 `requestId` 由渲染进程生成（`crypto.randomUUID()`）。**v1.5 更新通道补充约束**：`update-install`/`update-cancel`/`update-capability` 为零参数通道，preload 侧 `invoke()` 不传任何参数；`update-download` 在 preload 侧先做 `hasOnlyKeys(payload, ['url','fileName','size'])` 与类型校验，主进程再次校验（不信任渲染进程）；下载/安装全程无 `shell: true`、无命令字符串拼接、无 `exec*`；已下载文件路径仅保存在主进程内存（`downloadedUpdate`），渲染进程无法指定安装路径；`update-install` 读取校验后即清空 `downloadedUpdate`，并等待 `spawn`/`error` 事件确认真正启动后才置 `isQuitting` 并退出（启动失败返回 `PLATFORM_ERROR` 且不退出）；`update-download` 仅放行 `github.com/ASlien/starCheck/releases/download/` 路径并校验 `content-length` 与实际字节数一致。`update-install` 复用 `isQuitting` 标志直接退出，不经过 `close` 事件提示或托盘隐藏。`platform.ts` 的 electron 实现对 `bridge.*` 的 `ok:false` 结果转换为 `AppError`（code 字符串映射到 `AppErrorCode`，未知码 → `PLATFORM_ERROR`）。Electron `onResume` = window `focus`；`onBackButton` = no-op；`copyText` = `navigator.clipboard.writeText`（失败 → `PLATFORM_ERROR`）。`getSecureStorageKind()` 返回 `'electron-safeStorage'`。
+主进程实现约束：仅注册上表通道；新增 4 条通道必须严格字段白名单，参数非法一律 `VALIDATION_ERROR`，系统异常一律 `PLATFORM_ERROR`，`path` 永远取 `process.execPath`；`key` 必须以 `sc.v1.` 开头否则拒绝；`http` 的 `requestId` 由渲染进程生成（`crypto.randomUUID()`）。**v1.5 更新通道补充约束**：`update-install`/`update-cancel`/`update-capability` 为零参数通道，preload 侧 `invoke()` 不传任何参数；`update-download` 在 preload 侧先做 `hasOnlyKeys(payload, ['url','fileName','size','route','proxy'])` 与类型校验，主进程再次校验（不信任渲染进程）；下载/安装全程无 `shell: true`、无命令字符串拼接、无 `exec*`；已下载文件路径仅保存在主进程内存（`downloadedUpdate`），渲染进程无法指定安装路径；`update-install` 读取校验后即清空 `downloadedUpdate`，并等待 `spawn`/`error` 事件确认真正启动后才置 `isQuitting` 并退出（启动失败返回 `PLATFORM_ERROR` 且不退出）；`update-download` 仅放行 `github.com/ASlien/starCheck/releases/download/` 路径并校验 `content-length` 与实际字节数一致。**v1.1.4 下载线路补充约束**：代理 URL 只能由「经 `normalizeProxyPrefix` 校验的 https 前缀 + 已校验的原始 GitHub 下载 URL」拼接（`buildProxyDownloadUrl` 拒绝非 github.com 主机与非 starCheck 路径），**不接受渲染进程传入任意目标地址**；`normalizeProxyPrefix` 规则（TS 与 main.cjs 同规则）：trim 后长度 1..256、须匹配 `^https://[^/?#\s]`（拒绝 `https:///path` 空 authority）、`protocol === 'https:'`、无 username/password、无 search/hash、hostname 非空、无 `..` 路径段，返回 `origin + pathname` 且以 `/` 结尾，非法 → null；内置预设仅 `['https://gh-proxy.com/','https://gh-proxy.org/']`（已退役的旧镜像不内置）；探测与下载均带 `AbortSignal` 与超时（探测 6000ms）；探测失败路径会 `res.body.cancel()` 释放连接，用户取消（`update-cancel`）在探测阶段同样返回 `CANCELLED` 且不发起完整下载；更新检查（`api.github.com` JSON）始终直连、不走代理。`update-install` 复用 `isQuitting` 标志直接退出，不经过 `close` 事件提示或托盘隐藏。`platform.ts` 的 electron 实现对 `bridge.*` 的 `ok:false` 结果转换为 `AppError`（code 字符串映射到 `AppErrorCode`，未知码 → `PLATFORM_ERROR`）。Electron `onResume` = window `focus`；`onBackButton` = no-op；`copyText` = `navigator.clipboard.writeText`（失败 → `PLATFORM_ERROR`）。`getSecureStorageKind()` 返回 `'electron-safeStorage'`。
 
 > **v1.4 D5 + D9（P1）最终根治与 P3 实测限制**：便携版 portable(NSIS) 包装器默认解包到构建期固定的 `%TEMP%\<archive-root>`，第一实例运行时文件被映射锁定，第二实例包装器卡在 `extractUsing7za` 静默重试，故 `second-instance` 不触发。曾使用主进程 `startPortableLaunchWatcher()`（250ms 扫描 `%TEMP%\ns*.tmp`，凭 `app-64.7z` 标记提前 `restoreWindow()`；不新增 IPC、不改 userData/安全基线），但第 2 轮 QA 实测发现 D9（P1）：在第二次包装器尚未拉起 Electron 前提前恢复窗口，用户切「退出程序」关闭首实例释放单实例锁后，迟到的第二 Electron 在 2.085s / 5–10s 内作为新实例复活；第 3 轮 QA 干净环境确认 `unpackDirName:false` 根治本身生效（标准 `second-instance` 恢复 496ms，`secondInstance=2`），观察器提前恢复正是 D9 复活竞态与 D10 误判根因。临时 `useZip: true` 虽根治但体积 85,570,461 B → 122,901,693 B（+43.63%）已回退。**最终方案**：`build.portable.unpackDirName: false` + `scripts/patch-electron-builder-unpack-dir.mjs` 幂等修补 electron-builder 26.18.0 `NsisTarget.js:353`（`!unpackDirName` 缺陷）+ `scripts.postinstall`，每次启动解包到唯一 `$PLUGINSDIR\app`，`DEBUG=electron-builder` 实测 makensis 无 `-DUNPACK_DIR_NAME`，标准 `second-instance` 恢复且退出不复活，payload 仍 7z、体积约 85.5 MB（较 useZip 小约 30.4%）；**`startPortableLaunchWatcher()` 已移除**，恢复完全由标准 `second-instance` 承担，`STARCHECK_DEBUG` 诊断日志保留；第 4 轮干净环境复验（S5×2 + 退出不复活 5s/10s 双路径）待最终确认。其余限制见 PRD §8.1：D6 Windows 通知区溢出与强杀后 Explorer 刷新延迟；D7 便携版临时目录清理导致自启失效；D8 含空格路径写 HKCU Run 未加引号（以 OS 读回值为真相）。
 
@@ -1396,7 +1423,7 @@ export function __resetUpdateStoreForTests(): void;                  // 仅测�
 
 // src/hooks/native.ts（fail-safe：非 Electron / 桥缺失 → {ok:false,error} 或 noop，永不抛）
 export function getUpdateCapability(): Promise<Result<StarcheckUpdateCapability>>;
-export function downloadUpdate(payload: { url: string; fileName: string; size: number }): Promise<Result<{ fileName: string; bytes: number }>>;
+export function downloadUpdate(payload: StarcheckUpdateDownloadPayload): Promise<Result<{ fileName: string; bytes: number }>>; // v1.1.4：透传 route/proxy
 export function installUpdate(): Promise<Result<null>>;
 export function cancelUpdateDownload(): Promise<Result<null>>;
 export function onUpdateProgress(callback: (progress: StarcheckUpdateProgress) => void): () => void;
@@ -1408,6 +1435,7 @@ export function onUpdateProgress(callback: (progress: StarcheckUpdateProgress) =
 - **持久化**：仅 `sc.v1.update`（§9），设备级，不随退出登录清除；`clearAllData` 才删除。
 - **前端约定**：`UpdateSection.tsx`（设置面板「启动与退出」之后、「关于」之前，全平台显示）与控制台 `ConsoleScreen` Banner（`phase==='available'` 且 `dismissedVersion !== release.version` 时显示「发现新版本 vX.Y.Z」+「查看」`ui.openSettings('update')` + 关闭 `dismissUpdateBanner`）共用同一 store；所有文案 key 见 `src/i18n/ui.ts` 的 `update.*`（zh-CN / en-US 双语齐全）。
 - **应用内更新前提**：`capabilities.updater === true`（Electron 桥的 `updateCapability`/`updateDownload`/`updateInstall`/`updateCancel`/`onUpdateProgress` 五个方法全部存在）且 `capability.canAutoUpdate === true` 且 `asset !== null && asset.size > 0`（主进程 `update-download` 要求 `size` 为有限正数，资产缺 `size` 时解析为 0 → 一律降级为「前往下载页」并提示资产缺失）；下载/已下载/安装中状态保存在组件本地 state，关闭设置面板后不保留（已列入 README/PRD 已知限制）；`update-download` 的 URL 除 host 白名单外还要求 pathname 以 `/ASlien/starCheck/releases/download/` 开头（大小写不敏感），`content-length` 与实收字节数不一致按下载失败处理；`update-install` 用后即清 `downloadedUpdate`，等待 `spawn`/`error` 确认启动成功才退出，启动失败返回 `PLATFORM_ERROR`（UI 回到「重启并安装」并提示安装失败）。
+- **下载线路 UI（v1.1.4）**：设置面板「更新」分区在自动检查开关之后、立即检查按钮之前渲染「下载线路」块，**仅当 `capability?.canAutoUpdate === true` 时渲染**（非安装版/非 Electron 不渲染）。三选一分段控件（`role="radiogroup"` + 每项 `role="radio"`/`aria-checked`，testid `update-route-auto` / `update-route-direct` / `update-route-proxy`），点击即 `settings.updateSettings({ updateRoute })`。`route !== 'direct'` 时显示「加速代理」行：预设 `update-proxy-gh-proxy-com` / `update-proxy-gh-proxy-org` + `update-proxy-custom`（当前保存值不在预设内即视为自定义），自定义时显示 `.input`（testid `update-proxy-input`），**失焦或 Enter 才校验**：`normalizeProxyPrefix` 合法 → `updateSettings({ updateProxy: normalized })`，非法 → 显示 `update.proxyInvalid`（testid `update-proxy-error`）且不保存；`route === 'direct'` 时隐藏代理设置但保留已保存值。`downloadUpdate` 传 `route: settings.updateRoute`、`proxy: settings.updateProxy`；进度区在 `route` 已知时显示 `update.downloadVia`（testid `update-download-route`，进度事件带 `route` 时以事件为准，否则用已选线路的预期标签：`direct` → `'GitHub'`、`proxy` → `proxyHostLabel(updateProxy)`、`auto` → 测速结果到达前不显示）。
 
 ---
 
@@ -1490,6 +1518,7 @@ export function onUpdateProgress(callback: (progress: StarcheckUpdateProgress) =
 - [ ] Android 返回键（v1.2）：前端在 `App` 顶层监听 `window` 的 `'starcheck:back'`，浮层栈非空时 `preventDefault()` 且只关闭栈顶，栈空时不阻止（platform → `App.exitApp()`）；`@/hooks` 无新增返回键 API；Electron / web 永不派发该事件。
 - [ ] 原生托盘/开机自启（v1.4）：前端仅通过 `@/hooks` 导出的 `capabilities`、`getTrayState()`、`setTrayEnabled(enabled, locale?)`、`getAutoLaunch()`、`setAutoLaunch(openAtLogin)` 访问能力，不得直接触碰 `window.starcheck`；非 Electron 平台 `capabilities.electron=false` 且包装函数返回 `{ok:false,error}` 永不抛；`autoLaunch` 设置镜像以 OS 真实状态为准，读取失败不静默改系统状态。
 - [ ] 在线更新（v1.5）：前端仅通过 `@/hooks` 导出的 `getUpdateCapability()`、`downloadUpdate(payload)`、`installUpdate()`、`cancelUpdateDownload()`、`onUpdateProgress(cb)`、`useUpdateCheck()`、`runUpdateCheck(manual?)`、`hydrateUpdateState()`、`dismissUpdateBanner()`、`subscribeUpdate`、`getUpdateSnapshot` 访问更新能力，不得直接触碰 `window.starcheck`；检查逻辑只用 `src/lib/update.ts` 的纯函数（不自行 fetch/不自行比较版本）；更新状态键 `sc.v1.update` 不随退出登录清除；自动检查受 `settings.autoCheckUpdates`（默认 `true`，旧数据缺失回退 `true`）控制；`canAutoUpdate=false`（便携版/macOS/Android/Web）一律走「前往下载页」`openExternalUrl(...)`；新文案 `update.*` 在 zh-CN 与 en-US 双语齐全。
+- [ ] 下载线路（v1.1.4）：线路纯逻辑只在 `src/lib/update-route.ts`（不 import storage/platform）；`AppSettings.updateRoute`（默认 `auto`）/`updateProxy`（默认 `https://gh-proxy.com/`）由 `sanitizeSettings` 归一化，旧数据缺字段回退默认且 `schemaVersion` 仍为 `1`；`update-download` payload 为 5 字段（preload 与主进程双重校验）；`auto` 先 256 KiB Range 测速再按速度降序尝试完整下载并回退，全部探测失败时退化为按候选顺序（直连优先）尝试完整下载；进度事件带 `route`（`'GitHub'` / 代理 hostname）；线路设置仅在 `canAutoUpdate === true` 时渲染；代理 URL 仅由「合法 https 前缀 + 已校验原始 URL」拼接。
 - [ ] 主题：provider 写 `html[data-theme]` / `html[data-platform]`；前端 CSS 仅依赖这两个属性与 `prefers-color-scheme`。
 - [ ] Toast 的展示由前端 `SyncController`/`AuthController` 状态驱动（如 `state.result`、`authError`），后端不渲染 UI。
 - [ ] 三端构建脚本可运行：`npm run dev`（web 预览）、`npm run dev:electron`、`npm run build`、`npm run build:electron`、`npm run build:android`、`npm run typecheck`、`npm run test`。
@@ -1499,5 +1528,5 @@ export function onUpdateProgress(callback: (progress: StarcheckUpdateProgress) =
 
 ## 14. 变更管理
 
-- 本文档为 v1.5（v1.0 定稿，v1.1 按主理人裁决回填，v1.2 补记 `APP_VERSION` re-export 与 Android 返回键 `starcheck:back` 机制，v1.3 仅增量 `AppSettings.locale`、`ThemePreference` 6 值、lib 级双语引擎与 Electron afterPack locales 裁剪，v1.4 仅增量 `AppSettings.exitBehavior`/`autoLaunch`、4 条受控 IPC 与 `@/hooks` fail-safe 原生能力包装，v1.5 仅增量 `AppSettings.autoCheckUpdates`、`UpdateState`/`sc.v1.update`、`src/lib/update.ts`（§6.11）、`StarcheckBridge` 更新桥与 4 条更新 IPC 通道 + `starcheck:update-progress` 事件、`@/hooks` 更新包装与 `useUpdateCheck` store（§8.7），不改动冻结契约）；字段、签名、存储 key、IPC 通道、错误码、默认文案的任何改动必须：① 经主理人确认；② 先改 `docs/INTERFACE.md`（必要时同步 `docs/PRD.md`）；③ 通过 SendMessage 同时通知前端与后端工程师。
+- 本文档为 v1.5（v1.0 定稿，v1.1 按主理人裁决回填，v1.2 补记 `APP_VERSION` re-export 与 Android 返回键 `starcheck:back` 机制，v1.3 仅增量 `AppSettings.locale`、`ThemePreference` 6 值、lib 级双语引擎与 Electron afterPack locales 裁剪，v1.4 仅增量 `AppSettings.exitBehavior`/`autoLaunch`、4 条受控 IPC 与 `@/hooks` fail-safe 原生能力包装，v1.5 仅增量 `AppSettings.autoCheckUpdates`、`UpdateState`/`sc.v1.update`、`src/lib/update.ts`（§6.11）、`StarcheckBridge` 更新桥与 4 条更新 IPC 通道 + `starcheck:update-progress` 事件、`@/hooks` 更新包装与 `useUpdateCheck` store（§8.7），v1.1.4 仅增量 `UpdateRoute`/`AppSettings.updateRoute`/`updateProxy`、`src/lib/update-route.ts`（§6.12）、`update-download` payload 扩为 5 字段与 `update-progress` 增 `route`，不改动冻结契约）；字段、签名、存储 key、IPC 通道、错误码、默认文案的任何改动必须：① 经主理人确认；② 先改 `docs/INTERFACE.md`（必要时同步 `docs/PRD.md`）；③ 通过 SendMessage 同时通知前端与后端工程师。
 - 未经契约的"顺手优化"（如改 key 名、改错误码、改 hook 名）视为破坏性变更，禁止。

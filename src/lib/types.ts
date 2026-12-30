@@ -133,6 +133,8 @@ export interface RepoRow {
 export type Locale = 'zh-CN' | 'en-US';
 export type ThemePreference = 'dark' | 'light' | 'system' | 'nebula' | 'aurora' | 'solar';
 export type ExitBehavior = 'quit' | 'tray';
+/** 更新包下载线路（v1.1.4 增量）：auto=下载前测速择优 / direct=仅 GitHub 直连 / proxy=仅加速代理 */
+export type UpdateRoute = 'auto' | 'direct' | 'proxy';
 export const SYNC_INTERVAL_OPTIONS = [15, 30, 60, 180, 360, 720, 1440] as const;
 export type SyncIntervalMinutes = (typeof SYNC_INTERVAL_OPTIONS)[number];
 
@@ -146,6 +148,8 @@ export interface AppSettings {
   exitBehavior: ExitBehavior; // 默认 'quit'（v1.4 增量；托盘可用时可设 'tray'）
   autoLaunch: boolean; // 默认 false（v1.4 增量；开机自启镜像值，以 OS 真实状态为准）
   autoCheckUpdates: boolean; // 默认 true（v1.5 增量；启动时及每 6 小时静默检查 GitHub Releases）
+  updateRoute: UpdateRoute; // 默认 'auto'（v1.1.4 增量；下载更新包的线路策略）
+  updateProxy: string; // 默认 'https://gh-proxy.com/'（v1.1.4 增量；加速代理 https 前缀）
   clientId: string; // 默认 ''；'' = 使用构建注入 VITE_GITHUB_CLIENT_ID
 }
 

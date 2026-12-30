@@ -199,10 +199,14 @@ function streamOf(chunks: Uint8Array[], contentLength?: string): unknown {
 async function download(h: Harness, size = 5): Promise<any> {
   const { sender } = makeSender();
   const handler = h.handlers.get('starcheck:update-download')!;
-  return await handler({ sender }, { url: GOOD_URL, fileName: FILE_NAME, size });
+  // v1.1.4：显式直连线路（auto 会先做 Range 测速探测，改变本文件既有用例的 fetch 次数语义）
+  return await handler({ sender }, { url: GOOD_URL, fileName: FILE_NAME, size, route: 'direct', proxy: '' });
 }
 
-/** 让出若干轮事件循环，等待异步 IO（fsp.mkdir / net.fetch 调用）推进。 */
+/**
+ * 让出若干轮事件循环，等待异步 IO（fsp.mkdir / net.fetch 调用）推进。
+ * 注意：mkdir 是真实文件系统 IO，单靠 setImmediate 轮次不足以确定性等待，关键时序请用 vi.waitFor。
+ */
 async function settle(turns = 5): Promise<void> {
   for (let i = 0; i < turns; i += 1) {
     await new Promise<void>((resolve) => setImmediate(resolve));
@@ -284,10 +288,10 @@ describe('v1.5 更新流程：并发保护 / 取消 / 失败清理', () => {
 
     const { sender } = makeSender();
     const handler = h.handlers.get('starcheck:update-download')!;
-    const first = handler({ sender }, { url: GOOD_URL, fileName: FILE_NAME, size: 5 });
+    const first = handler({ sender }, { url: GOOD_URL, fileName: FILE_NAME, size: 5, route: 'direct', proxy: '' });
     await vi.waitFor(() => expect(h.netFetch).toHaveBeenCalledTimes(1));
 
-    const second = await handler({ sender }, { url: GOOD_URL, fileName: FILE_NAME, size: 5 });
+    const second = await handler({ sender }, { url: GOOD_URL, fileName: FILE_NAME, size: 5, route: 'direct', proxy: '' });
     expect(second).toMatchObject({ ok: false, error: { code: 'PLATFORM_ERROR' } });
     expect(h.netFetch).toHaveBeenCalledTimes(1);
 
@@ -319,7 +323,9 @@ describe('v1.5 更新流程：并发保护 / 取消 / 失败清理', () => {
 
     const { sender, sent } = makeSender();
     const handler = h.handlers.get('starcheck:update-download')!;
-    const pending = handler({ sender }, { url: GOOD_URL, fileName: FILE_NAME, size: 5 });
+    const pending = handler({ sender }, { url: GOOD_URL, fileName: FILE_NAME, size: 5, route: 'direct', proxy: '' });
+    // 等 mkdir 完成并真正发起 net.fetch（否则本次 mockImplementationOnce 会被后续下载消耗掉）
+    await vi.waitFor(() => expect(h.netFetch).toHaveBeenCalledTimes(1));
     await settle();
 
     expect(await h.handlers.get('starcheck:update-cancel')!({ sender })).toEqual({ ok: true, data: null });

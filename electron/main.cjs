@@ -109,6 +109,17 @@ const UPDATE_MAX_BYTES = 300 * 1024 * 1024;
 const UPDATE_PROGRESS_INTERVAL_MS = 200;
 /** 已下载更新包的固定存放目录名（位于系统临时目录下） */
 const UPDATE_DIR_NAME = 'starCheck-update';
+/* v1.1.4 增量：下载线路与加速代理（前缀式：加在 GitHub 下载地址之前） */
+/** 下载线路三态：auto=下载前测速择优 / direct=仅 GitHub 直连 / proxy=仅加速代理 */
+const UPDATE_ROUTES = ['auto', 'direct', 'proxy'];
+/** 内置加速代理预设（仅内置当前可用的两个；已退役的旧镜像不再内置） */
+const UPDATE_PROXY_PRESETS = ['https://gh-proxy.com/', 'https://gh-proxy.org/'];
+/** 代理前缀最大长度 */
+const UPDATE_PROXY_MAX_LENGTH = 256;
+/** 自动模式测速探测读取的字节数（256 KiB 小流量） */
+const UPDATE_PROBE_BYTES = 256 * 1024;
+/** 单条线路探测超时（毫秒）；超时视为该线路探测失败（探测失败 ≠ 下载不可用：全部探测失败时退化为按候选顺序尝试完整下载） */
+const UPDATE_PROBE_TIMEOUT_MS = 6000;
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
@@ -209,6 +220,218 @@ function isSafeUpdateFileName(name) {
 /** 已下载更新包的固定目录（系统临时目录下 starCheck-update）。 */
 function updateDownloadDir() {
   return path.join(app.getPath('temp'), UPDATE_DIR_NAME);
+}
+
+/* ------------------------------------------------------------------ *
+ * v1.1.4：下载线路（与 src/lib/update-route.ts 同规则，CommonJS 内实现）
+ * ------------------------------------------------------------------ */
+
+/**
+ * 归一化加速代理前缀：仅接受 https 前缀地址。
+ * 规则：trim 后长度 1..256；可被 URL 解析；protocol === 'https:'；无内嵌凭证；无 query / hash；
+ * hostname 非空；返回 `origin + pathname` 且确保以 `/` 结尾。非法 → null。
+ * @param {unknown} raw
+ * @returns {string | null}
+ */
+function normalizeProxyPrefix(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || trimmed.length > UPDATE_PROXY_MAX_LENGTH) return null;
+  // 严格前缀：`https://` 后必须紧跟主机名首字符（拒绝 `https:///path` 这类空 authority 写法）
+  if (!/^https:\/\/[^/?#\s]/i.test(trimmed)) return null;
+  /** @type {URL} */
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:') return null;
+  if (parsed.username !== '' || parsed.password !== '') return null;
+  if (parsed.search !== '' || parsed.hash !== '') return null;
+  if (parsed.hostname === '') return null;
+  // 显式拒绝 .. 路径段（URL 解析虽已归一化，仍避免前缀被当作路径穿越使用）
+  if (parsed.pathname.split('/').includes('..')) return null;
+  const origin = parsed.origin;
+  if (typeof origin !== 'string' || !origin.startsWith('https://')) return null;
+  let prefix = `${origin}${parsed.pathname}`;
+  if (!prefix.endsWith('/')) prefix += '/';
+  if (prefix.length > UPDATE_PROXY_MAX_LENGTH) return null;
+  return prefix;
+}
+
+/** 代理前缀的显示名（hostname，如 'gh-proxy.com'）；非法 → 'proxy'。 */
+function proxyHostLabel(prefix) {
+  const normalized = normalizeProxyPrefix(prefix);
+  if (normalized === null) return 'proxy';
+  try {
+    const host = new URL(normalized).hostname;
+    return host === '' ? 'proxy' : host;
+  } catch {
+    return 'proxy';
+  }
+}
+
+/**
+ * 拼接代理下载地址：`${normalizedPrefix}${githubUrl}`。
+ * githubUrl 必须指向 github.com 下 starCheck 自己的 Release 下载路径（大小写不敏感）；否则 null。
+ * 代理 URL 只能由「合法 https 前缀 + 已校验的原始 URL」拼成，不接受任意目标地址。
+ * @param {string} githubUrl
+ * @param {string} prefix
+ * @returns {string | null}
+ */
+function buildProxyDownloadUrl(githubUrl, prefix) {
+  if (typeof githubUrl !== 'string' || githubUrl.length === 0 || githubUrl.length > 4096) return null;
+  /** @type {URL} */
+  let target;
+  try {
+    target = new URL(githubUrl);
+  } catch {
+    return null;
+  }
+  if (target.protocol !== 'https:') return null;
+  if (target.username !== '' || target.password !== '') return null;
+  if (target.hostname.toLowerCase() !== 'github.com') return null;
+  const pathname = target.pathname.toLowerCase();
+  if (!pathname.startsWith(UPDATE_PATH_PREFIX) || pathname.length <= UPDATE_PATH_PREFIX.length) return null;
+  const normalized = normalizeProxyPrefix(prefix);
+  if (normalized === null) return null;
+  return `${normalized}${githubUrl}`;
+}
+
+/**
+ * 构造候选线路列表（按尝试顺序）：
+ *  - direct → [GitHub 直连]；
+ *  - proxy  → [配置的加速代理]（前缀非法 → null，由调用方返回 VALIDATION_ERROR）；
+ *  - auto   → [GitHub 直连, 配置的加速代理, …其它内置预设]，按 URL 去重（实际顺序由测速决定）。
+ * @param {string} originalUrl 已通过 github.com + Release 路径校验的原始下载地址
+ * @param {'auto' | 'direct' | 'proxy' | string} route
+ * @param {string} proxy 已归一化的代理前缀（route==='direct' 时忽略）
+ * @returns {Array<{ kind: 'direct' | 'proxy', label: string, url: string }> | null}
+ */
+function buildRouteCandidates(originalUrl, route, proxy) {
+  /** @type {Array<{ kind: 'direct' | 'proxy', label: string, url: string }>} */
+  const candidates = [];
+  /** @type {Set<string>} */
+  const seen = new Set();
+  const add = (kind, label, url) => {
+    if (typeof url !== 'string' || url === '' || seen.has(url)) return;
+    seen.add(url);
+    candidates.push({ kind, label, url });
+  };
+  if (route === 'direct') {
+    add('direct', 'GitHub', originalUrl);
+    return candidates;
+  }
+  const configured = normalizeProxyPrefix(proxy);
+  if (route === 'proxy') {
+    if (configured === null) return null;
+    add('proxy', proxyHostLabel(configured), buildProxyDownloadUrl(originalUrl, configured));
+    return candidates.length === 0 ? null : candidates;
+  }
+  // auto：直连 + 配置的代理 + 其它内置预设（去重）
+  add('direct', 'GitHub', originalUrl);
+  if (configured !== null) add('proxy', proxyHostLabel(configured), buildProxyDownloadUrl(originalUrl, configured));
+  for (const preset of UPDATE_PROXY_PRESETS) {
+    const normalized = normalizeProxyPrefix(preset);
+    if (normalized === null) continue;
+    add('proxy', proxyHostLabel(normalized), buildProxyDownloadUrl(originalUrl, normalized));
+  }
+  return candidates;
+}
+
+/**
+ * 释放探测响应体，避免连接悬挂（探测失败路径用；不影响外层下载取消）。
+ * @param {any} res
+ */
+async function cancelProbeBody(res) {
+  try {
+    if (res && res.body && typeof res.body.cancel === 'function') await res.body.cancel();
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * 单条线路的小流量测速探测：Range 取前 UPDATE_PROBE_BYTES 字节，读到上限或流结束即停。
+ * 每个探测独立 AbortController + UPDATE_PROBE_TIMEOUT_MS（6s）超时；外层（用户取消）abort 时同样中止。
+ * @param {{ kind: string, label: string, url: string }} candidate
+ * @param {AbortSignal} outerSignal
+ * @returns {Promise<number | null>} 成功 → 速度（字节/毫秒，>0）；失败/超时/取消 → null
+ */
+async function probeRouteCandidate(candidate, outerSignal) {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    try {
+      controller.abort();
+    } catch {
+      /* ignore */
+    }
+  }, UPDATE_PROBE_TIMEOUT_MS);
+  if (typeof timer.unref === 'function') timer.unref();
+  const abortSelf = () => {
+    try {
+      controller.abort();
+    } catch {
+      /* ignore */
+    }
+  };
+  if (outerSignal) {
+    if (outerSignal.aborted) abortSelf();
+    else outerSignal.addEventListener('abort', abortSelf);
+  }
+  const startedAt = Date.now();
+  let bytes = 0;
+  try {
+    const res = await net.fetch(candidate.url, {
+      method: 'GET',
+      headers: { Range: `bytes=0-${UPDATE_PROBE_BYTES - 1}` },
+      signal: controller.signal,
+      redirect: 'follow',
+    });
+    if (!res || res.ok !== true) {
+      await cancelProbeBody(res);
+      return null;
+    }
+    if (res.status !== 200 && res.status !== 206) {
+      await cancelProbeBody(res);
+      return null;
+    }
+    const body = res.body;
+    if (body && typeof body.getReader === 'function') {
+      const reader = body.getReader();
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        const value = chunk.value;
+        if (value && value.byteLength > 0) bytes += value.byteLength;
+        if (bytes >= UPDATE_PROBE_BYTES) break;
+      }
+      try {
+        // 仅取消读取器自身，不触发外层下载取消
+        await reader.cancel();
+      } catch {
+        /* ignore */
+      }
+    } else if (typeof res.arrayBuffer === 'function') {
+      const buf = Buffer.from(await res.arrayBuffer());
+      bytes = buf.byteLength;
+    } else {
+      await cancelProbeBody(res);
+      return null;
+    }
+    if (timedOut || (outerSignal && outerSignal.aborted)) return null;
+    if (bytes <= 0) return null;
+    const elapsedMs = Math.max(Date.now() - startedAt, 1);
+    return bytes / elapsedMs;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    if (outerSignal) outerSignal.removeEventListener('abort', abortSelf);
+  }
 }
 
 /** 向渲染进程推送下载进度（节流由调用方控制；窗口已销毁则忽略）。 */
@@ -691,8 +914,8 @@ function registerIpc() {
   ipcMain.handle(CH.updateCapability, () => ok(updateCapabilityInfo()));
 
   ipcMain.handle(CH.updateDownload, async (event, payload) => {
-    if (!isStrictObject(payload, ['url', 'fileName', 'size'])) {
-      return fail('VALIDATION_ERROR', 'update-download 仅接受 url、fileName、size 三个字段');
+    if (!isStrictObject(payload, ['url', 'fileName', 'size', 'route', 'proxy'])) {
+      return fail('VALIDATION_ERROR', 'update-download 仅接受 url、fileName、size、route、proxy 五个字段');
     }
     const u = parseAllowedUrl(payload.url, UPDATE_HOST_ALLOWLIST);
     if (!u) return fail('UNSAFE_URL', '更新包地址不在允许的下载域名白名单内（https）');
@@ -706,6 +929,23 @@ function registerIpc() {
     if (typeof declaredSize !== 'number' || !Number.isFinite(declaredSize) || declaredSize <= 0 || declaredSize > UPDATE_MAX_BYTES) {
       return fail('VALIDATION_ERROR', '更新包大小不合法');
     }
+    // v1.1.4：下载线路（auto / direct / proxy）与加速代理前缀校验
+    const route = payload.route;
+    if (typeof route !== 'string' || !UPDATE_ROUTES.includes(route)) {
+      return fail('VALIDATION_ERROR', '下载线路不合法（仅支持 auto / direct / proxy）');
+    }
+    if (typeof payload.proxy !== 'string' || payload.proxy.length > UPDATE_PROXY_MAX_LENGTH) {
+      return fail('VALIDATION_ERROR', '加速代理地址无效');
+    }
+    let proxyPrefix = '';
+    if (route !== 'direct') {
+      const normalized = normalizeProxyPrefix(payload.proxy);
+      if (normalized === null) return fail('VALIDATION_ERROR', '加速代理地址无效');
+      proxyPrefix = normalized;
+    }
+    const originalUrl = u.toString();
+    const candidates = buildRouteCandidates(originalUrl, route, proxyPrefix);
+    if (!candidates || candidates.length === 0) return fail('VALIDATION_ERROR', '加速代理地址无效');
     if (!updateCapabilityInfo().canAutoUpdate) {
       return fail('PLATFORM_ERROR', '当前版本不支持应用内自动更新，请前往下载页');
     }
@@ -722,13 +962,15 @@ function registerIpc() {
     const sender = event && typeof event === 'object' ? event.sender : null;
     let received = 0;
     let total = declaredSize;
+    // 当前线路标签（'GitHub' 或代理 hostname）：每次进度推送都带上，便于渲染层展示
+    let routeLabel = candidates[0].label;
     let lastPushAt = 0;
     const push = (phase, error) => {
       const now = Date.now();
       if (phase === 'downloading' && now - lastPushAt < UPDATE_PROGRESS_INTERVAL_MS) return;
       lastPushAt = now;
-      /** @type {{ phase: string, received: number, total: number, error?: string }} */
-      const progress = { phase, received, total };
+      /** @type {{ phase: string, received: number, total: number, route: string, error?: string }} */
+      const progress = { phase, received, total, route: routeLabel };
       if (typeof error === 'string' && error !== '') progress.error = error;
       sendUpdateProgress(sender, progress);
     };
@@ -737,46 +979,114 @@ function registerIpc() {
     let handle = null;
     try {
       await fsp.mkdir(dir, { recursive: true });
-      push('downloading');
-      const res = await net.fetch(u.toString(), { method: 'GET', signal: controller.signal, redirect: 'follow' });
-      if (!res || res.ok !== true) throw new Error(`http-${res && typeof res.status === 'number' ? res.status : 0}`);
-      const lenHeader = res.headers && typeof res.headers.get === 'function' ? res.headers.get('content-length') : null;
-      const declared = lenHeader === null || lenHeader === '' ? NaN : Number(lenHeader);
-      if (Number.isFinite(declared) && declared > 0) {
-        if (declared > UPDATE_MAX_BYTES) throw new Error('too-large');
-        total = declared;
-      }
-      handle = await fsp.open(partPath, 'w');
-      const body = res.body;
-      if (body && typeof body.getReader === 'function') {
-        const reader = body.getReader();
-        for (;;) {
-          const chunk = await reader.read();
-          if (chunk.done) break;
-          const buf = chunk.value;
-          if (!buf || buf.byteLength === 0) continue;
-          received += buf.byteLength;
-          if (received > UPDATE_MAX_BYTES) throw new Error('too-large');
-          await handle.write(buf);
-          push('downloading');
+
+      // 自动模式：先对各候选线路做小流量测速探测，按速度降序尝试完整下载；
+      // 探测全部失败 ≠ 下载不可用（如直连探测超时但完整下载仍可成功）→ 退化为按候选顺序（直连优先）尝试
+      /** @type {Array<{ kind: 'direct' | 'proxy', label: string, url: string }>} */
+      let order = candidates;
+      if (route === 'auto' && candidates.length > 1) {
+        const probed = await Promise.all(
+          candidates.map(async (candidate) => ({ candidate, speed: await probeRouteCandidate(candidate, controller.signal) })),
+        );
+        if (controller.signal.aborted) {
+          push('cancelled');
+          return fail('CANCELLED', '已取消下载更新包');
         }
-      } else {
-        const buf = Buffer.from(await res.arrayBuffer());
-        received = buf.byteLength;
-        if (received > UPDATE_MAX_BYTES) throw new Error('too-large');
-        await handle.write(buf);
+        const usable = probed.filter((item) => typeof item.speed === 'number' && Number.isFinite(item.speed) && item.speed > 0);
+        if (usable.length === 0) {
+          // 探测全失败：保持原始候选顺序（直连优先）继续走完整下载，全部完整下载都失败才 NETWORK_ERROR
+          debugLog('update-download:probe-failed-fallback-direct', { candidates: candidates.map((c) => c.label) });
+        } else {
+          usable.sort((a, b) => Number(b.speed) - Number(a.speed));
+          order = usable.map((item) => item.candidate);
+        }
       }
-      // 完整性：响应声明了 content-length 时，实收字节数必须与声明一致（截断包不得 rename 成完整包）
-      if (Number.isFinite(declared) && declared > 0 && received !== declared) {
-        throw new Error(`incomplete-${received}/${declared}`);
+
+      // 按候选顺序逐个尝试完整下载（每个候选失败即清理 .part 并尝试下一条）
+      /** @type {unknown} */
+      let lastError = null;
+      for (const candidate of order) {
+        if (controller.signal.aborted) break;
+        routeLabel = candidate.label;
+        received = 0;
+        total = declaredSize;
+        try {
+          push('downloading');
+          const res = await net.fetch(candidate.url, { method: 'GET', signal: controller.signal, redirect: 'follow' });
+          if (!res || res.ok !== true) throw new Error(`http-${res && typeof res.status === 'number' ? res.status : 0}`);
+          const lenHeader = res.headers && typeof res.headers.get === 'function' ? res.headers.get('content-length') : null;
+          const declared = lenHeader === null || lenHeader === '' ? NaN : Number(lenHeader);
+          if (Number.isFinite(declared) && declared > 0) {
+            if (declared > UPDATE_MAX_BYTES) throw new Error('too-large');
+            total = declared;
+          }
+          // 'w' 会截断已有 .part（上一次尝试失败后已清理，双保险）
+          handle = await fsp.open(partPath, 'w');
+          const body = res.body;
+          if (body && typeof body.getReader === 'function') {
+            const reader = body.getReader();
+            for (;;) {
+              const chunk = await reader.read();
+              if (chunk.done) break;
+              const buf = chunk.value;
+              if (!buf || buf.byteLength === 0) continue;
+              received += buf.byteLength;
+              if (received > UPDATE_MAX_BYTES) throw new Error('too-large');
+              await handle.write(buf);
+              push('downloading');
+            }
+          } else {
+            const buf = Buffer.from(await res.arrayBuffer());
+            received = buf.byteLength;
+            if (received > UPDATE_MAX_BYTES) throw new Error('too-large');
+            await handle.write(buf);
+          }
+          // 完整性：响应声明了 content-length 时，实收字节数必须与声明一致（截断包不得 rename 成完整包）
+          if (Number.isFinite(declared) && declared > 0 && received !== declared) {
+            throw new Error(`incomplete-${received}/${declared}`);
+          }
+          await handle.close();
+          handle = null;
+          await fsp.rename(partPath, finalPath);
+          downloadedUpdate = { fileName, filePath: finalPath, bytes: received };
+          push('downloaded');
+          return ok({ fileName, bytes: received });
+        } catch (e) {
+          lastError = e;
+          if (handle) {
+            try {
+              await handle.close();
+            } catch {
+              /* ignore */
+            }
+            handle = null;
+          }
+          try {
+            await fsp.unlink(partPath);
+          } catch {
+            /* ignore */
+          }
+          const abortedHere = controller.signal.aborted === true || (e && e.name === 'AbortError');
+          debugLog('update-download:attempt-failed', {
+            route: candidate.label,
+            message: e instanceof Error ? e.message : String(e),
+            aborted: abortedHere,
+          });
+          if (abortedHere) break;
+          // 该线路失败 → 继续尝试下一条候选
+        }
       }
-      await handle.close();
-      handle = null;
-      await fsp.rename(partPath, finalPath);
-      downloadedUpdate = { fileName, filePath: finalPath, bytes: received };
-      push('downloaded');
-      return ok({ fileName, bytes: received });
+
+      const aborted = controller.signal.aborted === true || (lastError && lastError.name === 'AbortError');
+      if (aborted) {
+        push('cancelled');
+        return fail('CANCELLED', '已取消下载更新包');
+      }
+      debugLog('update-download:error', { message: lastError instanceof Error ? lastError.message : String(lastError) });
+      push('error', 'download-failed');
+      return fail('NETWORK_ERROR', '更新包下载失败，请检查网络后重试');
     } catch (e) {
+      // 兜底：mkdir / 探测等未在上方处理的异常
       if (handle) {
         try {
           await handle.close();

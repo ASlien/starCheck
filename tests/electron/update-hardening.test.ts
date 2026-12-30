@@ -193,13 +193,20 @@ function streamOf(chunks: Uint8Array[], contentLength: string | null): unknown {
 
 async function download(
   h: Harness,
-  payload: { url?: string; fileName?: string; size?: number } = {},
+  payload: { url?: string; fileName?: string; size?: number; route?: string; proxy?: string } = {},
 ): Promise<{ ok: boolean; data?: unknown; error?: { code: string; message?: string } }> {
   const { sender } = makeSender();
   const handler = h.handlers.get('starcheck:update-download')!;
   return (await handler(
     { sender },
-    { url: payload.url ?? GOOD_URL, fileName: payload.fileName ?? FILE_NAME, size: payload.size ?? 5 },
+    {
+      url: payload.url ?? GOOD_URL,
+      fileName: payload.fileName ?? FILE_NAME,
+      size: payload.size ?? 5,
+      // v1.1.4：显式直连线路（auto 会先做 Range 测速探测，改变本文件既有用例的 fetch 次数语义）
+      route: payload.route ?? 'direct',
+      proxy: payload.proxy ?? '',
+    },
   )) as { ok: boolean; data?: unknown; error?: { code: string; message?: string } };
 }
 

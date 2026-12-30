@@ -8,7 +8,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-5AD8E8.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Android-070B14?logo=github)](https://github.com/ASlien/starCheck)
-[![Tests](https://img.shields.io/badge/tests-428%20passed-4FDDA5.svg)](#测试与质量)
+[![Tests](https://img.shields.io/badge/tests-472%20passed-4FDDA5.svg)](#测试与质量)
 
 </div>
 
@@ -63,6 +63,7 @@ GitHub 的 Star 列表只告诉你「收藏了什么」，不告诉你「收藏�
 - **在线检查更新**：设置 →「更新」中可查看当前版本、一键检查 GitHub Releases 上的最新版本，并展示新版本标题、发布时间与更新记录摘要；检查失败给出可读原因并可重试。
 - **自动检查更新开关**：默认开启；启动后约 2.5 秒静默检查一次（距上次成功检查超过 24 小时才检查），之后每 6 小时检查一次；发现新版本时在控制台顶部显示可关闭的提示横幅（同一版本关闭后不再自动弹出）。不登录也可工作，检查记录保存在本机（不随退出登录清除）。
 - **Windows 安装版应用内自动更新**：发现新版本后可直接在应用内「下载并安装」——显示下载进度（百分比 + 已下载/总大小）、可取消，下载完成后「重启并安装」静默启动安装包并退出应用；其余平台（便携版 / macOS / Android / Web）为检查 + 「前往下载页」。
+- **下载线路与加速代理（v1.1.4）**：设置 →「更新」可选下载线路——**自动**（默认，下载前对直连与各加速代理各做一次 256 KiB 小流量测速，选最快线路下载，失败按速度降序回退）、**仅 GitHub**（直连）或**仅加速代理**；内置 `gh-proxy.com` / `gh-proxy.org` 两个 https 前缀预设，也可自定义 https 前缀（必须 https、不含 query/fragment，自动补尾部 `/`）。进度区显示当前实际使用的线路（`GitHub` 或代理域名）。仅作用于 Windows 安装版的应用内安装包下载，更新检查（`api.github.com` JSON）始终直连。
 - **离线可读**：断网或会话恢复校验失败时仍可查看上次成功同步的缓存，联网后自动复验并同步。
 - **深色 / 浅色 / 跟随系统**：默认「夜间天文台」深色主题，浅色为冷调晨光台站。
 - **键盘与无障碍**：浮层焦点陷阱与还原、Esc/Android 返回键逐层关闭、触控目标 ≥44px、`prefers-reduced-motion` 适配。
@@ -109,6 +110,8 @@ OAuth Device Flow **不需要 Client Secret**。你需要一个自己的 OAuth A
 
 - **自动更新仅 Windows NSIS 安装版可用**：便携版（`*-win-portable-x64.exe`）、未签名 macOS、Android 与 Web 为「检查 + 前往下载页」，不在应用内下载安装（未签名 macOS 无法使用 Squirrel 自动更新，不做尝试；Android 有 APK 资产时直接打开 APK 直链，否则打开 Release 页面）。
 - **每次完整下载安装包（约 90 MB）**：不做差分/增量下载，也不做后台静默更新；下载完成后由用户点击「重启并安装」触发静默安装（NSIS `/S`），应用随即退出。
+- **加速代理是第三方服务**：内置预设与自定义前缀都是**非官方**镜像（starCheck 没有官方镜像），使用它们意味着请求（含本机 IP 与所请求的文件路径）会经过第三方服务器，可能获知你的 IP 与下载的文件；不信任时请选「仅 GitHub」直连。应用只把代理前缀拼在**已校验的** GitHub Release 下载地址之前，不会把任意地址发往代理。自定义加速代理可填任意 https 前缀（含局域网/本机地址），请仅使用可信代理。
+- **下载线路仅作用于 Windows 安装版的应用内下载**：便携版 / macOS / Android / Web 的「前往下载页」仍打开 GitHub 直链（Android 有 APK 资产时打开 APK 直链），不走加速代理；自动模式的测速探测会为每条候选线路额外拉取约 256 KiB 数据（6 秒超时，超时视为该线路探测失败；全部探测失败时退化为按候选顺序（直连优先）尝试完整下载）。
 - **安装包未签名**：Windows SmartScreen 可能提示「Windows 已保护你的电脑」，选择「更多信息 → 仍要运行」即可。
 - **下载进度不跨面板保留**：更新包下载/已下载状态保存在设置面板组件状态中，下载过程中关闭设置面板再打开会回到「下载并安装」，需要重新下载一次。
 - 其余已知限制（私密仓库、Android 安全存储、版本比较启发式、ETag 缓存、Web 预览 CORS 等）见 [`docs/PRD.md`](docs/PRD.md) §12。

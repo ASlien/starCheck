@@ -60,7 +60,8 @@ jobs:
 
   macos:
     name: macOS · DMG + ZIP (x64, arm64)
-    runs-on: macos-latest
+    # macos-latest（macos-26-arm64）runner 曾连续出现启动即失联、15 分钟后被取消且无步骤日志；改用稳定的 macos-15 池
+    runs-on: macos-15
     timeout-minutes: 50
     steps:
       - name: Checkout
@@ -81,7 +82,12 @@ jobs:
         run: npm run build
 
       - name: Package macOS artifacts (unsigned)
-        run: npx electron-builder --mac dmg zip --x64 --arm64 --publish never
+        run: |
+          # 保活输出：避免打包长时间无 stdout 时 runner 认为作业无响应
+          (while true; do echo "[macos-package] still building $(date -u +%H:%M:%S)"; sleep 60; done) &
+          HEARTBEAT_PID=$!
+          trap 'kill "$HEARTBEAT_PID" 2>/dev/null || true' EXIT
+          npx electron-builder --mac dmg zip --x64 --arm64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 

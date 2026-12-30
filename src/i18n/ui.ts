@@ -333,6 +333,19 @@ export const uiZhCN = {
   'update.bannerMessage': '发现新版本 v{version}',
   'update.bannerView': '查看',
   'update.bannerDismiss': '关闭更新提示',
+  // v1.1.4 增量：下载线路与加速代理
+  'update.routeLabel': '下载线路',
+  'update.routeDesc': '自动：下载前对直连与各加速代理做小流量测速，选最快线路下载，失败按速度降序回退。',
+  'update.routeAuto': '自动',
+  'update.routeDirect': '仅 GitHub',
+  'update.routeProxy': '仅加速代理',
+  'update.proxyLabel': '加速代理',
+  'update.proxyDesc': '加速代理会作为前缀拼接在 GitHub 下载地址之前，仅支持 https 地址。',
+  'update.proxyCustom': '自定义',
+  'update.proxyPlaceholder': 'https://your-proxy.example/',
+  'update.proxyInvalid': '加速代理地址无效：需为 https 地址，且不含查询参数或片段。',
+  'update.proxySaveHint': '失焦或按 Enter 保存自定义代理',
+  'update.downloadVia': '下载线路：{route}',
 
   /* -------------------------------- about.* ------------------------------ */
   'about.title': '关于',
@@ -696,6 +709,20 @@ export const uiEnUS: Record<UiKey, string> = {
   'update.bannerMessage': 'New version v{version} is available',
   'update.bannerView': 'View',
   'update.bannerDismiss': 'Dismiss update notice',
+  // v1.1.4 incremental: download route and acceleration proxy
+  'update.routeLabel': 'Download route',
+  'update.routeDesc':
+    'Auto: probes the direct connection and each proxy before downloading, picks the fastest route and falls back in speed order.',
+  'update.routeAuto': 'Auto',
+  'update.routeDirect': 'GitHub only',
+  'update.routeProxy': 'Proxy only',
+  'update.proxyLabel': 'Acceleration proxy',
+  'update.proxyDesc': 'The proxy is prefixed to the GitHub download URL. Only https addresses are supported.',
+  'update.proxyCustom': 'Custom',
+  'update.proxyPlaceholder': 'https://your-proxy.example/',
+  'update.proxyInvalid': 'Invalid proxy address: it must be an https URL without query or fragment.',
+  'update.proxySaveHint': 'Press Enter or leave the field to save the custom proxy',
+  'update.downloadVia': 'Download route: {route}',
 
   /* -------------------------------- about.* ------------------------------ */
   'about.title': 'About',

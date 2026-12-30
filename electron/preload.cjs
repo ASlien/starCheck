@@ -118,8 +118,8 @@ const bridge = Object.freeze({
     return invoke(CH.updateCapability);
   },
   updateDownload(payload) {
-    if (!hasOnlyKeys(payload, ['url', 'fileName', 'size'])) {
-      return validationError('update-download 仅接受 url、fileName、size 三个字段');
+    if (!hasOnlyKeys(payload, ['url', 'fileName', 'size', 'route', 'proxy'])) {
+      return validationError('update-download 仅接受 url、fileName、size、route、proxy 五个字段');
     }
     if (typeof payload.url !== 'string' || typeof payload.fileName !== 'string') {
       return validationError('update-download 的 url 与 fileName 必须为字符串');
@@ -127,7 +127,16 @@ const bridge = Object.freeze({
     if (typeof payload.size !== 'number' || !Number.isFinite(payload.size)) {
       return validationError('update-download 的 size 必须为有限数字');
     }
-    return invoke(CH.updateDownload, { url: payload.url, fileName: payload.fileName, size: payload.size });
+    if (typeof payload.route !== 'string' || typeof payload.proxy !== 'string') {
+      return validationError('update-download 的 route 与 proxy 必须为字符串');
+    }
+    return invoke(CH.updateDownload, {
+      url: payload.url,
+      fileName: payload.fileName,
+      size: payload.size,
+      route: payload.route,
+      proxy: payload.proxy,
+    });
   },
   updateInstall() {
     return invoke(CH.updateInstall);
@@ -141,12 +150,16 @@ const bridge = Object.freeze({
       if (!payload || typeof payload !== 'object') return;
       const phase = payload.phase;
       if (phase !== 'downloading' && phase !== 'downloaded' && phase !== 'error' && phase !== 'cancelled') return;
-      /** @type {{ phase: string, received: number, total: number, error?: string }} */
+      /** @type {{ phase: string, received: number, total: number, route?: string, error?: string }} */
       const progress = {
         phase,
         received: typeof payload.received === 'number' && Number.isFinite(payload.received) ? payload.received : 0,
         total: typeof payload.total === 'number' && Number.isFinite(payload.total) ? payload.total : 0,
       };
+      // v1.1.4：当前下载线路标签（'GitHub' / 代理 hostname），仅透传 1..64 字符的字符串，非法则省略
+      if (typeof payload.route === 'string' && payload.route !== '' && payload.route.length <= 64) {
+        progress.route = payload.route;
+      }
       if (typeof payload.error === 'string') progress.error = payload.error;
       try {
         callback(progress);

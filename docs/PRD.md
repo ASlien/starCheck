@@ -3,7 +3,7 @@
 | 项目 | 内容 |
 | --- | --- |
 | 产品名称 | `starCheck`（小写 s、大写 C，全文/三端统一）；GitHub 仓库 `ASlien/starCheck`；应用 ID `io.github.aslien.starcheck` |
-| 文档版本 | v1.4（v1.1：主理人裁决回填——品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`copyText` 钩子、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` 导出的单一事实源、Android 返回键 `starcheck:back` 事件约定；v1.3 增量：中英双语引擎、6 套主题（新增 nebula/aurora/solar）、Electron locales 裁剪与历史产物清理脚本；**v1.4 增量：Electron 托盘 A（关闭窗口隐藏到通知区域）+ 开机自启动（默认关闭）；`AppSettings` 增 `exitBehavior`/`autoLaunch`，4 条受控 IPC；业务语义、分类存储值、UTC+8 规则、错误码、存储 key 与 7 条冻结通道/安全基线不变**；**v1.5 增量：在线检查更新（全平台，GitHub Releases `/releases/latest`）、Windows NSIS 安装版应用内自动更新（主进程自实现下载 + 静默安装，不引入 electron-updater）、自动检查更新开关 `autoCheckUpdates`（默认 `true`）与设置面板「更新」分区；N11 原「不做自动更新器」已按本次用户需求调整为「不做第三方自动更新器依赖，仅自实现 Windows 安装版应用内更新」**） |
+| 文档版本 | v1.4（v1.1：主理人裁决回填——品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`copyText` 钩子、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` 导出的单一事实源、Android 返回键 `starcheck:back` 事件约定；v1.3 增量：中英双语引擎、6 套主题（新增 nebula/aurora/solar）、Electron locales 裁剪与历史产物清理脚本；**v1.4 增量：Electron 托盘 A（关闭窗口隐藏到通知区域）+ 开机自启动（默认关闭）；`AppSettings` 增 `exitBehavior`/`autoLaunch`，4 条受控 IPC；业务语义、分类存储值、UTC+8 规则、错误码、存储 key 与 7 条冻结通道/安全基线不变**；**v1.5 增量：在线检查更新（全平台，GitHub Releases `/releases/latest`）、Windows NSIS 安装版应用内自动更新（主进程自实现下载 + 静默安装，不引入 electron-updater）、自动检查更新开关 `autoCheckUpdates`（默认 `true`）与设置面板「更新」分区；N11 原「不做自动更新器」已按本次用户需求调整为「不做第三方自动更新器依赖，仅自实现 Windows 安装版应用内更新」**；**v1.1.4 增量（下载线路与加速代理）：`AppSettings` 增 `updateRoute`（默认 `auto`）/`updateProxy`（默认 `https://gh-proxy.com/`），`update-download` payload 扩为 5 字段 `{url,fileName,size,route,proxy}`，进度事件增 `route`；`auto` = 下载前对直连与各代理做 256 KiB Range 测速择优 + 失败按速度降序回退；更新检查（api.github.com）保持直连；既有 11+4 条通道名与语义零改动**） |
 | 定稿日期 | 2026-12-24 |
 | 负责人 | 产品设计师 蓝本清 |
 | 配套契约 | [`docs/INTERFACE.md`](./INTERFACE.md)（所有类型、函数签名、存储 key、IPC 以该文档为准） |
@@ -59,6 +59,7 @@
 | S12 | 三端壳 | Electron（Windows/macOS）：系统浏览器打开外链、安全存储（safeStorage）、原生 HTTP 通道、托盘 A（右下角通知区域常驻默认程序图标，单击恢复，右键「恢复/退出」；v1.4 增量）与开机自启（v1.4 增量）；Capacitor（Android）：系统浏览器打开外链、Preferences 存储、原生 HTTP、返回键 |
 | S13 | 可维护交付 | 文档（README、PRD、INTERFACE）、单元测试（版本比较/时间/分类/错误映射/对账）、GitHub Actions CI 与三端构建产物 |
 | S14 | 在线更新（v1.5 增量） | **检查更新（全平台）**：`GET https://api.github.com/repos/ASlien/starCheck/releases/latest`（公开数据，不带 Authorization）→ 与 `APP_VERSION` 比较 → 已是最新 / 发现新版本（标题、发布时间、更新记录摘要）/ 检查失败（可读原因 + 重试）；**自动检查更新开关** `autoCheckUpdates`（默认 `true`，设置 →「更新」）；**应用内自动更新（仅 Windows NSIS 安装版）**：应用内下载安装包（进度 + 取消）→「重启并安装」静默安装并退出；其余形态（便携版 / macOS / Android / Web）为检查 + 「前往下载页」。详见 §8.5 |
+| S15 | 下载线路与加速代理（v1.1.4 增量） | 设置 →「更新」可选下载线路：**自动**（默认；下载前对直连与各加速代理各做 256 KiB 小流量测速，选最快线路下载，失败按速度降序回退）/ **仅 GitHub** / **仅加速代理**；内置 `gh-proxy.com`、`gh-proxy.org` 两个 https 前缀预设，支持自定义 https 前缀；进度区显示当前线路；仅作用于 Windows 安装版应用内下载，检查更新始终直连。详见 §8.5 |
 
 ### 2.2 不做清单（Out of Scope，本期明确不做）
 
@@ -355,6 +356,8 @@
 | 开机自启动（v1.4 增量，仅 Electron） | `autoLaunch` | `false` | 开关 | 经 `app.setLoginItemSettings({openAtLogin, path:process.execPath})` 写 Windows 启动项；此项为 OS 真实状态的镜像，以 `app.getLoginItemSettings().openAtLogin` 为准；写入后读回不符则报错并保持原镜像 |
 | OAuth Client ID（覆盖值） | `clientId` | `''` | 字符串（trim 后保存；空=使用构建注入 `VITE_GITHUB_CLIENT_ID`） | 下一次发起设备码登录时 |
 | 自动检查更新（v1.5 增量，全平台） | `autoCheckUpdates` | `true` | 开关 | App 层 `useUpdateCheck()`：启动后延迟约 2.5s，距上次成功检查 ≥ 24 小时（或从未检查）→ 静默检查一次；之后每 6 小时检查一次；关闭后不再自动检查（已在进行的那次忽略）。旧数据缺该字段自动回退 `true`，`schemaVersion` 保持 `1` |
+| 下载线路（v1.1.4 增量，仅 Windows 安装版显示） | `updateRoute` | `auto` | `auto`（下载前测速择优）/ `direct`（仅 GitHub 直连）/ `proxy`（仅加速代理） | 下一次应用内下载更新包时（`update-download` 的 `route`）；非法值/旧数据缺字段回退 `auto`，`schemaVersion` 保持 `1` |
+| 加速代理前缀（v1.1.4 增量，仅 Windows 安装版显示） | `updateProxy` | `https://gh-proxy.com/` | 内置预设 `https://gh-proxy.com/`、`https://gh-proxy.org/`，或自定义 https 前缀 | 下一次应用内下载更新包时（`update-download` 的 `proxy`）；须为 https、无内嵌凭证、无 query/fragment、hostname 非空，归一化为 `origin + pathname` 并自动补尾部 `/`；非法值/旧数据缺字段回退默认前缀；`route === 'direct'` 时该值被忽略但保留 |
 | 数据版本 | `schemaVersion` | `1` | 常量 | 迁移预留（非 1 时回退默认值并备份原值到 `sc.v1.settings.bak`） |
 
 **Client ID 解析优先级**：设置值（非空）> `import.meta.env.VITE_GITHUB_CLIENT_ID`（非空）> 无（`NO_CLIENT_ID`）。设置面板与登录页内联配置都写同一个 `settings.clientId`。
@@ -417,12 +420,19 @@
 
 **主进程自实现（不引入 electron-updater）**：
 - `starcheck:update-capability`（零参数）→ `{ canAutoUpdate, portable, platform, version }`；
-- `starcheck:update-download` 入参严格 `{ url, fileName, size }`：`url` 必须 https 且 host ∈ `['github.com','objects.githubusercontent.com','release-assets.githubusercontent.com']`，**且 pathname 必须以 `/ASlien/starCheck/releases/download/` 开头（大小写不敏感，排除空前缀后无内容）**，否则 `UNSAFE_URL`（重定向由 `net.fetch` 自动跟随）；`fileName` 必须匹配 `/^[A-Za-z0-9][A-Za-z0-9._-]*\.exe$/i` 且不含 `/`、`\`、`..`；`size` 为有限正数且 ≤ 300 MB；流式写入 `temp/starCheck-update/<fileName>.part`，完成后 rename；**响应带 `content-length` 时校验实收字节数与声明一致，不一致按下载失败处理（删除 `.part`、不 rename、不记录已下载）**；同一时间只允许一个下载任务；失败/取消删除 `.part`；返回 `{ fileName, bytes }`（不返回绝对路径）；
-- 进度推送：`webContents.send('starcheck:update-progress', { phase, received, total, error? })`，`phase ∈ downloading/downloaded/error/cancelled`，节流约 200ms；
+- `starcheck:update-download` 入参严格 `{ url, fileName, size, route, proxy }`（五字段，多/少字段即 `VALIDATION_ERROR`）：`url` 必须 https 且 host ∈ `['github.com','objects.githubusercontent.com','release-assets.githubusercontent.com']`，**且 pathname 必须以 `/ASlien/starCheck/releases/download/` 开头（大小写不敏感，排除空前缀后无内容）**，否则 `UNSAFE_URL`（重定向由 `net.fetch` 自动跟随）；`fileName` 必须匹配 `/^[A-Za-z0-9][A-Za-z0-9._-]*\.exe$/i` 且不含 `/`、`\`、`..`；`size` 为有限正数且 ≤ 300 MB；`route` 必须 ∈ `['auto','direct','proxy']`，`proxy` 必须为长度 ≤ 256 的字符串（`route === 'direct'` 时允许空串并忽略；其他情况须经前缀校验）；流式写入 `temp/starCheck-update/<fileName>.part`，完成后 rename；**响应带 `content-length` 时校验实收字节数与声明一致，不一致按下载失败处理（删除 `.part`、不 rename、不记录已下载）**；同一时间只允许一个下载任务；失败/取消删除 `.part`；返回 `{ fileName, bytes }`（不返回绝对路径）；
+- **下载线路（v1.1.4 增量，借鉴 Argus 的下载线路与加速代理）**：加速代理是「加在 GitHub 下载地址之前的前缀」，代理 URL 只由「合法 https 前缀 + 已校验的原始 URL」拼接，不接受任意目标地址。
+  - `direct`：唯一候选 = GitHub 直连，**不探测**；
+  - `proxy`：唯一候选 = `${normalizedProxy}${url}`（前缀非法 → `VALIDATION_ERROR`），不探测；
+  - `auto`（默认）：候选 = `[GitHub 直连, 配置的代理, …其它内置预设]`（按 URL 去重）。**下载前对各候选并行做小流量测速探测**：`GET` + `Range: bytes=0-262143`（256 KiB），每条候选独立 `AbortController` + 6s 超时，`res.ok && status ∈ {200, 206}` 才继续，读到累计 ≥ 256 KiB 或流结束即停并 `reader.cancel()`，`speed = bytes / max(elapsedMs, 1)`；按速度降序尝试**完整下载**，任一候选失败即清理 `.part` 并回退到下一候选；**全部探测失败 → 退化为按候选顺序（直连优先）尝试完整下载**（探测失败 ≠ 下载不可用：如直连探测超时但完整下载仍可成功）；全部完整下载失败 → `NETWORK_ERROR`；用户取消 → `CANCELLED`（探测阶段取消同样返回 `CANCELLED` 且不发起完整下载）；
+  - 更新检查（`api.github.com` JSON）**始终直连**，不走代理；本次只改安装包下载；
+- 进度推送：`webContents.send('starcheck:update-progress', { phase, received, total, route?, error? })`，`phase ∈ downloading/downloaded/error/cancelled`，`route` 为当前线路标签（`'GitHub'` 或代理 hostname，如 `'gh-proxy.com'`），节流约 200ms；
 - `starcheck:update-install`（零参数）→ 校验已下载文件存在且位于 `temp/starCheck-update` 目录内 → **读取校验通过后立即清空已下载记录（重复调用返回 `PLATFORM_ERROR`「尚未下载更新包」，防止重复 spawn 多个安装器）** → `spawn(filePath, ['/S'], { detached: true, stdio: 'ignore' })` 静默启动安装包 → **等待子进程 `spawn`/`error` 事件确认真正启动后**才 `unref()`、置 `isQuitting` 并延时 `app.quit()`（跳过首次关闭提示与托盘隐藏）；**启动失败（异步 `error` 事件，如安全软件拦截 / 文件被锁 / CreateProcess 失败）返回 `PLATFORM_ERROR` 且不置 `isQuitting`、不退出**（不加超时兜底按成功处理）；不接收任何路径/参数；
 - `starcheck:update-cancel`（零参数）→ 中止进行中的下载并清理 `.part`。
 
 **已知限制（如实标注）**：自动更新仅 Windows NSIS 安装版可用；每次完整下载安装包（约 90 MB），不做差分下载；不做后台静默更新，需用户点击「重启并安装」；安装包未签名，SmartScreen 可能提示；更新包下载/已下载状态保存在设置面板组件状态中，下载过程中关闭设置面板再打开会回到「下载并安装」，需要重新下载一次。
+
+**下载线路 / 加速代理已知限制（v1.1.4，如实标注）**：内置预设与自定义前缀都是**第三方非官方**镜像（starCheck 没有官方镜像），使用它们意味着请求（含本机 IP 与所请求的文件路径）会经过第三方服务器；不信任时选「仅 GitHub」。线路设置仅作用于 Windows 安装版的应用内下载，便携版 / macOS / Android / Web 的「前往下载页」仍是 GitHub 直链。`auto` 模式的测速探测会为每条候选线路额外拉取约 256 KiB 数据（6 秒超时，超时视为该线路探测失败，全部探测失败时退化为按候选顺序（直连优先）尝试完整下载）。下载线路设置仅在 `canAutoUpdate === true` 时显示（非安装版不渲染）。
 
 ---
 

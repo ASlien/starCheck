@@ -371,6 +371,22 @@
   cursor: not-allowed;
 }
 
+/* v1.1.4：下载线路 / 加速代理的三选一分段控件（复用 segmented--startup 的尺寸与配色） */
+.segmented--route {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.segmented--route .segmented-item {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.update-proxy-input {
+  width: 100%;
+  margin-top: 8px;
+}
+
 .theme-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

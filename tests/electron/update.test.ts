@@ -404,7 +404,13 @@ describe('v1.5 update-download：URL / 文件名 / 大小严格白名单', () =>
         null,
       ];
       for (const url of badUrls) {
-        const res = await call(h, 'starcheck:update-download', { url, fileName: 'starCheck-1.3.0-win-x64-setup.exe', size: 1024 });
+        const res = await call(h, 'starcheck:update-download', {
+          url,
+          fileName: 'starCheck-1.3.0-win-x64-setup.exe',
+          size: 1024,
+          route: 'direct',
+          proxy: '',
+        });
         expect(res.ok, String(url)).toBe(false);
         expect(['UNSAFE_URL', 'VALIDATION_ERROR']).toContain(res.error.code);
       }
@@ -432,7 +438,13 @@ describe('v1.5 update-download：URL / 文件名 / 大小严格白名单', () =>
         123,
       ];
       for (const fileName of badNames) {
-        const res = await call(h, 'starcheck:update-download', { url: GOOD_URL, fileName, size: 1024 });
+        const res = await call(h, 'starcheck:update-download', {
+          url: GOOD_URL,
+          fileName,
+          size: 1024,
+          route: 'direct',
+          proxy: '',
+        });
         expect(res.ok, String(fileName)).toBe(false);
         expect(res.error.code, String(fileName)).toBe('VALIDATION_ERROR');
       }
@@ -446,15 +458,15 @@ describe('v1.5 update-download：URL / 文件名 / 大小严格白名单', () =>
       await loadMain(h);
       const fileName = 'starCheck-1.3.0-win-x64-setup.exe';
       for (const size of [0, -1, Number.NaN, Infinity, 300 * 1024 * 1024 + 1, '1024', null]) {
-        const res = await call(h, 'starcheck:update-download', { url: GOOD_URL, fileName, size });
+        const res = await call(h, 'starcheck:update-download', { url: GOOD_URL, fileName, size, route: 'direct', proxy: '' });
         expect(res.ok, String(size)).toBe(false);
         expect(res.error.code).toBe('VALIDATION_ERROR');
       }
       for (const payload of [
-        { url: GOOD_URL, fileName, size: 1024, path: 'C:\\evil.exe' },
-        { url: GOOD_URL, fileName, size: 1024, args: ['/S'] },
-        { url: GOOD_URL, fileName, size: 1024, command: 'calc.exe' },
-        { url: GOOD_URL, fileName },
+        { url: GOOD_URL, fileName, size: 1024, route: 'direct', proxy: '', path: 'C:\\evil.exe' },
+        { url: GOOD_URL, fileName, size: 1024, route: 'direct', proxy: '', args: ['/S'] },
+        { url: GOOD_URL, fileName, size: 1024, route: 'direct', proxy: '', command: 'calc.exe' },
+        { url: GOOD_URL, fileName, route: 'direct', proxy: '' },
         null,
         [],
         'x',
@@ -472,11 +484,17 @@ describe('v1.5 update-download：URL / 文件名 / 大小严格白名单', () =>
     await loadMain(h);
     loadPreload(h);
     for (const payload of [
-      { url: GOOD_URL, fileName: 'a.exe', size: 1, path: 'C:\\evil.exe' },
-      { url: GOOD_URL, fileName: 123, size: 1 },
-      { url: 1, fileName: 'a.exe', size: 1 },
-      { url: GOOD_URL, fileName: 'a.exe', size: '1' },
-      { url: GOOD_URL, fileName: 'a.exe', size: Number.NaN },
+      { url: GOOD_URL, fileName: 'a.exe', size: 1, route: 'direct', proxy: '', path: 'C:\\evil.exe' },
+      { url: GOOD_URL, fileName: 123, size: 1, route: 'direct', proxy: '' },
+      { url: 1, fileName: 'a.exe', size: 1, route: 'direct', proxy: '' },
+      { url: GOOD_URL, fileName: 'a.exe', size: '1', route: 'direct', proxy: '' },
+      { url: GOOD_URL, fileName: 'a.exe', size: Number.NaN, route: 'direct', proxy: '' },
+      // v1.1.4：route / proxy 必须为字符串
+      { url: GOOD_URL, fileName: 'a.exe', size: 1 },
+      { url: GOOD_URL, fileName: 'a.exe', size: 1, route: 'direct' },
+      { url: GOOD_URL, fileName: 'a.exe', size: 1, route: 'direct', proxy: 1 },
+      { url: GOOD_URL, fileName: 'a.exe', size: 1, route: 1, proxy: '' },
+      { url: GOOD_URL, fileName: 'a.exe', size: 1, route: 'direct', proxy: null },
       null,
       [],
     ]) {
@@ -486,6 +504,30 @@ describe('v1.5 update-download：URL / 文件名 / 大小严格白名单', () =>
     expect(h.invokeCalls).toHaveLength(0);
   });
 
+  it('preload 侧合法 payload：原样透传 url / fileName / size / route / proxy 五个字段', async () => {
+    const h = createHarness();
+    await loadMain(h);
+    loadPreload(h);
+    const res = await h.bridge.updateDownload({
+      url: GOOD_URL,
+      fileName: 'starCheck-1.3.0-win-x64-setup.exe',
+      size: 1024,
+      route: 'proxy',
+      proxy: 'https://gh-proxy.com/',
+    });
+    expect(h.invokeCalls).toHaveLength(1);
+    expect(h.invokeCalls[0]!.channel).toBe('starcheck:update-download');
+    expect(h.invokeCalls[0]!.args[0]).toEqual({
+      url: GOOD_URL,
+      fileName: 'starCheck-1.3.0-win-x64-setup.exe',
+      size: 1024,
+      route: 'proxy',
+      proxy: 'https://gh-proxy.com/',
+    });
+    // 未打包环境（本用例）：下载能力不可用 → PLATFORM_ERROR
+    expect(res).toMatchObject({ ok: false, error: { code: 'PLATFORM_ERROR' } });
+  });
+
   it('非自动更新形态（dev / 便携版 / 非 Windows）→ PLATFORM_ERROR，不下载', async () => {
     const h = createHarness({ packaged: false });
     await loadMain(h);
@@ -493,6 +535,8 @@ describe('v1.5 update-download：URL / 文件名 / 大小严格白名单', () =>
       url: GOOD_URL,
       fileName: 'starCheck-1.3.0-win-x64-setup.exe',
       size: 1024,
+      route: 'direct',
+      proxy: '',
     });
     expect(res).toMatchObject({ ok: false, error: { code: 'PLATFORM_ERROR' } });
     expect(h.netFetch).not.toHaveBeenCalled();
@@ -520,7 +564,7 @@ describe('v1.5 update-download → update-install：流式落盘、进度推送�
       const sender = { isDestroyed: () => false, send: vi.fn((_ch: string, payload: Record<string, unknown>) => sent.push(payload)) };
       const handler = h.handlers.get('starcheck:update-download')!;
       const fileName = 'starCheck-1.3.0-win-x64-setup.exe';
-      const res = await handler({ sender }, { url: GOOD_URL, fileName, size: 5 });
+      const res = await handler({ sender }, { url: GOOD_URL, fileName, size: 5, route: 'direct', proxy: '' });
 
       expect(res).toEqual({ ok: true, data: { fileName, bytes: 5 } });
       expect(h.netFetch).toHaveBeenCalledTimes(1);
@@ -539,7 +583,8 @@ describe('v1.5 update-download → update-install：流式落盘、进度推送�
       const phases = sent.map((p) => p.phase);
       expect(phases[0]).toBe('downloading');
       expect(phases[phases.length - 1]).toBe('downloaded');
-      expect(sent[sent.length - 1]).toEqual({ phase: 'downloaded', received: 5, total: 5 });
+      // v1.1.4：每次进度推送都带当前线路标签（直连 = 'GitHub'）
+      expect(sent[sent.length - 1]).toEqual({ phase: 'downloaded', received: 5, total: 5, route: 'GitHub' });
     });
   });
 
@@ -552,7 +597,7 @@ describe('v1.5 update-download → update-install：流式落盘、进度推送�
       const sender = { isDestroyed: () => false, send: vi.fn((_ch: string, payload: Record<string, unknown>) => sent.push(payload)) };
       const handler = h.handlers.get('starcheck:update-download')!;
       const fileName = 'starCheck-1.3.0-win-x64-setup.exe';
-      const res = await handler({ sender }, { url: GOOD_URL, fileName, size: 5 });
+      const res = await handler({ sender }, { url: GOOD_URL, fileName, size: 5, route: 'direct', proxy: '' });
 
       expect(res).toMatchObject({ ok: false, error: { code: 'NETWORK_ERROR' } });
       const dir = path.join(h.tempDir, 'starCheck-update');
@@ -589,7 +634,7 @@ describe('v1.5 静态安全约束：无 shell 拼接、无任意路径、无新�
     expect(mainSrc).toMatch(/const UPDATE_HOST_ALLOWLIST = \['github\.com', 'objects\.githubusercontent\.com', 'release-assets\.githubusercontent\.com'\]/);
     expect(mainSrc).toMatch(/const UPDATE_FILE_NAME_RE = \/\^\[A-Za-z0-9\]\[A-Za-z0-9\._-\]\*\\\.exe\$\/i;/);
     expect(mainSrc).toContain('parseAllowedUrl(payload.url, UPDATE_HOST_ALLOWLIST)');
-    expect(mainSrc).toContain('isStrictObject(payload, [\'url\', \'fileName\', \'size\'])');
+    expect(mainSrc).toContain("isStrictObject(payload, ['url', 'fileName', 'size', 'route', 'proxy'])");
     // 临时目录固定为 temp/starCheck-update，最终路径经 path.resolve + dirname 校验
     expect(mainSrc).toContain("const UPDATE_DIR_NAME = 'starCheck-update'");
     expect(mainSrc).toMatch(/path\.dirname\(filePath\) !== dir/);
@@ -597,8 +642,20 @@ describe('v1.5 静态安全约束：无 shell 拼接、无任意路径、无新�
     expect(mainSrc).toMatch(/isQuitting = true;[\s\S]{0,200}app\.quit\(\)/);
   });
 
+  it('v1.1.4：线路常量、代理预设与探测参数（不内置已退役的 ghfast.top）', () => {
+    expect(mainSrc).toContain("const UPDATE_ROUTES = ['auto', 'direct', 'proxy']");
+    expect(mainSrc).toContain("const UPDATE_PROXY_PRESETS = ['https://gh-proxy.com/', 'https://gh-proxy.org/']");
+    expect(mainSrc).toContain('const UPDATE_PROBE_BYTES = 256 * 1024');
+    expect(mainSrc).toContain('const UPDATE_PROBE_TIMEOUT_MS = 6000');
+    expect(mainSrc).not.toContain('ghfast');
+    expect(mainSrc).toContain('function normalizeProxyPrefix(raw)');
+    expect(mainSrc).toContain('function buildRouteCandidates(originalUrl, route, proxy)');
+    // 代理 URL 只由「合法 https 前缀 + 已校验原始 URL」拼接
+    expect(mainSrc).toContain('return `${normalized}${githubUrl}`;');
+  });
+
   it('preload 侧严格字段白名单；不把 ipcRenderer 暴露给 renderer', () => {
-    expect(preloadSrc).toContain("hasOnlyKeys(payload, ['url', 'fileName', 'size'])");
+    expect(preloadSrc).toContain("hasOnlyKeys(payload, ['url', 'fileName', 'size', 'route', 'proxy'])");
     expect(preloadSrc).toMatch(/updateCapability\(\) \{\s*return invoke\(CH\.updateCapability\);/);
     expect(preloadSrc).toMatch(/updateInstall\(\) \{\s*return invoke\(CH\.updateInstall\);/);
     expect(preloadSrc).toMatch(/updateCancel\(\) \{\s*return invoke\(CH\.updateCancel\);/);

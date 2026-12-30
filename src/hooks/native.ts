@@ -92,13 +92,19 @@ export function getUpdateCapability(): Promise<Result<StarcheckUpdateCapability>
   return callBridge((b) => (typeof b.updateCapability === 'function' ? b.updateCapability() : undefined));
 }
 
-/** 下载更新包到系统临时目录（url / fileName / size 由主进程再次严格校验）。 */
+/** 下载更新包到系统临时目录（url / fileName / size / route / proxy 由主进程再次严格校验）。 */
 export function downloadUpdate(
   payload: StarcheckUpdateDownloadPayload,
 ): Promise<Result<{ fileName: string; bytes: number }>> {
   return callBridge((b) => {
     if (typeof b.updateDownload !== 'function') return undefined;
-    return b.updateDownload({ url: payload.url, fileName: payload.fileName, size: payload.size });
+    return b.updateDownload({
+      url: payload.url,
+      fileName: payload.fileName,
+      size: payload.size,
+      route: payload.route,
+      proxy: payload.proxy,
+    });
   });
 }
 

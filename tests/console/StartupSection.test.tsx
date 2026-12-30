@@ -72,6 +72,8 @@ function makeSettings(patch: Partial<AppSettings> = {}): AppSettings {
     exitBehavior: 'quit',
     autoLaunch: false,
     autoCheckUpdates: true,
+    updateRoute: 'auto',
+    updateProxy: 'https://gh-proxy.com/',
     clientId: '',
     ...patch,
   };

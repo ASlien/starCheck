@@ -36,7 +36,7 @@ const mocks = vi.hoisted(() => ({
   showToast: vi.fn(),
   openExternal: vi.fn(),
   listeners: new Set<() => void>(),
-  progressCb: null as null | ((p: { phase: string; received: number; total: number; error?: string }) => void),
+  progressCb: null as null | ((p: { phase: string; received: number; total: number; route?: string; error?: string }) => void),
   snapshot: null as unknown as UpdateSnapshot,
   settings: null as unknown as AppSettings,
   capabilities: { electron: false, tray: false, autoLaunch: false, updater: false },
@@ -93,6 +93,8 @@ function makeSettings(patch: Partial<AppSettings> = {}): AppSettings {
     exitBehavior: 'quit',
     autoLaunch: false,
     autoCheckUpdates: true,
+    updateRoute: 'auto',
+    updateProxy: 'https://gh-proxy.com/',
     clientId: '',
     ...patch,
   };
@@ -334,6 +336,9 @@ describe('console.UpdateSection · 更新分区（v1.5）', () => {
       url: ASSET.url,
       fileName: ASSET.name,
       size: ASSET.size,
+      // v1.1.4：下载线路与加速代理随 payload 一起下发
+      route: 'auto',
+      proxy: 'https://gh-proxy.com/',
     });
     expect(has('update-progress')).toBe(true);
     expect(has('update-cancel-button')).toBe(true);
@@ -411,5 +416,225 @@ describe('console.UpdateSection · 更新分区（v1.5）', () => {
       'New version v1.3.0 is available',
     );
     expect(el('update-open-release').textContent).toContain('Open download page');
+  });
+});
+
+/** 输入框赋值（受控组件需用原生 setter + input 事件） */
+function setInputValue(input: HTMLInputElement, value: string): void {
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  setter?.call(input, value);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function proxyInput(): HTMLInputElement | null {
+  return container.querySelector('[data-testid="update-proxy-input"]') as HTMLInputElement | null;
+}
+
+/** 安装版（canAutoUpdate=true）环境准备 */
+function enableInstaller(): void {
+  mocks.capabilities.electron = true;
+  mocks.capabilities.updater = true;
+  mocks.getUpdateCapability.mockResolvedValue(
+    ok({ canAutoUpdate: true, portable: false, platform: 'win32', version: '1.2.0' }),
+  );
+  mocks.snapshot = makeSnapshot({ phase: 'available', release: RELEASE, asset: ASSET });
+}
+
+describe('console.UpdateSection · 下载线路与加速代理（v1.1.4）', () => {
+  it('非安装版（canAutoUpdate=false）不渲染线路与代理设置', async () => {
+    await render();
+    expect(has('update-route-auto')).toBe(false);
+    expect(has('update-route-direct')).toBe(false);
+    expect(has('update-route-proxy')).toBe(false);
+    expect(has('update-proxy-custom')).toBe(false);
+
+    // 便携版（Electron 但不可自动更新）同样不渲染
+    mocks.capabilities.electron = true;
+    mocks.capabilities.updater = true;
+    mocks.getUpdateCapability.mockResolvedValue(
+      ok({ canAutoUpdate: false, portable: true, platform: 'win32', version: '1.2.0' }),
+    );
+    await render();
+    expect(has('update-route-auto')).toBe(false);
+    expect(has('update-proxy-gh-proxy-com')).toBe(false);
+  });
+
+  it('安装版：渲染三选一线路（默认 auto），点击切换 → updateSettings({ updateRoute })', async () => {
+    enableInstaller();
+    await render();
+    expect(el('update-route-auto').getAttribute('role')).toBe('radio');
+    expect(el('update-route-auto').getAttribute('aria-checked')).toBe('true');
+    expect(el('update-route-direct').getAttribute('aria-checked')).toBe('false');
+    expect(el('update-route-proxy').getAttribute('aria-checked')).toBe('false');
+    expect(container.querySelector('#settings-section-update')?.textContent).toContain('下载线路');
+    expect(container.querySelector('#settings-section-update')?.textContent).toContain('自动：下载前对直连与各加速代理做小流量测速');
+
+    await click('update-route-direct');
+    expect(mocks.updateSettings).toHaveBeenCalledWith({ updateRoute: 'direct' });
+    expect(el('update-route-direct').getAttribute('aria-checked')).toBe('true');
+
+    await click('update-route-proxy');
+    expect(mocks.updateSettings).toHaveBeenCalledWith({ updateRoute: 'proxy' });
+    expect(el('update-route-proxy').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it("route='direct' 隐藏代理设置（已保存的代理值保留）；route='auto'/'proxy' 显示", async () => {
+    enableInstaller();
+    mocks.settings = makeSettings({ updateRoute: 'direct', updateProxy: 'https://gh-proxy.org/' });
+    await render();
+    expect(has('update-proxy-gh-proxy-com')).toBe(false);
+    expect(has('update-proxy-custom')).toBe(false);
+    expect(proxyInput()).toBeNull();
+    // 仅隐藏，不改写已保存的代理值
+    expect(mocks.updateSettings).not.toHaveBeenCalled();
+    expect(mocks.settings.updateProxy).toBe('https://gh-proxy.org/');
+
+    mocks.settings = makeSettings({ updateRoute: 'proxy', updateProxy: 'https://gh-proxy.org/' });
+    await render();
+    expect(has('update-proxy-gh-proxy-com')).toBe(true);
+    expect(el('update-proxy-gh-proxy-org').getAttribute('aria-checked')).toBe('true');
+    expect(el('update-proxy-custom').getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('切换内置预设 → updateSettings({ updateProxy })；保存值不在预设内 → 视为自定义并显示输入框', async () => {
+    enableInstaller();
+    mocks.settings = makeSettings({ updateRoute: 'auto', updateProxy: 'https://gh-proxy.com/' });
+    await render();
+    expect(el('update-proxy-gh-proxy-com').getAttribute('aria-checked')).toBe('true');
+    expect(proxyInput()).toBeNull();
+
+    await click('update-proxy-gh-proxy-org');
+    expect(mocks.updateSettings).toHaveBeenCalledWith({ updateProxy: 'https://gh-proxy.org/' });
+
+    // 当前保存的是自定义前缀 → 默认「自定义」态，输入框预填该值
+    mocks.settings = makeSettings({ updateRoute: 'auto', updateProxy: 'https://mirror.example.com/gh/' });
+    await render();
+    expect(el('update-proxy-custom').getAttribute('aria-checked')).toBe('true');
+    expect(proxyInput()?.value).toBe('https://mirror.example.com/gh/');
+    expect(has('update-proxy-error')).toBe(false);
+  });
+
+  it('自定义代理：合法 https 前缀 → 归一化后保存（Enter 提交）', async () => {
+    enableInstaller();
+    mocks.settings = makeSettings({ updateRoute: 'proxy', updateProxy: 'https://gh-proxy.com/' });
+    await render();
+    await click('update-proxy-custom');
+    const input = proxyInput();
+    expect(input).not.toBeNull();
+
+    await act(async () => {
+      setInputValue(input!, 'https://mirror.example.com/gh');
+    });
+    await act(async () => {
+      input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    await flush();
+    expect(mocks.updateSettings).toHaveBeenCalledWith({ updateProxy: 'https://mirror.example.com/gh/' });
+    expect(has('update-proxy-error')).toBe(false);
+  });
+
+  it('自定义代理：非法值（http / 带 query / 空）→ 显示错误提示且不保存', async () => {
+    enableInstaller();
+    mocks.settings = makeSettings({ updateRoute: 'proxy', updateProxy: 'https://gh-proxy.com/' });
+    await render();
+    await click('update-proxy-custom');
+    const input = proxyInput();
+    expect(input).not.toBeNull();
+
+    for (const bad of ['http://gh-proxy.com/', 'https://gh-proxy.com/?a=1', '', 'not-a-url']) {
+      mocks.updateSettings.mockClear();
+      await act(async () => {
+        setInputValue(input!, bad);
+      });
+      await act(async () => {
+        input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      });
+      await flush();
+      expect(mocks.updateSettings, bad).not.toHaveBeenCalled();
+      const error = container.querySelector('[data-testid="update-proxy-error"]');
+      expect(error, bad).not.toBeNull();
+      expect(error?.textContent).toBe('加速代理地址无效：需为 https 地址，且不含查询参数或片段。');
+      expect(input!.getAttribute('aria-invalid')).toBe('true');
+    }
+
+    // 输入合法值后错误提示消失并保存
+    await act(async () => {
+      setInputValue(input!, 'https://ok.example.com/');
+    });
+    await act(async () => {
+      input!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    await flush();
+    expect(mocks.updateSettings).toHaveBeenCalledWith({ updateProxy: 'https://ok.example.com/' });
+    expect(has('update-proxy-error')).toBe(false);
+  });
+
+  it('自定义代理：失焦（blur）同样校验并保存', async () => {
+    enableInstaller();
+    mocks.settings = makeSettings({ updateRoute: 'proxy', updateProxy: 'https://gh-proxy.com/' });
+    await render();
+    await click('update-proxy-custom');
+    const input = proxyInput();
+    expect(input).not.toBeNull();
+
+    await act(async () => {
+      setInputValue(input!, 'https://blur.example.com/');
+    });
+    await act(async () => {
+      input!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    });
+    await flush();
+    expect(mocks.updateSettings).toHaveBeenCalledWith({ updateProxy: 'https://blur.example.com/' });
+  });
+
+  it('下载时传入选定线路与代理；进度区显示当前线路（进度事件带 route 时优先）', async () => {
+    enableInstaller();
+    mocks.settings = makeSettings({ updateRoute: 'proxy', updateProxy: 'https://gh-proxy.org/' });
+    mocks.downloadUpdate.mockImplementation(
+      () => new Promise<Result<{ fileName: string; bytes: number }>>(() => undefined),
+    );
+    await render();
+    await click('update-download-button');
+    expect(mocks.downloadUpdate).toHaveBeenCalledWith({
+      url: ASSET.url,
+      fileName: ASSET.name,
+      size: ASSET.size,
+      route: 'proxy',
+      proxy: 'https://gh-proxy.org/',
+    });
+    // 进度事件尚未到达 → 用已选线路的预期标签（代理 hostname）
+    expect(container.querySelector('[data-testid="update-download-route"]')?.textContent).toBe(
+      '下载线路：gh-proxy.org',
+    );
+
+    // 进度事件带 route → 以主进程推送为准
+    await act(async () => {
+      mocks.progressCb!({ phase: 'downloading', received: 100, total: 1000, route: 'gh-proxy.com' });
+    });
+    expect(container.querySelector('[data-testid="update-download-route"]')?.textContent).toBe(
+      '下载线路：gh-proxy.com',
+    );
+  });
+
+  it("直连线路下载：进度区显示 GitHub；auto 且无 route 时不显示线路标签", async () => {
+    enableInstaller();
+    mocks.settings = makeSettings({ updateRoute: 'direct', updateProxy: 'https://gh-proxy.com/' });
+    mocks.downloadUpdate.mockImplementation(
+      () => new Promise<Result<{ fileName: string; bytes: number }>>(() => undefined),
+    );
+    await render();
+    await click('update-download-button');
+    expect(container.querySelector('[data-testid="update-download-route"]')?.textContent).toBe('下载线路：GitHub');
+
+    // auto：测速结果到达前无预期标签 → 不渲染；事件带 route 后渲染
+    mocks.settings = makeSettings({ updateRoute: 'auto', updateProxy: 'https://gh-proxy.com/' });
+    await render();
+    expect(container.querySelector('[data-testid="update-download-route"]')).toBeNull();
+    await act(async () => {
+      mocks.progressCb!({ phase: 'downloading', received: 10, total: 1000, route: 'gh-proxy.org' });
+    });
+    expect(container.querySelector('[data-testid="update-download-route"]')?.textContent).toBe(
+      '下载线路：gh-proxy.org',
+    );
   });
 });
