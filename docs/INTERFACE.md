@@ -2,7 +2,7 @@
 
 | 项目 | 内容 |
 | --- | --- |
-| 版本 | v1.4（v1.0 定稿；v1.1：品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`@/hooks` 新增 `copyText`、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` re-export 的单一事实源约定、Android 返回键 `starcheck:back` 事件机制；v1.3 增量：`AppSettings` 增 `locale: Locale`、`ThemePreference` 扩为 6 值、`src/lib/i18n.ts` 与 `@/lib/format` re-export、Electron `afterPack` locales 裁剪；**v1.4 增量：`AppSettings` 增 `exitBehavior: ExitBehavior` 与 `autoLaunch: boolean`、4 条受控 Electron IPC（`tray-get`/`tray-set`/`autolaunch-get`/`autolaunch-set`）、`@/hooks` fail-safe 原生能力包装；v1.5 增量：`AppSettings.autoCheckUpdates`、`UpdateState`/`sc.v1.update`、`src/lib/update.ts`、更新桥 + 4 条更新 IPC + `starcheck:update-progress`、`useUpdateCheck` store；v1.1.4 增量（下载线路与加速代理）：`UpdateRoute`、`AppSettings.updateRoute`/`updateProxy`、`src/lib/update-route.ts`（§6.12）、`update-download` payload 扩为 `{url,fileName,size,route,proxy}`、`update-progress` 增 `route`；其余数据结构、错误码枚举、GitHub 白名单、UTC+8 规则、分类存储值、时间格式、存储 key 与 7 条冻结通道/安全基线均未改动**） |
+| 版本 | v1.4（v1.0 定稿；v1.1：品牌名 `starCheck`、Release 链接文案「下载 / 下载 Release」、`@/hooks` 新增 `copyText`、macOS CI 必含且失败即失败；v1.2：`APP_VERSION` 经 `@/lib/format` re-export 的单一事实源约定、Android 返回键 `starcheck:back` 事件机制；v1.3 增量：`AppSettings` 增 `locale: Locale`、`ThemePreference` 扩为 6 值、`src/lib/i18n.ts` 与 `@/lib/format` re-export、Electron `afterPack` locales 裁剪；**v1.4 增量：`AppSettings` 增 `exitBehavior: ExitBehavior` 与 `autoLaunch: boolean`、4 条受控 Electron IPC（`tray-get`/`tray-set`/`autolaunch-get`/`autolaunch-set`）、`@/hooks` fail-safe 原生能力包装；v1.5 增量：`AppSettings.autoCheckUpdates`、`UpdateState`/`sc.v1.update`、`src/lib/update.ts`、更新桥 + 4 条更新 IPC + `starcheck:update-progress`、`useUpdateCheck` store；v1.1.4 增量（下载线路与加速代理）：`UpdateRoute`、`AppSettings.updateRoute`/`updateProxy`、`src/lib/update-route.ts`（§6.12）、`update-download` payload 扩为 `{url,fileName,size,route,proxy}`、`update-progress` 增 `route`；v1.1.5 增量：`SyncRoute`/`AppSettings.syncRoute`/`syncProxy`、`src/lib/sync-route.ts`（§6.13）、`starcheck:http` 可选 `proxyPrefix`（代理+回退直连）与同步线路 UI；其余数据结构、错误码枚举、GitHub 白名单、UTC+8 规则、分类存储值、时间格式、存储 key 与 7 条冻结通道/安全基线均未改动**） |
 | 定稿日期 | 2026-12-24 |
 | 负责人 | 产品设计师 蓝本清 |
 | 配套文档 | [`docs/PRD.md`](./PRD.md)（产品语义、视觉 token、验收清单以 PRD 为准；本文档定义"怎么做、签名是什么"） |
@@ -200,6 +200,7 @@ export type Locale = 'zh-CN' | 'en-US';
 export type ThemePreference = 'dark' | 'light' | 'system' | 'nebula' | 'aurora' | 'solar';
 export type ExitBehavior = 'quit' | 'tray'; // v1.4 增量
 export type UpdateRoute = 'auto' | 'direct' | 'proxy'; // v1.1.4 增量：下载线路（auto=测速择优 / direct=仅 GitHub / proxy=仅加速代理）
+export type SyncRoute = 'direct' | 'proxy'; // v1.1.5 增量：同步线路（direct=直连 GitHub API / proxy=经加速代理，失败自动回退直连）
 export const SYNC_INTERVAL_OPTIONS = [15, 30, 60, 180, 360, 720, 1440] as const;
 export type SyncIntervalMinutes = (typeof SYNC_INTERVAL_OPTIONS)[number];
 
@@ -216,6 +217,8 @@ export interface AppSettings {
   autoCheckUpdates: boolean;             // v1.5 增量，默认 true；启动后延迟检查 + 每 6h 静默检查 GitHub Releases（全平台；旧数据缺该字段回退 true）
   updateRoute: UpdateRoute;              // v1.1.4 增量，默认 'auto'；应用内下载更新包的线路策略（旧数据缺该字段回退 auto）
   updateProxy: string;                   // v1.1.4 增量，默认 'https://gh-proxy.com/'；加速代理 https 前缀（经 normalizeProxyPrefix 归一化，非法/缺失回退默认）
+  syncRoute: SyncRoute;                  // v1.1.5 增量，默认 'direct'；GitHub API 同步请求线路（仅 Electron 生效；旧数据缺该字段回退 direct）
+  syncProxy: string;                     // v1.1.5 增量，默认 'https://gh-proxy.com/'；同步加速代理 https 前缀（经 normalizeProxyPrefix 归一化，非法/缺失回退默认）
 }
 
 /* ---------- 在线更新（v1.5 增量） ---------- */
@@ -394,6 +397,7 @@ export interface HttpRequestInit {
   body?: string | null;             // 字符串体（如 application/x-www-form-urlencoded 或 JSON）
   timeoutMs?: number;               // 默认 30000
   signal?: AbortSignal;
+  proxyPrefix?: string | null;      // v1.1.5 增量：同步加速代理 https 前缀（仅 Electron 适配层透传；web / Capacitor 忽略；空/未设 = 直连）
 }
 export interface HttpResponse {
   status: number;                        // HTTP 状态码；网络错误不走这里
@@ -454,9 +458,9 @@ export const STORAGE_KEYS = {
   update: 'sc.v1.update',     // v1.5 增量：在线更新状态（设备级，不随退出登录清除）
 } as const;
 
-export const DEFAULT_SETTINGS: Readonly<AppSettings>; // { schemaVersion:1, includePrerelease:true, autoSync:true, syncIntervalMinutes:60, theme:'dark', locale:'zh-CN', exitBehavior:'quit', autoLaunch:false, clientId:'', autoCheckUpdates:true, updateRoute:'auto', updateProxy:'https://gh-proxy.com/' }
+export const DEFAULT_SETTINGS: Readonly<AppSettings>; // { schemaVersion:1, includePrerelease:true, autoSync:true, syncIntervalMinutes:60, theme:'dark', locale:'zh-CN', exitBehavior:'quit', autoLaunch:false, clientId:'', autoCheckUpdates:true, updateRoute:'auto', updateProxy:'https://gh-proxy.com/', syncRoute:'direct', syncProxy:'https://gh-proxy.com/' }
 
-export function sanitizeSettings(raw: unknown): AppSettings; // 非法/缺失字段回退默认；syncIntervalMinutes 不在枚举内取 60；theme 非法取 'dark'；locale 非法取 'zh-CN'（v1.3）；exitBehavior 非法取 'quit'、autoLaunch 非布尔取 false（v1.4）；autoCheckUpdates 缺失/非布尔取 true（v1.5）；updateRoute 非三值之一取 'auto'、updateProxy 经 normalizeProxyPrefix 非法取 'https://gh-proxy.com/'（v1.1.4，均不升 schemaVersion）
+export function sanitizeSettings(raw: unknown): AppSettings; // 非法/缺失字段回退默认；syncIntervalMinutes 不在枚举内取 60；theme 非法取 'dark'；locale 非法取 'zh-CN'（v1.3）；exitBehavior 非法取 'quit'、autoLaunch 非布尔取 false（v1.4）；autoCheckUpdates 缺失/非布尔取 true（v1.5）；updateRoute 非三值之一取 'auto'、updateProxy 经 normalizeProxyPrefix 非法取 'https://gh-proxy.com/'（v1.1.4）；syncRoute 非两值之一取 'direct'、syncProxy 经 normalizeProxyPrefix 非法取 'https://gh-proxy.com/'（v1.1.5；均不升 schemaVersion）
 
 export async function loadSettings(): Promise<AppSettings>;                  // 读失败/JSON 损坏 → DEFAULT_SETTINGS（不抛）
 export async function saveSettings(next: AppSettings): Promise<Result<void>>;
@@ -1126,6 +1130,34 @@ export function proxyHostLabel(prefix: string): string;                        /
 
 ---
 
+### 6.13 `sync-route.ts`（同步线路纯逻辑，v1.1.5 增量；零依赖）
+
+```ts
+// src/lib/sync-route.ts —— 依赖 types / update-route（不 import storage / platform / hooks），供 storage / UI / github / 测试共用
+export type { SyncRoute } from './types';                                        // 'direct' | 'proxy'（类型源在 types.ts，此处重导出）
+export const SYNC_ROUTE_OPTIONS: readonly SyncRoute[];                           // ['direct','proxy']
+export const DEFAULT_SYNC_ROUTE: SyncRoute;                                      // 'direct'
+export const DEFAULT_SYNC_PROXY: string;                                         // 'https://gh-proxy.com/'（= DEFAULT_UPDATE_PROXY）
+export const SYNC_PROXY_PRESETS: readonly string[];                              // ['https://gh-proxy.com/','https://gh-proxy.org/']（= UPDATE_PROXY_PRESETS，已实测支持 api.github.com 前缀代理）
+export const PROXIED_API_HOST = 'api.github.com';                                // 仅此主机可被代理（github.com 的 OAuth 端点永不代理）
+export const MAX_API_URL_LENGTH = 4096;
+
+export function buildProxyApiUrl(apiUrl: string, prefix: string): string | null; // apiUrl 须 https、无凭证、hostname==='api.github.com'、pathname 非根、≤4096；prefix 经 normalizeProxyPrefix；否则 null；返回 `${normalizedPrefix}${apiUrl}`
+export interface ApiRouteConfig { route: SyncRoute; proxy: string }
+export function setApiRouteConfig(cfg: { route?: unknown; proxy?: unknown }): ApiRouteConfig; // 非法回退默认；controller 在 bootstrap 与 updateSettings 时调用
+export function getApiRouteConfig(): ApiRouteConfig;                             // 副本
+export function activeSyncProxyPrefix(url?: string): string | null;              // 仅 route==='proxy' 且 url（若传）指向 api.github.com 时返回归一化前缀，否则 null
+export function resetApiRouteConfig(): void;                                     // 仅测试用：恢复直连
+```
+
+**规则**：
+
+- `github.ts` 的 `ghGet` 每次请求调用 `activeSyncProxyPrefix(url)`：非 null 时在 `getPlatform().http({…})` 里携带 `proxyPrefix`；`HttpRequestInit.proxyPrefix?: string | null` 仅 Electron 适配层透传给主进程（`StarcheckHttpRequest.proxyPrefix`，preload 仅透传非空字符串），web / Capacitor 忽略该字段（始终直连）。OAuth 设备码 / 换取 Token（`github.com`）与更新检查（`update.ts`）不经过 `ghGet`，永不走同步线路。
+- 主进程 `starcheck:http`：`proxyPrefix` 非空且目标 host 为 `api.github.com` 时，先 `normalizeProxyPrefix` 判前缀合法性（非法 → `VALIDATION_ERROR`，不发起请求），再由 `buildProxyApiUrl`（与本节同规则，CommonJS 实现）拼接；前缀合法但该请求不适用代理（如地址过长 / 根路径）→ 记日志 `[starCheck][main] api proxy skipped: inapplicable target` 并直连。目标为 `github.com` 时忽略 `proxyPrefix` 直连。代理尝试预算 = `min(timeoutMs, max(500, min(floor(timeoutMs*0.6), timeoutMs-500)))`（极小 `timeoutMs` 下夹紧到不超过 `timeoutMs`）；代理返回 2xx/3xx，或 4xx/5xx 且带 `x-github-request-id` → 原样返回；代理传输失败 / 超时 / 响应体过大 / 无 `x-github-request-id` 的 4xx/5xx → 自动回退直连（预算 = `min(timeoutMs, max(deadline - now, 500))`）；取消（`http-abort`）→ `CANCELLED` 且不回退；回退仅写主进程日志 `[starCheck][main] api proxy fallback: <reason>`（不记录请求头/Token）。
+- `syncRoute`/`syncProxy` 存于 `AppSettings`（`sc.v1.settings`，不升 `schemaVersion`）；设置 →「同步」仅在 `capabilities.electron === true` 时渲染「同步线路」块，默认 `direct`，选 `proxy` 时始终显示「Token 会经过该代理服务器」警告（testid `sync-proxy-warn`）。
+
+---
+
 ## 7. 原生壳契约
 
 ### 7.1 Electron（Windows / macOS）
@@ -1143,7 +1175,7 @@ default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src
 **Preload（`electron/preload.ts`）** 通过 `contextBridge.exposeInMainWorld('starcheck', bridge)` 暴露，类型由后端在 `src/lib/global.d.ts` 声明（前端不直接使用）：
 
 ```ts
-export interface StarcheckHttpRequest { requestId: string; url: string; method: 'GET' | 'POST'; headers?: Record<string, string>; body?: string | null; timeoutMs?: number }
+export interface StarcheckHttpRequest { requestId: string; url: string; method: 'GET' | 'POST'; headers?: Record<string, string>; body?: string | null; timeoutMs?: number; proxyPrefix?: string | null } // v1.1.5：proxyPrefix 仅透传非空字符串
 export type StarcheckResult<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string; status?: number | null; retryAfterAt?: string | null } };
 export interface StarcheckBridge {
   isElectron: true;
@@ -1178,7 +1210,7 @@ declare global { interface Window { starcheck?: StarcheckBridge } }
 | --- | --- | --- | --- |
 | `starcheck:app-info` | invoke | — | `{ version: app.getVersion(), platform: process.platform }` |
 | `starcheck:open-external` | invoke | `url: string` | 主进程按 §6.1 白名单校验（https + `EXTERNAL_HOST_ALLOWLIST`），通过 → `shell.openExternal(url)` → `{ok:true,data:null}`；否则 `{ok:false,error:{code:'UNSAFE_URL', message:…}}`（错误码语义与 `errors.ts` 同名） |
-| `starcheck:http` | invoke | `StarcheckHttpRequest` | 主进程校验 `url` 为 https 且 host ∈ `API_HOST_ALLOWLIST`；用 Node/Electron `fetch(url, { method, headers, body, signal })` + `AbortController`（`timeoutMs` 默认 30000）与 `requestId` 取消表；返回 `{ status, headers: 全小写键 map, body: 文本 }`；异常映射 `NETWORK_ERROR`（fetch reject 且非 abort 非超时）/`TIMEOUT`/`CANCELLED` → `{ok:false,error}` |
+| `starcheck:http` | invoke | `StarcheckHttpRequest`（v1.1.5 增可选 `proxyPrefix?: string`） | 主进程校验 `url` 为 https 且 host ∈ `API_HOST_ALLOWLIST`；用 Node/Electron `fetch(url, { method, headers, body, signal })` + `AbortController`（`timeoutMs` 默认 30000）与 `requestId` 取消表；返回 `{ status, headers: 全小写键 map, body: 文本 }`；异常映射 `NETWORK_ERROR`（fetch reject 且非 abort 非超时）/`TIMEOUT`/`CANCELLED` → `{ok:false,error}`。**v1.1.5 同步加速代理**：`proxyPrefix` 非空且 `url` host 为 `api.github.com` 时，先 `normalizeProxyPrefix` 判前缀合法性（前缀非法 → `VALIDATION_ERROR`，不发起请求），再由 `buildProxyApiUrl` 拼接 `${normalizedPrefix}${url}`（前缀合法但该请求不适用代理，如地址过长 / 根路径 → 记日志 `api proxy skipped` 并直连）；代理尝试预算为 `timeoutMs` 的 60%（至少留 500ms，且夹紧到不超过 `timeoutMs`），2xx/3xx 或带 `x-github-request-id` 的 4xx/5xx 原样返回，其余代理失败（传输错误/超时/响应体过大/代理自身错误页）自动回退直连并消耗剩余预算（同样夹紧到不超过 `timeoutMs`）；`http-abort` 取消整个请求（不回退）；`url` host 为 `github.com` 时忽略 `proxyPrefix` 直连 |
 | `starcheck:http-abort` | send（`ipcRenderer.send`） | `requestId: string` | 触发该请求的 AbortController.abort() |
 | `starcheck:secure-get` | invoke | `key: string` | 读 `userData/secure-store.json` 中该 key（base64 → `safeStorage.decryptString`）返回字符串；无 → `null`；解密失败 → `null`（视作无会话） |
 | `starcheck:secure-set` | invoke | `key, value` | 若 `safeStorage.isEncryptionAvailable()` → `safeStorage.encryptString(value).toString('base64')` 存文件（`fs.writeFile` + `mode 0o600`，原子写临时文件后 rename）；否则返回 `{ok:false,error:{code:'PLATFORM_ERROR'}}`（**不落明文**） |
@@ -1435,6 +1467,7 @@ export function onUpdateProgress(callback: (progress: StarcheckUpdateProgress) =
 - **持久化**：仅 `sc.v1.update`（§9），设备级，不随退出登录清除；`clearAllData` 才删除。
 - **前端约定**：`UpdateSection.tsx`（设置面板「启动与退出」之后、「关于」之前，全平台显示）与控制台 `ConsoleScreen` Banner（`phase==='available'` 且 `dismissedVersion !== release.version` 时显示「发现新版本 vX.Y.Z」+「查看」`ui.openSettings('update')` + 关闭 `dismissUpdateBanner`）共用同一 store；所有文案 key 见 `src/i18n/ui.ts` 的 `update.*`（zh-CN / en-US 双语齐全）。
 - **应用内更新前提**：`capabilities.updater === true`（Electron 桥的 `updateCapability`/`updateDownload`/`updateInstall`/`updateCancel`/`onUpdateProgress` 五个方法全部存在）且 `capability.canAutoUpdate === true` 且 `asset !== null && asset.size > 0`（主进程 `update-download` 要求 `size` 为有限正数，资产缺 `size` 时解析为 0 → 一律降级为「前往下载页」并提示资产缺失）；下载/已下载/安装中状态保存在组件本地 state，关闭设置面板后不保留（已列入 README/PRD 已知限制）；`update-download` 的 URL 除 host 白名单外还要求 pathname 以 `/ASlien/starCheck/releases/download/` 开头（大小写不敏感），`content-length` 与实收字节数不一致按下载失败处理；`update-install` 用后即清 `downloadedUpdate`，等待 `spawn`/`error` 确认启动成功才退出，启动失败返回 `PLATFORM_ERROR`（UI 回到「重启并安装」并提示安装失败）。
+- **同步线路 UI（v1.1.5）**：设置面板「同步」分区在同步间隔之后、同步信息列表之前渲染「同步线路」块，**仅当 `capabilities.electron === true` 时渲染**（其它平台不渲染且适配层忽略 `proxyPrefix`）。两选一分段控件（`role="radiogroup"` + 每项 `role="radio"`/`aria-checked`，testid `sync-route-direct` / `sync-route-proxy`），点击即 `settings.updateSettings({ syncRoute })` 并 `showToast`（`settings.syncRouteProxyToast` / `settings.syncRouteDirectToast`）；`syncRoute === 'proxy'` 时显示「同步加速代理」行：预设 `sync-proxy-gh-proxy-com` / `sync-proxy-gh-proxy-org` + `sync-proxy-custom`（当前保存值不在预设内即视为自定义），自定义时显示 `.input`（testid `sync-proxy-input`），**失焦或 Enter 才校验**：`normalizeProxyPrefix` 合法 → `updateSettings({ syncProxy: normalized })`，非法 → 显示 `update.proxyInvalid`（testid `sync-proxy-error`）且不保存；该行**始终**显示 Token 警告（testid `sync-proxy-warn`，`role="note"`，文案 `settings.syncProxyWarn`）；`syncRoute === 'direct'` 时隐藏代理设置但保留已保存值。`controller.bootstrap` 与 `updateSettings` 均调用 `setApiRouteConfig({ route, proxy })`，切换后立即对后续 `ghGet` 请求生效。
 - **下载线路 UI（v1.1.4）**：设置面板「更新」分区在自动检查开关之后、立即检查按钮之前渲染「下载线路」块，**仅当 `capability?.canAutoUpdate === true` 时渲染**（非安装版/非 Electron 不渲染）。三选一分段控件（`role="radiogroup"` + 每项 `role="radio"`/`aria-checked`，testid `update-route-auto` / `update-route-direct` / `update-route-proxy`），点击即 `settings.updateSettings({ updateRoute })`。`route !== 'direct'` 时显示「加速代理」行：预设 `update-proxy-gh-proxy-com` / `update-proxy-gh-proxy-org` + `update-proxy-custom`（当前保存值不在预设内即视为自定义），自定义时显示 `.input`（testid `update-proxy-input`），**失焦或 Enter 才校验**：`normalizeProxyPrefix` 合法 → `updateSettings({ updateProxy: normalized })`，非法 → 显示 `update.proxyInvalid`（testid `update-proxy-error`）且不保存；`route === 'direct'` 时隐藏代理设置但保留已保存值。`downloadUpdate` 传 `route: settings.updateRoute`、`proxy: settings.updateProxy`；进度区在 `route` 已知时显示 `update.downloadVia`（testid `update-download-route`，进度事件带 `route` 时以事件为准，否则用已选线路的预期标签：`direct` → `'GitHub'`、`proxy` → `proxyHostLabel(updateProxy)`、`auto` → 测速结果到达前不显示）。
 
 ---
@@ -1519,6 +1552,7 @@ export function onUpdateProgress(callback: (progress: StarcheckUpdateProgress) =
 - [ ] 原生托盘/开机自启（v1.4）：前端仅通过 `@/hooks` 导出的 `capabilities`、`getTrayState()`、`setTrayEnabled(enabled, locale?)`、`getAutoLaunch()`、`setAutoLaunch(openAtLogin)` 访问能力，不得直接触碰 `window.starcheck`；非 Electron 平台 `capabilities.electron=false` 且包装函数返回 `{ok:false,error}` 永不抛；`autoLaunch` 设置镜像以 OS 真实状态为准，读取失败不静默改系统状态。
 - [ ] 在线更新（v1.5）：前端仅通过 `@/hooks` 导出的 `getUpdateCapability()`、`downloadUpdate(payload)`、`installUpdate()`、`cancelUpdateDownload()`、`onUpdateProgress(cb)`、`useUpdateCheck()`、`runUpdateCheck(manual?)`、`hydrateUpdateState()`、`dismissUpdateBanner()`、`subscribeUpdate`、`getUpdateSnapshot` 访问更新能力，不得直接触碰 `window.starcheck`；检查逻辑只用 `src/lib/update.ts` 的纯函数（不自行 fetch/不自行比较版本）；更新状态键 `sc.v1.update` 不随退出登录清除；自动检查受 `settings.autoCheckUpdates`（默认 `true`，旧数据缺失回退 `true`）控制；`canAutoUpdate=false`（便携版/macOS/Android/Web）一律走「前往下载页」`openExternalUrl(...)`；新文案 `update.*` 在 zh-CN 与 en-US 双语齐全。
 - [ ] 下载线路（v1.1.4）：线路纯逻辑只在 `src/lib/update-route.ts`（不 import storage/platform）；`AppSettings.updateRoute`（默认 `auto`）/`updateProxy`（默认 `https://gh-proxy.com/`）由 `sanitizeSettings` 归一化，旧数据缺字段回退默认且 `schemaVersion` 仍为 `1`；`update-download` payload 为 5 字段（preload 与主进程双重校验）；`auto` 先 256 KiB Range 测速再按速度降序尝试完整下载并回退，全部探测失败时退化为按候选顺序（直连优先）尝试完整下载；进度事件带 `route`（`'GitHub'` / 代理 hostname）；线路设置仅在 `canAutoUpdate === true` 时渲染；代理 URL 仅由「合法 https 前缀 + 已校验原始 URL」拼接。
+- [ ] 同步线路（v1.1.5）：同步线路纯逻辑在 `src/lib/sync-route.ts`（依赖 types / update-route，不 import storage/platform/hooks）；`AppSettings.syncRoute`（默认 `direct`）/`syncProxy`（默认 `https://gh-proxy.com/`）由 `sanitizeSettings` 归一化，旧数据缺字段回退默认且 `schemaVersion` 仍为 `1`；`ghGet` 仅对 `api.github.com` 携带 `proxyPrefix`（默认不携带）；preload 仅透传非空字符串 `proxyPrefix`；主进程只允许 `api.github.com` + 合法 https 前缀（`buildProxyApiUrl`），代理失败自动回退直连、GitHub 真实错误（带 `x-github-request-id`）不误回退、取消不回退、`github.com` 端点忽略代理、非法前缀 `VALIDATION_ERROR` 且不发起请求；同步线路 UI 仅在 `capabilities.electron === true` 时渲染且开启代理时始终显示 Token 警告；git 加速脚本 `scripts/git-accelerate.mjs` 零依赖、只改 git 配置（`setup` / `unset` / `status` / `clone`），文档 `docs/GIT_ACCELERATION.md`。
 - [ ] 主题：provider 写 `html[data-theme]` / `html[data-platform]`；前端 CSS 仅依赖这两个属性与 `prefers-color-scheme`。
 - [ ] Toast 的展示由前端 `SyncController`/`AuthController` 状态驱动（如 `state.result`、`authError`），后端不渲染 UI。
 - [ ] 三端构建脚本可运行：`npm run dev`（web 预览）、`npm run dev:electron`、`npm run build`、`npm run build:electron`、`npm run build:android`、`npm run typecheck`、`npm run test`。
@@ -1528,5 +1562,5 @@ export function onUpdateProgress(callback: (progress: StarcheckUpdateProgress) =
 
 ## 14. 变更管理
 
-- 本文档为 v1.5（v1.0 定稿，v1.1 按主理人裁决回填，v1.2 补记 `APP_VERSION` re-export 与 Android 返回键 `starcheck:back` 机制，v1.3 仅增量 `AppSettings.locale`、`ThemePreference` 6 值、lib 级双语引擎与 Electron afterPack locales 裁剪，v1.4 仅增量 `AppSettings.exitBehavior`/`autoLaunch`、4 条受控 IPC 与 `@/hooks` fail-safe 原生能力包装，v1.5 仅增量 `AppSettings.autoCheckUpdates`、`UpdateState`/`sc.v1.update`、`src/lib/update.ts`（§6.11）、`StarcheckBridge` 更新桥与 4 条更新 IPC 通道 + `starcheck:update-progress` 事件、`@/hooks` 更新包装与 `useUpdateCheck` store（§8.7），v1.1.4 仅增量 `UpdateRoute`/`AppSettings.updateRoute`/`updateProxy`、`src/lib/update-route.ts`（§6.12）、`update-download` payload 扩为 5 字段与 `update-progress` 增 `route`，不改动冻结契约）；字段、签名、存储 key、IPC 通道、错误码、默认文案的任何改动必须：① 经主理人确认；② 先改 `docs/INTERFACE.md`（必要时同步 `docs/PRD.md`）；③ 通过 SendMessage 同时通知前端与后端工程师。
+- 本文档为 v1.5（v1.0 定稿，v1.1 按主理人裁决回填，v1.2 补记 `APP_VERSION` re-export 与 Android 返回键 `starcheck:back` 机制，v1.3 仅增量 `AppSettings.locale`、`ThemePreference` 6 值、lib 级双语引擎与 Electron afterPack locales 裁剪，v1.4 仅增量 `AppSettings.exitBehavior`/`autoLaunch`、4 条受控 IPC 与 `@/hooks` fail-safe 原生能力包装，v1.5 仅增量 `AppSettings.autoCheckUpdates`、`UpdateState`/`sc.v1.update`、`src/lib/update.ts`（§6.11）、`StarcheckBridge` 更新桥与 4 条更新 IPC 通道 + `starcheck:update-progress` 事件、`@/hooks` 更新包装与 `useUpdateCheck` store（§8.7），v1.1.4 仅增量 `UpdateRoute`/`AppSettings.updateRoute`/`updateProxy`、`src/lib/update-route.ts`（§6.12）、`update-download` payload 扩为 5 字段与 `update-progress` 增 `route`，v1.1.5 仅增量 `SyncRoute`/`AppSettings.syncRoute`/`syncProxy`、`src/lib/sync-route.ts`（§6.13）、`HttpRequestInit.proxyPrefix` / `StarcheckHttpRequest.proxyPrefix` 与 `starcheck:http` 的代理+回退语义、`github.ts` 的 `ghGet` 透传与同步线路 UI（§8.7），并新增独立脚本 `scripts/git-accelerate.mjs`（不改冻结契约）），不改动冻结契约）；字段、签名、存储 key、IPC 通道、错误码、默认文案的任何改动必须：① 经主理人确认；② 先改 `docs/INTERFACE.md`（必要时同步 `docs/PRD.md`）；③ 通过 SendMessage 同时通知前端与后端工程师。
 - 未经契约的"顺手优化"（如改 key 名、改错误码、改 hook 名）视为破坏性变更，禁止。

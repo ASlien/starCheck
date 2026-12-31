@@ -37,6 +37,15 @@ const {
  * ------------------------------------------------------------------ */
 const EXTERNAL_HOST_ALLOWLIST = ['github.com', 'www.github.com', 'docs.github.com'];
 const API_HOST_ALLOWLIST = ['api.github.com', 'github.com'];
+/* v1.1.5 增量：同步加速代理（仅代理 api.github.com 的 GET 请求；OAuth 设备码端点 github.com 永不代理） */
+/** 允许被同步代理的 GitHub API 主机 */
+const API_PROXY_HOST = 'api.github.com';
+/** 代理尝试占单次请求总超时的比例（剩余时间留给失败后的直连回退） */
+const API_PROXY_ATTEMPT_RATIO = 0.6;
+/** 单次尝试（代理或直连）的最短超时预算（毫秒） */
+const API_PROXY_MIN_BUDGET_MS = 500;
+/** 原始 API 地址长度上限 */
+const API_URL_MAX_LENGTH = 4096;
 
 /** 生产静态资源根目录（vite build 产物） */
 const DIST_ROOT = path.resolve(__dirname, '..', 'dist');
@@ -297,6 +306,129 @@ function buildProxyDownloadUrl(githubUrl, prefix) {
   const normalized = normalizeProxyPrefix(prefix);
   if (normalized === null) return null;
   return `${normalized}${githubUrl}`;
+}
+
+/* ------------------------------------------------------------------ *
+ * v1.1.5：同步加速代理（与 src/lib/sync-route.ts 同规则，CommonJS 内实现）
+ * ------------------------------------------------------------------ */
+
+/**
+ * 拼接代理 API 地址：`${normalizedPrefix}${apiUrl}`。
+ * apiUrl 必须为 https、无内嵌凭证、hostname === 'api.github.com'、pathname 非根、长度 ≤4096；
+ * prefix 必须经 normalizeProxyPrefix 合法；否则 null。
+ * 代理地址只能由「合法 https 前缀 + 已校验的 api.github.com 地址」拼成，不接受任意目标地址。
+ * @param {string} apiUrl
+ * @param {string} prefix
+ * @returns {string | null}
+ */
+function buildProxyApiUrl(apiUrl, prefix) {
+  if (typeof apiUrl !== 'string' || apiUrl.length === 0 || apiUrl.length > API_URL_MAX_LENGTH) return null;
+  /** @type {URL} */
+  let target;
+  try {
+    target = new URL(apiUrl);
+  } catch {
+    return null;
+  }
+  if (target.protocol !== 'https:') return null;
+  if (target.username !== '' || target.password !== '') return null;
+  if (target.hostname.toLowerCase() !== API_PROXY_HOST) return null;
+  if (target.pathname.length <= 1) return null;
+  const normalized = normalizeProxyPrefix(prefix);
+  if (normalized === null) return null;
+  const out = `${normalized}${apiUrl}`;
+  if (out.length > API_URL_MAX_LENGTH) return null;
+  return out;
+}
+
+/**
+ * 单次 API 请求尝试（直连或代理）：独立 AbortController + 超时预算；外层取消（outerSignal）立即中止本次尝试。
+ * @param {string} fetchUrl
+ * @param {{ method: 'GET' | 'POST', headers: Record<string, string>, body?: string, budgetMs: number, outerSignal: AbortSignal }} opts
+ * @returns {Promise<
+ *   | { kind: 'response', status: number, headers: Record<string, string>, body: string }
+ *   | { kind: 'too-large' }
+ *   | { kind: 'timeout' }
+ *   | { kind: 'cancelled' }
+ *   | { kind: 'network', certFailure: boolean, cause: string }
+ * >}
+ */
+async function attemptApiFetch(fetchUrl, opts) {
+  const { method, headers, body, budgetMs, outerSignal } = opts;
+  const attemptController = new AbortController();
+  let attemptTimedOut = false;
+  const timer = setTimeout(() => {
+    attemptTimedOut = true;
+    try {
+      attemptController.abort();
+    } catch {
+      /* ignore */
+    }
+  }, Math.max(1, Math.floor(budgetMs)));
+  if (typeof timer.unref === 'function') timer.unref();
+  const onOuterAbort = () => {
+    try {
+      attemptController.abort();
+    } catch {
+      /* ignore */
+    }
+  };
+  if (outerSignal) {
+    if (outerSignal.aborted) onOuterAbort();
+    else outerSignal.addEventListener('abort', onOuterAbort, { once: true });
+  }
+  try {
+    // 必须用 Electron net.fetch：Node 22 内置 fetch（undici）不读 Windows 系统代理/证书库，
+    // 在需要代理或企业根证书的网络下会直接抛 TypeError: fetch failed（UNABLE_TO_GET_ISSUER_CERT_LOCALLY）。
+    const res = await net.fetch(fetchUrl, { method, headers, body, signal: attemptController.signal, redirect: 'follow' });
+    const lenHeader = res.headers.get('content-length');
+    if (lenHeader !== null && Number(lenHeader) > MAX_RESPONSE_BYTES) {
+      try {
+        attemptController.abort();
+      } catch {
+        /* ignore */
+      }
+      return { kind: 'too-large' };
+    }
+    const text = await res.text();
+    if (text.length > MAX_RESPONSE_BYTES) return { kind: 'too-large' };
+    /** @type {Record<string, string>} */
+    const outHeaders = {};
+    res.headers.forEach((value, key) => {
+      outHeaders[key.toLowerCase()] = value;
+    });
+    return { kind: 'response', status: res.status, headers: outHeaders, body: text };
+  } catch (e) {
+    if (outerSignal && outerSignal.aborted) return { kind: 'cancelled' };
+    if (attemptTimedOut) return { kind: 'timeout' };
+    const name = e && typeof e === 'object' && 'name' in e ? String(e.name) : '';
+    if (name === 'AbortError') return { kind: 'cancelled' };
+    const cause =
+      e && typeof e === 'object' && 'cause' in e && e.cause && typeof e.cause === 'object' && 'code' in e.cause
+        ? String(e.cause.code)
+        : '';
+    const certFailure =
+      cause === 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY' ||
+      cause === 'CERT_HAS_EXPIRED' ||
+      cause === 'DEPTH_ZERO_SELF_SIGNED_CERT' ||
+      cause === 'ERR_CERT_AUTHORITY_INVALID';
+    return { kind: 'network', certFailure, cause };
+  } finally {
+    clearTimeout(timer);
+    if (outerSignal) outerSignal.removeEventListener('abort', onOuterAbort);
+  }
+}
+
+/**
+ * 代理响应是否可视为「代理成功」：2xx/3xx 一律成功；4xx/5xx 仅当响应带 GitHub 的
+ * x-github-request-id 头（说明是 GitHub 本体返回的业务错误，如 401/404/限流）才交给渲染层，
+ * 否则视为代理自身错误页 → 回退直连。
+ * @param {{ status: number, headers: Record<string, string> }} res
+ */
+function isProxyResponseUsable(res) {
+  if (res.status < 400) return true;
+  const requestId = res.headers['x-github-request-id'];
+  return typeof requestId === 'string' && requestId !== '';
 }
 
 /**
@@ -725,6 +857,17 @@ function registerIpc() {
     const timeoutMs =
       Number.isFinite(rawTimeout) && rawTimeout > 0 ? Math.min(Math.floor(rawTimeout), MAX_TIMEOUT_MS) : DEFAULT_TIMEOUT_MS;
 
+    // v1.1.5：同步加速代理前缀（可选）。仅 api.github.com 的请求可被代理；其它主机（如 github.com 的
+    // OAuth 端点）忽略该字段走直连。前缀本身非法 → VALIDATION_ERROR（不发起任何网络请求）；
+    // 前缀合法但该请求不适用代理（如地址过长）→ 记日志并直连，不当作参数错误。
+    let proxyUrl = null;
+    const rawProxyPrefix = typeof req.proxyPrefix === 'string' ? req.proxyPrefix : '';
+    if (rawProxyPrefix !== '' && u.hostname.toLowerCase() === API_PROXY_HOST) {
+      if (normalizeProxyPrefix(rawProxyPrefix) === null) return fail('VALIDATION_ERROR', '同步加速代理前缀无效');
+      proxyUrl = buildProxyApiUrl(u.toString(), rawProxyPrefix);
+      if (proxyUrl === null) console.error('[starCheck][main] api proxy skipped: inapplicable target');
+    }
+
     // 同一 requestId 重复发起：先取消旧的
     const existing = inflight.get(requestId);
     if (existing) {
@@ -738,59 +881,55 @@ function registerIpc() {
 
     const controller = new AbortController();
     inflight.set(requestId, controller);
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      try {
-        controller.abort();
-      } catch {
-        /* ignore */
-      }
-    }, timeoutMs);
-    if (typeof timer.unref === 'function') timer.unref();
-
+    const deadline = Date.now() + timeoutMs;
     try {
-      // 必须用 Electron net.fetch：Node 22 内置 fetch（undici）不读 Windows 系统代理/证书库，
-      // 在需要代理或企业根证书的网络下会直接抛 TypeError: fetch failed（UNABLE_TO_GET_ISSUER_CERT_LOCALLY）。
-      const res = await net.fetch(u.toString(), { method, headers, body, signal: controller.signal, redirect: 'follow' });
-      const lenHeader = res.headers.get('content-length');
-      if (lenHeader !== null && Number(lenHeader) > MAX_RESPONSE_BYTES) {
-        try {
-          controller.abort();
-        } catch {
-          /* ignore */
+      if (proxyUrl !== null) {
+        // 代理尝试最多占 timeoutMs 的 60%（且至少给直连回退留 API_PROXY_MIN_BUDGET_MS）；
+        // 极小 timeoutMs 下夹紧到 timeoutMs 内，保证单次尝试不会超出调用方给定的超时。
+        const proxyBudget = Math.min(
+          timeoutMs,
+          Math.max(
+            API_PROXY_MIN_BUDGET_MS,
+            Math.min(Math.floor(timeoutMs * API_PROXY_ATTEMPT_RATIO), timeoutMs - API_PROXY_MIN_BUDGET_MS),
+          ),
+        );
+        const proxyResult = await attemptApiFetch(proxyUrl, {
+          method,
+          headers,
+          body,
+          budgetMs: proxyBudget,
+          outerSignal: controller.signal,
+        });
+        if (proxyResult.kind === 'cancelled') return fail('CANCELLED', '请求已取消');
+        if (proxyResult.kind === 'response' && isProxyResponseUsable(proxyResult)) {
+          return ok({ status: proxyResult.status, headers: proxyResult.headers, body: proxyResult.body });
         }
-        return fail('UNKNOWN', '响应体过大，已中止');
+        // 代理失败（传输错误 / 超时 / 响应体过大 / 代理自身错误页）→ 回退直连（Token 只发往 GitHub，始终安全）
+        const reason = proxyResult.kind === 'response' ? `status ${proxyResult.status}` : proxyResult.kind;
+        console.error('[starCheck][main] api proxy fallback:', reason);
       }
-      const text = await res.text();
-      if (text.length > MAX_RESPONSE_BYTES) return fail('UNKNOWN', '响应体过大，已中止');
-      /** @type {Record<string, string>} */
-      const outHeaders = {};
-      res.headers.forEach((value, key) => {
-        outHeaders[key.toLowerCase()] = value;
+      const directBudget =
+        proxyUrl !== null ? Math.min(timeoutMs, Math.max(deadline - Date.now(), API_PROXY_MIN_BUDGET_MS)) : timeoutMs;
+      const directResult = await attemptApiFetch(u.toString(), {
+        method,
+        headers,
+        body,
+        budgetMs: directBudget,
+        outerSignal: controller.signal,
       });
-      return ok({ status: res.status, headers: outHeaders, body: text });
-    } catch (e) {
-      const name = e && typeof e === 'object' && 'name' in e ? String(e.name) : '';
-      const cause =
-        e && typeof e === 'object' && 'cause' in e && e.cause && typeof e.cause === 'object' && 'code' in e.cause
-          ? String(e.cause.code)
-          : '';
+      if (directResult.kind === 'response') {
+        return ok({ status: directResult.status, headers: directResult.headers, body: directResult.body });
+      }
+      if (directResult.kind === 'too-large') return fail('UNKNOWN', '响应体过大，已中止');
+      if (directResult.kind === 'cancelled') return fail('CANCELLED', '请求已取消');
+      if (directResult.kind === 'timeout') return fail('TIMEOUT', '请求超时，请稍后重试');
       // 诊断码仅写主进程日志，不把原始英文 `fetch failed` 抛给渲染层
-      if (cause !== '') console.error('[starCheck][main] http failed:', cause);
-      if (timedOut) return fail('TIMEOUT', '请求超时，请稍后重试');
-      if (controller.signal.aborted || name === 'AbortError') return fail('CANCELLED', '请求已取消');
-      const certFailure =
-        cause === 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY' ||
-        cause === 'CERT_HAS_EXPIRED' ||
-        cause === 'DEPTH_ZERO_SELF_SIGNED_CERT' ||
-        cause === 'ERR_CERT_AUTHORITY_INVALID';
+      if (directResult.cause !== '') console.error('[starCheck][main] http failed:', directResult.cause);
       return fail(
         'NETWORK_ERROR',
-        certFailure ? 'GitHub 证书校验失败，请检查网络代理或系统时间' : '无法连接 GitHub，请检查网络或代理设置',
+        directResult.certFailure ? 'GitHub 证书校验失败，请检查网络代理或系统时间' : '无法连接 GitHub，请检查网络或代理设置',
       );
     } finally {
-      clearTimeout(timer);
       if (inflight.get(requestId) === controller) inflight.delete(requestId);
     }
   });

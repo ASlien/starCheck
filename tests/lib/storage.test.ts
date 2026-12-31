@@ -74,6 +74,8 @@ describe('storage.STORAGE_KEYS / DEFAULT_SETTINGS', () => {
       autoCheckUpdates: true,
       updateRoute: 'auto',
       updateProxy: 'https://gh-proxy.com/',
+      syncRoute: 'direct',
+      syncProxy: 'https://gh-proxy.com/',
       clientId: '',
     });
   });
@@ -107,6 +109,8 @@ describe('storage.sanitizeSettings', () => {
       autoCheckUpdates: true,
       updateRoute: 'auto',
       updateProxy: 'https://gh-proxy.com/',
+      syncRoute: 'direct',
+      syncProxy: 'https://gh-proxy.com/',
       clientId: 'my-client-id',
     });
   });

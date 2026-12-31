@@ -5,6 +5,7 @@
  */
 import { appError, defaultErrorMessage, err, ok, type AppError, type Result } from './errors';
 import { getPlatform, type HttpResponse } from './platform';
+import { activeSyncProxyPrefix } from './sync-route';
 import type {
   DeviceCode,
   IsoDateTime,
@@ -142,12 +143,16 @@ function apiHeaders(token: string, accept: string): Record<string, string> {
 }
 
 async function ghGet(token: string, url: string, accept: string, signal?: AbortSignal): Promise<Result<HttpResponse>> {
+  // v1.1.5：用户显式开启「加速代理」同步线路时，仅对 api.github.com 的 GET 请求携带代理前缀；
+  // 默认直连（activeSyncProxyPrefix 返回 null）。主进程负责前缀拼接与失败自动回退直连。
+  const proxyPrefix = activeSyncProxyPrefix(url);
   return getPlatform().http({
     url,
     method: 'GET',
     headers: apiHeaders(token, accept),
     timeoutMs: REQUEST_TIMEOUT_MS,
     signal,
+    ...(proxyPrefix !== null ? { proxyPrefix } : {}),
   });
 }
 

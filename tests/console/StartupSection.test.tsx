@@ -74,6 +74,8 @@ function makeSettings(patch: Partial<AppSettings> = {}): AppSettings {
     autoCheckUpdates: true,
     updateRoute: 'auto',
     updateProxy: 'https://gh-proxy.com/',
+    syncRoute: 'direct',
+    syncProxy: 'https://gh-proxy.com/',
     clientId: '',
     ...patch,
   };

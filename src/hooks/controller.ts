@@ -10,6 +10,7 @@ import { getPlatform } from '@/lib/platform';
 import { buildRepoRows, summarizeRows } from '@/lib/selectors';
 import { clearAccountData, loadMetaMap, loadReleases, loadRepos, loadSession, loadSettings, loadSyncSummary, sanitizeSettings, saveReleases, saveSettings } from '@/lib/storage';
 import { isSyncRunning, runSync } from '@/lib/sync';
+import { setApiRouteConfig } from '@/lib/sync-route';
 import * as metaLib from '@/lib/meta';
 import type { AppSettings, Locale, ReleaseSnapshot, RepoMeta, SyncEvent, SyncMode, SyncResult, ThemePreference, RepoRow } from '@/lib/types';
 import { capabilities, getAutoLaunch, getTrayState, setAutoLaunch, setTrayEnabled } from './native';
@@ -254,6 +255,8 @@ export async function bootstrap(): Promise<void> {
   try {
     const settings = await loadSettings();
     setSettingsSlice(settings);
+    // v1.1.5：把同步线路配置同步给 github 请求层（默认直连；proxy 仅在用户显式开启后生效）
+    setApiRouteConfig({ route: settings.syncRoute, proxy: settings.syncProxy });
     applyTheme(settings.theme);
     applyLocale(settings.locale);
     setupThemeWatcher();
@@ -759,6 +762,8 @@ export async function updateSettings(patch: Partial<Omit<AppSettings, 'schemaVer
     const saved = await saveSettings(next);
     if (!saved.ok) warn('saveSettings', saved.error.code);
     setSettingsSlice(next);
+    // v1.1.5：同步线路变更立即对后续 GitHub API 请求生效（无需重启或重新登录）
+    setApiRouteConfig({ route: next.syncRoute, proxy: next.syncProxy });
     applyTheme(next.theme);
     applyLocale(next.locale);
     setupThemeWatcher();

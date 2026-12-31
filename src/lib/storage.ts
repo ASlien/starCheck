@@ -11,6 +11,11 @@ import {
   normalizeProxyPrefix,
 } from './update-route';
 import {
+  DEFAULT_SYNC_PROXY,
+  DEFAULT_SYNC_ROUTE,
+  SYNC_ROUTE_OPTIONS,
+} from './sync-route';
+import {
   SYNC_INTERVAL_OPTIONS,
   type AppSettings,
   type AuthSession,
@@ -22,6 +27,7 @@ import {
   type ReleaseSnapshot,
   type RepoMeta,
   type StarredRepo,
+  type SyncRoute,
   type SyncSummary,
   type ThemePreference,
   type UpdateRoute,
@@ -55,6 +61,8 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
   autoCheckUpdates: true,
   updateRoute: DEFAULT_UPDATE_ROUTE,
   updateProxy: DEFAULT_UPDATE_PROXY,
+  syncRoute: DEFAULT_SYNC_ROUTE,
+  syncProxy: DEFAULT_SYNC_PROXY,
   clientId: '',
 });
 
@@ -115,6 +123,11 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     ? (r.updateRoute as UpdateRoute)
     : DEFAULT_UPDATE_ROUTE;
   const updateProxy = normalizeProxyPrefix(r.updateProxy) ?? DEFAULT_UPDATE_PROXY;
+  // v1.1.5：同步线路两态白名单（默认直连）与同步加速代理前缀归一化；旧数据缺字段回退默认，不升 schemaVersion
+  const syncRoute = SYNC_ROUTE_OPTIONS.includes(r.syncRoute as SyncRoute)
+    ? (r.syncRoute as SyncRoute)
+    : DEFAULT_SYNC_ROUTE;
+  const syncProxy = normalizeProxyPrefix(r.syncProxy) ?? DEFAULT_SYNC_PROXY;
   return {
     schemaVersion: 1,
     includePrerelease: typeof r.includePrerelease === 'boolean' ? r.includePrerelease : base.includePrerelease,
@@ -127,6 +140,8 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     autoCheckUpdates,
     updateRoute,
     updateProxy,
+    syncRoute,
+    syncProxy,
     clientId: typeof r.clientId === 'string' ? r.clientId.trim() : '',
   };
 }

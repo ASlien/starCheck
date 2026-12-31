@@ -11,6 +11,8 @@ export interface StarcheckHttpRequest {
   headers?: Record<string, string>;
   body?: string | null;
   timeoutMs?: number;
+  /** v1.1.5 增量：同步加速代理 https 前缀（仅对 api.github.com 生效；省略 = 直连） */
+  proxyPrefix?: string | null;
 }
 
 export interface StarcheckErrorPayload {

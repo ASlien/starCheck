@@ -135,6 +135,8 @@ export type ThemePreference = 'dark' | 'light' | 'system' | 'nebula' | 'aurora' 
 export type ExitBehavior = 'quit' | 'tray';
 /** 更新包下载线路（v1.1.4 增量）：auto=下载前测速择优 / direct=仅 GitHub 直连 / proxy=仅加速代理 */
 export type UpdateRoute = 'auto' | 'direct' | 'proxy';
+/** 同步线路（v1.1.5 增量）：direct=直连 GitHub API（默认） / proxy=经加速代理（失败自动回退直连） */
+export type SyncRoute = 'direct' | 'proxy';
 export const SYNC_INTERVAL_OPTIONS = [15, 30, 60, 180, 360, 720, 1440] as const;
 export type SyncIntervalMinutes = (typeof SYNC_INTERVAL_OPTIONS)[number];
 
@@ -150,6 +152,8 @@ export interface AppSettings {
   autoCheckUpdates: boolean; // 默认 true（v1.5 增量；启动时及每 6 小时静默检查 GitHub Releases）
   updateRoute: UpdateRoute; // 默认 'auto'（v1.1.4 增量；下载更新包的线路策略）
   updateProxy: string; // 默认 'https://gh-proxy.com/'（v1.1.4 增量；加速代理 https 前缀）
+  syncRoute: SyncRoute; // 默认 'direct'（v1.1.5 增量；GitHub API 同步请求线路，仅 Electron 生效）
+  syncProxy: string; // 默认 'https://gh-proxy.com/'（v1.1.5 增量；同步加速代理 https 前缀）
   clientId: string; // 默认 ''；'' = 使用构建注入 VITE_GITHUB_CLIENT_ID
 }
 

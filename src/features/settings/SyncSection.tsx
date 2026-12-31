@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
-import { t, useAuth, useRepoData, useSettings, useSync, type UiKey } from '@/hooks';
+import { useEffect, useState, type ReactNode } from 'react';
+import { capabilities, t, useAuth, useRepoData, useSettings, useSync, type UiKey } from '@/hooks';
 import { SYNC_INTERVAL_OPTIONS } from '@/lib/types';
-import type { SyncIntervalMinutes } from '@/lib/types';
+import type { SyncIntervalMinutes, SyncRoute } from '@/lib/types';
 import { formatBeijingTime } from '@/lib/format';
+import { SYNC_PROXY_PRESETS, SYNC_ROUTE_OPTIONS } from '@/lib/sync-route';
+import { normalizeProxyPrefix, proxyHostLabel } from '@/lib/update-route';
 import { IconChevronDown, IconRefresh } from '@/assets/icons';
 import { Spinner } from '@/components/Spinner';
 import { useUi } from '@/components/UiContext';
@@ -17,6 +19,20 @@ const INTERVAL_KEYS: Record<SyncIntervalMinutes, UiKey> = {
   720: 'settings.interval720',
   1440: 'settings.interval1440',
 };
+
+/** 同步线路两选一（v1.1.5 增量）：直连 GitHub（默认）/ 加速代理 */
+const SYNC_ROUTE_LABELS: Record<SyncRoute, UiKey> = {
+  direct: 'settings.syncRouteDirect',
+  proxy: 'settings.syncRouteProxy',
+};
+
+/** 同步加速代理预设（testid 由 hostname 派生：gh-proxy.com → sync-proxy-gh-proxy-com） */
+const SYNC_PROXY_PRESET_OPTIONS: ReadonlyArray<{ prefix: string; label: string; testId: string }> = SYNC_PROXY_PRESETS.map(
+  (prefix) => {
+    const label = proxyHostLabel(prefix);
+    return { prefix, label, testId: `sync-proxy-${label.replace(/\./g, '-')}` };
+  },
+);
 
 function SwitchButton({
   checked,
@@ -62,6 +78,55 @@ export function SyncSection() {
   const lastSuccessAt = sync.state.lastSuccessAt;
   const nextAutoSyncAt = sync.state.nextAutoSyncAt;
   const cachedReleaseCount = repoData.rows.filter((row) => row.releaseStatus === 'ok').length;
+
+  // v1.1.5：同步线路（仅 Electron 生效；默认直连，显式选择加速代理时才把 API 请求经代理转发）
+  const syncRoute = s.syncRoute;
+  const savedProxy = s.syncProxy;
+  const savedPreset = SYNC_PROXY_PRESETS.find((prefix) => prefix === savedProxy) ?? null;
+  // 自定义代理：当前保存值不在预设内时默认处于「自定义」态
+  const [customMode, setCustomMode] = useState<boolean>(savedPreset === null);
+  const [proxyDraft, setProxyDraft] = useState<string>(savedPreset === null ? savedProxy : '');
+  const [proxyInvalid, setProxyInvalid] = useState(false);
+
+  // 已保存代理值变化（切预设 / 保存自定义 / 设置被外部修改）时同步本地编辑态
+  useEffect(() => {
+    setProxyInvalid(false);
+    if (savedPreset !== null) {
+      setCustomMode(false);
+    } else {
+      setCustomMode(true);
+      setProxyDraft(savedProxy);
+    }
+  }, [savedProxy, savedPreset]);
+
+  const handleSyncRouteChange = async (next: SyncRoute) => {
+    if (next === syncRoute) return;
+    await settings.updateSettings({ syncRoute: next });
+    ui.showToast(next === 'proxy' ? t('settings.syncRouteProxyToast') : t('settings.syncRouteDirectToast'), 'info');
+  };
+
+  const handleSelectSyncPreset = async (prefix: string) => {
+    setCustomMode(false);
+    setProxyInvalid(false);
+    if (prefix !== savedProxy) await settings.updateSettings({ syncProxy: prefix });
+  };
+
+  const handleSelectSyncCustom = () => {
+    setCustomMode(true);
+    setProxyInvalid(false);
+    setProxyDraft(savedPreset === null ? savedProxy : '');
+  };
+
+  /** 校验自定义同步代理前缀：合法才保存（自动补尾部 /），非法显示错误且不保存。 */
+  const handleCommitCustomSyncProxy = async () => {
+    const normalized = normalizeProxyPrefix(proxyDraft);
+    if (normalized === null) {
+      setProxyInvalid(true);
+      return;
+    }
+    setProxyInvalid(false);
+    if (normalized !== savedProxy) await settings.updateSettings({ syncProxy: normalized });
+  };
 
   const handleToggleInclude = async () => {
     const next = !s.includePrerelease;
@@ -169,6 +234,113 @@ export function SyncSection() {
           </span>
         </div>
       </div>
+
+      {/* v1.1.5：同步线路与加速代理（仅 Electron 生效：API 请求由主进程经代理转发，失败自动回退直连） */}
+      {capabilities.electron ? (
+        <>
+          <div className="setting-block">
+            <div className="setting-row-label">{t('settings.syncRouteLabel')}</div>
+            <div
+              className="segmented segmented--startup segmented--route"
+              role="radiogroup"
+              aria-label={t('settings.syncRouteLabel')}
+            >
+              {SYNC_ROUTE_OPTIONS.map((value) => {
+                const checked = syncRoute === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={checked}
+                    className={`segmented-item${checked ? ' is-active' : ''}`}
+                    data-testid={`sync-route-${value}`}
+                    onClick={() => void handleSyncRouteChange(value)}
+                  >
+                    {t(SYNC_ROUTE_LABELS[value])}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="setting-row-desc">{t('settings.syncRouteDesc')}</p>
+          </div>
+
+          {syncRoute === 'proxy' ? (
+            <div className="setting-block">
+              <div className="setting-row-label">{t('settings.syncProxyLabel')}</div>
+              <div
+                className="segmented segmented--startup segmented--route"
+                role="radiogroup"
+                aria-label={t('settings.syncProxyLabel')}
+              >
+                {SYNC_PROXY_PRESET_OPTIONS.map((option) => {
+                  const checked = !customMode && savedProxy === option.prefix;
+                  return (
+                    <button
+                      key={option.prefix}
+                      type="button"
+                      role="radio"
+                      aria-checked={checked}
+                      className={`segmented-item${checked ? ' is-active' : ''}`}
+                      data-testid={option.testId}
+                      onClick={() => void handleSelectSyncPreset(option.prefix)}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={customMode}
+                  className={`segmented-item${customMode ? ' is-active' : ''}`}
+                  data-testid="sync-proxy-custom"
+                  onClick={handleSelectSyncCustom}
+                >
+                  {t('update.proxyCustom')}
+                </button>
+              </div>
+              <p className="setting-row-desc">{t('settings.syncProxyDesc')}</p>
+              <p className="setting-hint setting-hint--warn" role="note" data-testid="sync-proxy-warn">
+                {t('settings.syncProxyWarn')}
+              </p>
+              {customMode ? (
+                <>
+                  <input
+                    type="url"
+                    className="input input--mono update-proxy-input"
+                    data-testid="sync-proxy-input"
+                    aria-label={t('settings.syncProxyLabel')}
+                    aria-invalid={proxyInvalid || undefined}
+                    placeholder={t('update.proxyPlaceholder')}
+                    spellCheck={false}
+                    autoComplete="off"
+                    value={proxyDraft}
+                    onChange={(event) => {
+                      setProxyDraft(event.target.value);
+                      if (proxyInvalid) setProxyInvalid(false);
+                    }}
+                    onBlur={() => void handleCommitCustomSyncProxy()}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        void handleCommitCustomSyncProxy();
+                      }
+                    }}
+                  />
+                  {proxyInvalid ? (
+                    <p className="setting-hint setting-hint--warn" role="alert" data-testid="sync-proxy-error">
+                      {t('update.proxyInvalid')}
+                    </p>
+                  ) : (
+                    <p className="setting-hint">{t('update.proxySaveHint')}</p>
+                  )}
+                </>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      ) : null}
 
       <dl className="sync-info">
         <div className="sync-info-row">

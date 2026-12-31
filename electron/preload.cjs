@@ -62,6 +62,7 @@ const bridge = Object.freeze({
   },
   http(req) {
     // 仅透传白名单字段，避免把 AbortSignal 等不可序列化对象带入 IPC
+    // v1.1.5：proxyPrefix 仅透传字符串（同步加速代理前缀，主进程二次校验）；其它类型一律丢弃
     const payload =
       req && typeof req === 'object'
         ? {
@@ -71,6 +72,7 @@ const bridge = Object.freeze({
             headers: req.headers,
             body: req.body === undefined ? null : req.body,
             timeoutMs: req.timeoutMs,
+            ...(typeof req.proxyPrefix === 'string' && req.proxyPrefix !== '' ? { proxyPrefix: req.proxyPrefix } : {}),
           }
         : null;
     return invoke(CH.http, payload);

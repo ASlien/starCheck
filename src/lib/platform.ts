@@ -14,6 +14,11 @@ export interface HttpRequestInit {
   body?: string | null; // 字符串体（如 application/x-www-form-urlencoded 或 JSON）
   timeoutMs?: number; // 默认 30000
   signal?: AbortSignal;
+  /**
+   * v1.1.5 增量：同步加速代理 https 前缀（仅 Electron 适配层透传给主进程，由主进程校验并拼接）。
+   * web / Capacitor 适配层忽略该字段（始终直连）；未设置或空串 = 直连。
+   */
+  proxyPrefix?: string | null;
 }
 
 export interface HttpResponse {
@@ -348,6 +353,7 @@ function createElectronAdapter(): PlatformAdapter {
       if (!isAllowedApiUrl(req.url)) return err(appError('UNSAFE_URL'));
       if (req.signal?.aborted) return err(appError('CANCELLED'));
       const requestId = makeRequestId();
+      const proxyPrefix = typeof req.proxyPrefix === 'string' && req.proxyPrefix !== '' ? req.proxyPrefix : null;
       const payload = {
         requestId,
         url: req.url,
@@ -355,6 +361,7 @@ function createElectronAdapter(): PlatformAdapter {
         headers: req.headers ?? {},
         body: req.body ?? null,
         timeoutMs: resolveTimeout(req.timeoutMs),
+        ...(proxyPrefix !== null ? { proxyPrefix } : {}),
       };
       const onAbort = (): void => {
         try {
